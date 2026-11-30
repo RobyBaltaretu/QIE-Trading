@@ -3,6 +3,7 @@ import threading
 import unittest
 
 from _load import load
+from reservation_store_contract import ReservationStoreContractMixin
 
 
 reserve = load("trader-risk", "reservations")
@@ -224,6 +225,18 @@ class LedgerRecovery(unittest.TestCase):
             reserve.ReservationBook.rebuild(tuple(reversed(events)))
         with self.assertRaises(reserve.LedgerIntegrityError):
             reserve.ReservationBook.rebuild(events[:-1], book.head_hash())
+
+
+class InMemoryReservationStoreContract(ReservationStoreContractMixin, unittest.TestCase):
+    """Reference backend must pass the same contract as future adapters."""
+
+    reserve_module = reserve
+    now = NOW
+    build_portfolio = staticmethod(portfolio)
+    build_request = staticmethod(request)
+
+    def make_store(self):
+        return reserve.ReservationBook()
 
 
 if __name__ == "__main__":

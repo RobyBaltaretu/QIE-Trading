@@ -132,3 +132,10 @@ blindly retried. Projections may be rebuilt from the ledger.
 - expired/replayed/mutated authorization and wrong user or symbol;
 - duplicate/partial/out-of-order fills, crash and ambiguous timeout;
 - safe risk reduction while exposure-increasing actions remain blocked.
+
+## Durable storage compatibility
+
+Future durable reservation adapters must preserve the `ReservationStore`
+behavior and pass `tests/reservation_store_contract.py`. Storage options and
+their unresolved decision gates are documented in ADR-0002; the protocol does
+not itself approve SQLite, PostgreSQL, paper trading, or live trading.
