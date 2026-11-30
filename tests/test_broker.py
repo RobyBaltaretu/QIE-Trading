@@ -5,6 +5,7 @@ import shutil
 import tempfile
 import unittest
 from contextlib import redirect_stdout, redirect_stderr
+from unittest import mock
 
 from _load import load, ROOT, FIX
 
@@ -72,6 +73,23 @@ class ExplicitYes(unittest.TestCase):
 
 
 class TicketShape(unittest.TestCase):
+    def test_atomic_write_retries_a_transient_windows_permission_error(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = os.path.join(folder, "state.json")
+            real_replace = ticket.os.replace
+            calls = []
+
+            def flaky_replace(source, target):
+                if not calls:
+                    calls.append((source, target))
+                    raise PermissionError("transient file scanner lock")
+                return real_replace(source, target)
+
+            with mock.patch.object(ticket.os, "replace", side_effect=flaky_replace):
+                ticket.write_json(path, {"ok": True})
+            with open(path) as fh:
+                self.assertEqual(json.load(fh), {"ok": True})
+
     def test_tool_input_is_the_alpaca_call(self):
         o = dict(AAPL, why="from a list")
         self.assertEqual(ticket.tool_input(o), AAPL)

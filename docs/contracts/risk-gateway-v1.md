@@ -20,7 +20,10 @@ The atomic reference contract lives in `trader-risk/reservations.py`. It adds
 immutable reconciled portfolio and reservation snapshots, a lock-protected
 in-memory reservation book, strict idempotency, append-only events, expiry and
 release, and a nonce/order/decision-bound research authorization consumed at
-most once. This deliberately does not choose SQLite or PostgreSQL, does not
+most once. The portfolio snapshot includes aggregated positions, open orders,
+canonical collection hashes, and externally reserved cash/risk; inconsistent
+hashes, duplicate aggregates, or reservation totals fail closed. This
+deliberately does not choose SQLite or PostgreSQL, does not
 persist across processes, and cannot submit an order. A durable adapter and
 any paper capability remain pending separate architecture and owner approval.
 

@@ -11,6 +11,8 @@ NOW = datetime.datetime(2026, 10, 19, 14, 15, tzinfo=UTC)
 
 
 def portfolio(**over):
+    positions = over.pop("positions", ())
+    open_orders = over.pop("open_orders", ())
     values = {
         "schema_version": reserve.PORTFOLIO_SCHEMA,
         "snapshot_id": "portfolio-001",
@@ -20,6 +22,12 @@ def portfolio(**over):
         "cash": 1000.0,
         "daily_loss": 20.0,
         "daily_risk_limit": 100.0,
+        "positions": tuple(positions),
+        "open_orders": tuple(open_orders),
+        "positions_hash": reserve.collection_hash(positions),
+        "open_orders_hash": reserve.collection_hash(open_orders),
+        "reserved_cash": sum(order.reserved_cash for order in open_orders),
+        "reserved_risk": sum(order.reserved_risk for order in open_orders),
     }
     values.update(over)
     return reserve.PortfolioSnapshot(**values)
@@ -93,6 +101,17 @@ class AtomicReservation(unittest.TestCase):
         self.assertEqual((cash.outcome, cash.reason), (reserve.Outcome.NO_TRADE, reserve.Reason.CASH_LIMIT))
         self.assertEqual((risk.outcome, risk.reason), (reserve.Outcome.NO_TRADE, reserve.Reason.RISK_LIMIT))
 
+    def test_existing_open_orders_consume_cash_and_risk_capacity(self):
+        open_order = reserve.OpenOrderSnapshot("o1", "AAPL", "BUY", 2, 200, 30, "OPEN")
+        snap = portfolio(open_orders=(open_order,))
+        book = reserve.ReservationBook()
+        accepted = book.reserve(snap, request("r1", risk=40, cash=700), NOW)
+        blocked_risk = book.reserve(snap, request("r2", risk=11, cash=1), NOW)
+        blocked_cash = book.reserve(snap, request("r3", risk=1, cash=101), NOW)
+        self.assertEqual(accepted.outcome, reserve.Outcome.RESERVED_RESEARCH)
+        self.assertEqual(blocked_risk.reason, reserve.Reason.RISK_LIMIT)
+        self.assertEqual(blocked_cash.reason, reserve.Reason.CASH_LIMIT)
+
     def test_expiry_and_release_return_capacity(self):
         book = reserve.ReservationBook()
         short = request("r1", risk=80, expires_at=NOW + datetime.timedelta(seconds=1))
@@ -119,6 +138,20 @@ class ReconciliationAndAuthorization(unittest.TestCase):
         for snap, item, reason in cases:
             with self.subTest(reason=reason):
                 result = reserve.ReservationBook().reserve(snap, item, NOW)
+                self.assertEqual((result.outcome, result.reason), (reserve.Outcome.BLOCK, reason))
+
+    def test_hash_mismatch_duplicate_positions_and_bad_reservation_totals_block(self):
+        position = reserve.PositionSnapshot("AAPL", 2, 400, 20)
+        order = reserve.OpenOrderSnapshot("o1", "MSFT", "BUY", 1, 100, 10, "OPEN")
+        good = portfolio(positions=(position,), open_orders=(order,))
+        cases = (
+            (good._replace(positions_hash="tampered"), reserve.Reason.PORTFOLIO_HASH_MISMATCH),
+            (portfolio(positions=(position, position)), reserve.Reason.PORTFOLIO_INCONSISTENT),
+            (good._replace(reserved_risk=11), reserve.Reason.PORTFOLIO_INCONSISTENT),
+        )
+        for snap, reason in cases:
+            with self.subTest(reason=reason):
+                result = reserve.ReservationBook().reserve(snap, request(), NOW)
                 self.assertEqual((result.outcome, result.reason), (reserve.Outcome.BLOCK, reason))
 
     def test_authorization_is_bound_to_intent_and_consumed_once(self):

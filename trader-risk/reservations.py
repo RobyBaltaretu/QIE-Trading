@@ -44,6 +44,8 @@ class Reason(str, Enum):
     PORTFOLIO_MISMATCH = "PORTFOLIO_MISMATCH"
     PORTFOLIO_UNRECONCILED = "PORTFOLIO_UNRECONCILED"
     PORTFOLIO_STALE = "PORTFOLIO_STALE"
+    PORTFOLIO_HASH_MISMATCH = "PORTFOLIO_HASH_MISMATCH"
+    PORTFOLIO_INCONSISTENT = "PORTFOLIO_INCONSISTENT"
     DECISION_NOT_PASS = "DECISION_NOT_PASS"
     REQUEST_EXPIRED = "REQUEST_EXPIRED"
     RISK_LIMIT = "RISK_LIMIT"
@@ -57,6 +59,23 @@ class Reason(str, Enum):
     AUTHORIZATION_REPLAY = "AUTHORIZATION_REPLAY"
 
 
+class PositionSnapshot(NamedTuple):
+    symbol: str
+    quantity: float
+    market_value: float
+    risk_amount: float
+
+
+class OpenOrderSnapshot(NamedTuple):
+    order_id: str
+    symbol: str
+    side: str
+    remaining_quantity: float
+    reserved_cash: float
+    reserved_risk: float
+    status: str
+
+
 class PortfolioSnapshot(NamedTuple):
     schema_version: str
     snapshot_id: str
@@ -66,6 +85,12 @@ class PortfolioSnapshot(NamedTuple):
     cash: float
     daily_loss: float
     daily_risk_limit: float
+    positions: Tuple[PositionSnapshot, ...]
+    open_orders: Tuple[OpenOrderSnapshot, ...]
+    positions_hash: str
+    open_orders_hash: str
+    reserved_cash: float
+    reserved_risk: float
 
 
 class ReservationRequest(NamedTuple):
@@ -137,6 +162,47 @@ def _canonical_hash(value):
     return hashlib.sha256(blob.encode("utf-8")).hexdigest()
 
 
+def collection_hash(items):
+    """Canonical hash for an immutable position or open-order collection."""
+    return _canonical_hash(tuple(items))
+
+
+def _portfolio_consistent(portfolio):
+    if portfolio.positions_hash != collection_hash(portfolio.positions):
+        return False, Reason.PORTFOLIO_HASH_MISMATCH
+    if portfolio.open_orders_hash != collection_hash(portfolio.open_orders):
+        return False, Reason.PORTFOLIO_HASH_MISMATCH
+
+    symbols = []
+    for position in portfolio.positions:
+        symbol = str(position.symbol).strip().upper()
+        if (not symbol or not _finite(abs(position.quantity), strict=True)
+                or not _finite(position.market_value) or not _finite(position.risk_amount)):
+            return False, Reason.PORTFOLIO_INCONSISTENT
+        symbols.append(symbol)
+    if len(symbols) != len(set(symbols)):
+        return False, Reason.PORTFOLIO_INCONSISTENT
+
+    order_ids = []
+    for order in portfolio.open_orders:
+        if (not str(order.order_id).strip() or not str(order.symbol).strip()
+                or str(order.side).upper() not in {"BUY", "SELL"}
+                or str(order.status).upper() not in {"OPEN", "PENDING", "PARTIALLY_FILLED"}
+                or not _finite(order.remaining_quantity, strict=True)
+                or not _finite(order.reserved_cash) or not _finite(order.reserved_risk)):
+            return False, Reason.PORTFOLIO_INCONSISTENT
+        order_ids.append(str(order.order_id))
+    if len(order_ids) != len(set(order_ids)):
+        return False, Reason.PORTFOLIO_INCONSISTENT
+
+    order_cash = round(sum(order.reserved_cash for order in portfolio.open_orders), 10)
+    order_risk = round(sum(order.reserved_risk for order in portfolio.open_orders), 10)
+    if (abs(order_cash - portfolio.reserved_cash) > 1e-9
+            or abs(order_risk - portfolio.reserved_risk) > 1e-9):
+        return False, Reason.PORTFOLIO_INCONSISTENT
+    return True, None
+
+
 class ReservationBook:
     """Thread-safe executable contract for atomic research reservations."""
 
@@ -198,9 +264,13 @@ class ReservationBook:
                 return self._result(Outcome.BLOCK, Reason.PORTFOLIO_UNRECONCILED, request.reservation_id)
             if not (_finite(portfolio.cash) and _finite(portfolio.daily_loss)
                     and _finite(portfolio.daily_risk_limit, strict=True)
+                    and _finite(portfolio.reserved_cash) and _finite(portfolio.reserved_risk)
                     and _finite(request.risk_amount, strict=True) and _finite(request.cash_amount)
                     and _finite(portfolio_ttl_seconds, strict=True)):
                 return self._result(Outcome.BLOCK, Reason.NUMERIC_INVALID, request.reservation_id)
+            consistent, portfolio_reason = _portfolio_consistent(portfolio)
+            if not consistent:
+                return self._result(Outcome.BLOCK, portfolio_reason, request.reservation_id)
 
             as_of = _utc(portfolio.as_of)
             issued_at = _utc(request.issued_at)
@@ -224,9 +294,10 @@ class ReservationBook:
                 return self._result(Outcome.IDEMPOTENT, Reason.OK_IDEMPOTENT, request.reservation_id)
 
             active_risk, active_cash = self._totals()
-            if portfolio.daily_loss + active_risk + request.risk_amount > portfolio.daily_risk_limit:
+            if (portfolio.daily_loss + portfolio.reserved_risk + active_risk + request.risk_amount
+                    > portfolio.daily_risk_limit):
                 return self._result(Outcome.NO_TRADE, Reason.RISK_LIMIT, request.reservation_id)
-            if active_cash + request.cash_amount > portfolio.cash:
+            if portfolio.reserved_cash + active_cash + request.cash_amount > portfolio.cash:
                 return self._result(Outcome.NO_TRADE, Reason.CASH_LIMIT, request.reservation_id)
 
             self._reservations[request.reservation_id] = {
