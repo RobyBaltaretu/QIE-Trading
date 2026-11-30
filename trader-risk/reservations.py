@@ -1,0 +1,314 @@
+#!/usr/bin/env python3
+"""Atomic in-memory reservation reference for the research-only QIE gateway.
+
+This is a concurrency contract and executable reference, not a production
+storage decision. It has no network, persistence, broker, or order-submission
+capability. A future durable adapter must preserve these atomic semantics.
+"""
+
+import datetime
+import hashlib
+import json
+import math
+import threading
+from enum import Enum
+from typing import NamedTuple, Optional, Tuple
+
+
+PORTFOLIO_SCHEMA = "qie.portfolio-snapshot.v1"
+RESERVATION_SCHEMA = "qie.risk-reservation.v1"
+AUTHORIZATION_SCHEMA = "qie.research-authorization.v1"
+RESEARCH_ONLY = "RESEARCH_ONLY"
+
+
+class Outcome(str, Enum):
+    RESERVED_RESEARCH = "RESERVED_RESEARCH"
+    AUTHORIZED_RESEARCH = "AUTHORIZED_RESEARCH"
+    CONSUMED_RESEARCH = "CONSUMED_RESEARCH"
+    RELEASED = "RELEASED"
+    IDEMPOTENT = "IDEMPOTENT"
+    NO_TRADE = "NO_TRADE"
+    BLOCK = "BLOCK"
+
+
+class Reason(str, Enum):
+    OK_RESERVED = "OK_RESERVED"
+    OK_AUTHORIZED = "OK_AUTHORIZED"
+    OK_CONSUMED = "OK_CONSUMED"
+    OK_RELEASED = "OK_RELEASED"
+    OK_IDEMPOTENT = "OK_IDEMPOTENT"
+    MODE_NOT_ALLOWED = "MODE_NOT_ALLOWED"
+    SCHEMA_INVALID = "SCHEMA_INVALID"
+    NUMERIC_INVALID = "NUMERIC_INVALID"
+    TIMESTAMP_INVALID = "TIMESTAMP_INVALID"
+    PORTFOLIO_MISMATCH = "PORTFOLIO_MISMATCH"
+    PORTFOLIO_UNRECONCILED = "PORTFOLIO_UNRECONCILED"
+    PORTFOLIO_STALE = "PORTFOLIO_STALE"
+    DECISION_NOT_PASS = "DECISION_NOT_PASS"
+    REQUEST_EXPIRED = "REQUEST_EXPIRED"
+    RISK_LIMIT = "RISK_LIMIT"
+    CASH_LIMIT = "CASH_LIMIT"
+    IDEMPOTENCY_CONFLICT = "IDEMPOTENCY_CONFLICT"
+    RESERVATION_NOT_FOUND = "RESERVATION_NOT_FOUND"
+    RESERVATION_TERMINAL = "RESERVATION_TERMINAL"
+    AUTHORIZATION_CONFLICT = "AUTHORIZATION_CONFLICT"
+    AUTHORIZATION_MISMATCH = "AUTHORIZATION_MISMATCH"
+    AUTHORIZATION_EXPIRED = "AUTHORIZATION_EXPIRED"
+    AUTHORIZATION_REPLAY = "AUTHORIZATION_REPLAY"
+
+
+class PortfolioSnapshot(NamedTuple):
+    schema_version: str
+    snapshot_id: str
+    account_id: str
+    as_of: datetime.datetime
+    reconciled: bool
+    cash: float
+    daily_loss: float
+    daily_risk_limit: float
+
+
+class ReservationRequest(NamedTuple):
+    schema_version: str
+    reservation_id: str
+    mode: str
+    portfolio_snapshot_id: str
+    decision_hash: str
+    decision_verdict: str
+    order_intent_hash: str
+    risk_amount: float
+    cash_amount: float
+    issued_at: datetime.datetime
+    expires_at: datetime.datetime
+
+
+class ResearchAuthorization(NamedTuple):
+    schema_version: str
+    authorization_id: str
+    reservation_id: str
+    nonce: str
+    order_intent_hash: str
+    decision_hash: str
+    issued_at: datetime.datetime
+    expires_at: datetime.datetime
+    mode: str = RESEARCH_ONLY
+
+
+class LedgerEvent(NamedTuple):
+    sequence: int
+    event_type: str
+    entity_id: str
+    at: datetime.datetime
+    payload_hash: str
+
+
+class Result(NamedTuple):
+    outcome: Outcome
+    reason: Reason
+    reservation_id: Optional[str]
+    active_risk: float
+    active_cash: float
+    authorization: Optional[ResearchAuthorization] = None
+
+
+def _utc(value):
+    if not isinstance(value, datetime.datetime) or value.tzinfo is None or value.utcoffset() is None:
+        return None
+    return value.astimezone(datetime.timezone.utc)
+
+
+def _finite(value, minimum=0.0, strict=False):
+    if not isinstance(value, (int, float)) or isinstance(value, bool) or not math.isfinite(float(value)):
+        return False
+    return float(value) > minimum if strict else float(value) >= minimum
+
+
+def _canonical_hash(value):
+    def encode(item):
+        if isinstance(item, datetime.datetime):
+            return item.isoformat()
+        if isinstance(item, Enum):
+            return item.value
+        if isinstance(item, tuple) and hasattr(item, "_fields"):
+            return {key: encode(getattr(item, key)) for key in item._fields}
+        return item
+
+    blob = json.dumps(encode(value), sort_keys=True, separators=(",", ":"), allow_nan=False)
+    return hashlib.sha256(blob.encode("utf-8")).hexdigest()
+
+
+class ReservationBook:
+    """Thread-safe executable contract for atomic research reservations."""
+
+    def __init__(self):
+        self._lock = threading.RLock()
+        self._reservations = {}
+        self._authorizations = {}
+        self._authorization_by_reservation = {}
+        self._events = []
+
+    def events(self):
+        with self._lock:
+            return tuple(self._events)
+
+    def _append(self, event_type, entity_id, at, payload):
+        self._events.append(LedgerEvent(
+            len(self._events) + 1, event_type, entity_id, at, _canonical_hash(payload),
+        ))
+
+    def _expire(self, now):
+        for reservation_id, state in self._reservations.items():
+            if state["status"] in {"RESERVED", "AUTHORIZED"} and state["request"].expires_at <= now:
+                state["status"] = "EXPIRED"
+                self._append("reservation.expired", reservation_id, now, state["request"])
+        for authorization_id, state in self._authorizations.items():
+            if not state["used"] and not state["expired"] and state["token"].expires_at <= now:
+                state["expired"] = True
+                self._append("authorization.expired", authorization_id, now, state["token"])
+
+    def _totals(self):
+        active = [state["request"] for state in self._reservations.values()
+                  if state["status"] in {"RESERVED", "AUTHORIZED", "CONSUMED"}]
+        return (round(sum(item.risk_amount for item in active), 10),
+                round(sum(item.cash_amount for item in active), 10))
+
+    def _result(self, outcome, reason, reservation_id=None, authorization=None):
+        risk, cash = self._totals()
+        return Result(outcome, reason, reservation_id, risk, cash, authorization)
+
+    def reserve(self, portfolio, request, now, portfolio_ttl_seconds=30):
+        now = _utc(now)
+        with self._lock:
+            if now is None:
+                return self._result(Outcome.BLOCK, Reason.TIMESTAMP_INVALID, request.reservation_id)
+            self._expire(now)
+            if request.schema_version != RESERVATION_SCHEMA or portfolio.schema_version != PORTFOLIO_SCHEMA:
+                return self._result(Outcome.BLOCK, Reason.SCHEMA_INVALID, request.reservation_id)
+            if request.mode != RESEARCH_ONLY:
+                return self._result(Outcome.BLOCK, Reason.MODE_NOT_ALLOWED, request.reservation_id)
+            if request.decision_verdict != "PASS_RESEARCH":
+                return self._result(Outcome.BLOCK, Reason.DECISION_NOT_PASS, request.reservation_id)
+            if not all(str(value).strip() for value in (
+                    request.reservation_id, request.decision_hash, request.order_intent_hash,
+                    request.portfolio_snapshot_id, portfolio.snapshot_id, portfolio.account_id)):
+                return self._result(Outcome.BLOCK, Reason.SCHEMA_INVALID, request.reservation_id)
+            if request.portfolio_snapshot_id != portfolio.snapshot_id:
+                return self._result(Outcome.BLOCK, Reason.PORTFOLIO_MISMATCH, request.reservation_id)
+            if not portfolio.reconciled:
+                return self._result(Outcome.BLOCK, Reason.PORTFOLIO_UNRECONCILED, request.reservation_id)
+            if not (_finite(portfolio.cash) and _finite(portfolio.daily_loss)
+                    and _finite(portfolio.daily_risk_limit, strict=True)
+                    and _finite(request.risk_amount, strict=True) and _finite(request.cash_amount)
+                    and _finite(portfolio_ttl_seconds, strict=True)):
+                return self._result(Outcome.BLOCK, Reason.NUMERIC_INVALID, request.reservation_id)
+
+            as_of = _utc(portfolio.as_of)
+            issued_at = _utc(request.issued_at)
+            expires_at = _utc(request.expires_at)
+            if as_of is None or issued_at is None or expires_at is None:
+                return self._result(Outcome.BLOCK, Reason.TIMESTAMP_INVALID, request.reservation_id)
+            if as_of > now or issued_at > now or issued_at >= expires_at:
+                return self._result(Outcome.BLOCK, Reason.TIMESTAMP_INVALID, request.reservation_id)
+            if (now - as_of).total_seconds() > float(portfolio_ttl_seconds):
+                return self._result(Outcome.BLOCK, Reason.PORTFOLIO_STALE, request.reservation_id)
+            if expires_at <= now:
+                return self._result(Outcome.BLOCK, Reason.REQUEST_EXPIRED, request.reservation_id)
+
+            digest = _canonical_hash(request)
+            existing = self._reservations.get(request.reservation_id)
+            if existing:
+                if existing["digest"] != digest:
+                    return self._result(Outcome.BLOCK, Reason.IDEMPOTENCY_CONFLICT, request.reservation_id)
+                if existing["status"] in {"EXPIRED", "RELEASED"}:
+                    return self._result(Outcome.BLOCK, Reason.RESERVATION_TERMINAL, request.reservation_id)
+                return self._result(Outcome.IDEMPOTENT, Reason.OK_IDEMPOTENT, request.reservation_id)
+
+            active_risk, active_cash = self._totals()
+            if portfolio.daily_loss + active_risk + request.risk_amount > portfolio.daily_risk_limit:
+                return self._result(Outcome.NO_TRADE, Reason.RISK_LIMIT, request.reservation_id)
+            if active_cash + request.cash_amount > portfolio.cash:
+                return self._result(Outcome.NO_TRADE, Reason.CASH_LIMIT, request.reservation_id)
+
+            self._reservations[request.reservation_id] = {
+                "request": request, "digest": digest, "status": "RESERVED",
+            }
+            self._append("reservation.created", request.reservation_id, now, request)
+            return self._result(Outcome.RESERVED_RESEARCH, Reason.OK_RESERVED, request.reservation_id)
+
+    def issue_authorization(self, reservation_id, authorization_id, nonce, now, ttl_seconds=15):
+        now = _utc(now)
+        with self._lock:
+            if now is None or not _finite(ttl_seconds, strict=True):
+                return self._result(Outcome.BLOCK, Reason.TIMESTAMP_INVALID, reservation_id)
+            self._expire(now)
+            state = self._reservations.get(reservation_id)
+            if not state:
+                return self._result(Outcome.BLOCK, Reason.RESERVATION_NOT_FOUND, reservation_id)
+            if state["status"] not in {"RESERVED", "AUTHORIZED"}:
+                return self._result(Outcome.BLOCK, Reason.RESERVATION_TERMINAL, reservation_id)
+            if not authorization_id or not nonce:
+                return self._result(Outcome.BLOCK, Reason.SCHEMA_INVALID, reservation_id)
+
+            request = state["request"]
+            expires_at = min(request.expires_at, now + datetime.timedelta(seconds=float(ttl_seconds)))
+            token = ResearchAuthorization(
+                AUTHORIZATION_SCHEMA, authorization_id, reservation_id, nonce,
+                request.order_intent_hash, request.decision_hash, now, expires_at,
+            )
+            existing_id = self._authorization_by_reservation.get(reservation_id)
+            if existing_id:
+                existing = self._authorizations[existing_id]["token"]
+                if existing == token:
+                    return self._result(Outcome.IDEMPOTENT, Reason.OK_IDEMPOTENT,
+                                        reservation_id, existing)
+                return self._result(Outcome.BLOCK, Reason.AUTHORIZATION_CONFLICT, reservation_id)
+            if authorization_id in self._authorizations:
+                return self._result(Outcome.BLOCK, Reason.AUTHORIZATION_CONFLICT, reservation_id)
+
+            self._authorizations[authorization_id] = {"token": token, "used": False, "expired": False}
+            self._authorization_by_reservation[reservation_id] = authorization_id
+            state["status"] = "AUTHORIZED"
+            self._append("authorization.issued", authorization_id, now, token)
+            return self._result(Outcome.AUTHORIZED_RESEARCH, Reason.OK_AUTHORIZED,
+                                reservation_id, token)
+
+    def consume_authorization(self, token, order_intent_hash, now):
+        now = _utc(now)
+        with self._lock:
+            reservation_id = getattr(token, "reservation_id", None)
+            if now is None:
+                return self._result(Outcome.BLOCK, Reason.TIMESTAMP_INVALID, reservation_id)
+            self._expire(now)
+            state = self._authorizations.get(getattr(token, "authorization_id", None))
+            if not state:
+                return self._result(Outcome.BLOCK, Reason.RESERVATION_NOT_FOUND, reservation_id)
+            if state["token"] != token or token.order_intent_hash != order_intent_hash:
+                return self._result(Outcome.BLOCK, Reason.AUTHORIZATION_MISMATCH, reservation_id)
+            if state["expired"] or token.expires_at <= now:
+                return self._result(Outcome.BLOCK, Reason.AUTHORIZATION_EXPIRED, reservation_id)
+            if state["used"]:
+                return self._result(Outcome.BLOCK, Reason.AUTHORIZATION_REPLAY, reservation_id)
+
+            reservation = self._reservations.get(token.reservation_id)
+            if not reservation or reservation["status"] != "AUTHORIZED":
+                return self._result(Outcome.BLOCK, Reason.RESERVATION_TERMINAL, reservation_id)
+            state["used"] = True
+            reservation["status"] = "CONSUMED"
+            self._append("authorization.consumed", token.authorization_id, now, token)
+            return self._result(Outcome.CONSUMED_RESEARCH, Reason.OK_CONSUMED,
+                                reservation_id, token)
+
+    def release(self, reservation_id, now):
+        now = _utc(now)
+        with self._lock:
+            if now is None:
+                return self._result(Outcome.BLOCK, Reason.TIMESTAMP_INVALID, reservation_id)
+            self._expire(now)
+            state = self._reservations.get(reservation_id)
+            if not state:
+                return self._result(Outcome.BLOCK, Reason.RESERVATION_NOT_FOUND, reservation_id)
+            if state["status"] in {"EXPIRED", "RELEASED"}:
+                return self._result(Outcome.BLOCK, Reason.RESERVATION_TERMINAL, reservation_id)
+            state["status"] = "RELEASED"
+            self._append("reservation.released", reservation_id, now, state["request"])
+            return self._result(Outcome.RELEASED, Reason.OK_RELEASED, reservation_id)

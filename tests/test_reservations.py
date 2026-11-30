@@ -1,0 +1,157 @@
+import datetime
+import threading
+import unittest
+
+from _load import load
+
+
+reserve = load("trader-risk", "reservations")
+UTC = datetime.timezone.utc
+NOW = datetime.datetime(2026, 10, 19, 14, 15, tzinfo=UTC)
+
+
+def portfolio(**over):
+    values = {
+        "schema_version": reserve.PORTFOLIO_SCHEMA,
+        "snapshot_id": "portfolio-001",
+        "account_id": "research-account",
+        "as_of": NOW,
+        "reconciled": True,
+        "cash": 1000.0,
+        "daily_loss": 20.0,
+        "daily_risk_limit": 100.0,
+    }
+    values.update(over)
+    return reserve.PortfolioSnapshot(**values)
+
+
+def request(name="r1", risk=40.0, cash=100.0, **over):
+    values = {
+        "schema_version": reserve.RESERVATION_SCHEMA,
+        "reservation_id": name,
+        "mode": reserve.RESEARCH_ONLY,
+        "portfolio_snapshot_id": "portfolio-001",
+        "decision_hash": "decision-" + name,
+        "decision_verdict": "PASS_RESEARCH",
+        "order_intent_hash": "order-" + name,
+        "risk_amount": risk,
+        "cash_amount": cash,
+        "issued_at": NOW,
+        "expires_at": NOW + datetime.timedelta(seconds=60),
+    }
+    values.update(over)
+    return reserve.ReservationRequest(**values)
+
+
+class AtomicReservation(unittest.TestCase):
+    def test_models_are_immutable(self):
+        snap = portfolio()
+        with self.assertRaises(AttributeError):
+            snap.cash = 0
+        with self.assertRaises(AttributeError):
+            request().risk_amount = 0
+
+    def test_reservation_is_idempotent_and_conflicts_fail_closed(self):
+        book = reserve.ReservationBook()
+        first = book.reserve(portfolio(), request(), NOW)
+        again = book.reserve(portfolio(), request(), NOW)
+        conflict = book.reserve(portfolio(), request(order_intent_hash="mutated"), NOW)
+        self.assertEqual((first.outcome, first.active_risk), (reserve.Outcome.RESERVED_RESEARCH, 40.0))
+        self.assertEqual((again.outcome, again.active_risk), (reserve.Outcome.IDEMPOTENT, 40.0))
+        self.assertEqual((conflict.outcome, conflict.reason),
+                         (reserve.Outcome.BLOCK, reserve.Reason.IDEMPOTENCY_CONFLICT))
+        self.assertEqual([event.event_type for event in book.events()], ["reservation.created"])
+
+    def test_two_concurrent_requests_cannot_spend_the_same_risk_budget(self):
+        book = reserve.ReservationBook()
+        barrier = threading.Barrier(3)
+        results = []
+
+        def worker(item):
+            barrier.wait()
+            results.append(book.reserve(portfolio(), item, NOW))
+
+        threads = [threading.Thread(target=worker, args=(request("r%d" % i, risk=60),))
+                   for i in (1, 2)]
+        for thread in threads:
+            thread.start()
+        barrier.wait()
+        for thread in threads:
+            thread.join()
+
+        self.assertEqual(sorted(result.outcome.value for result in results),
+                         [reserve.Outcome.NO_TRADE.value, reserve.Outcome.RESERVED_RESEARCH.value])
+        self.assertTrue(all(result.active_risk == 60.0 for result in results))
+        self.assertEqual(len(book.events()), 1)
+
+    def test_cash_and_daily_risk_are_reserved_atomically(self):
+        book = reserve.ReservationBook()
+        self.assertEqual(book.reserve(portfolio(), request("r1", risk=30, cash=800), NOW).outcome,
+                         reserve.Outcome.RESERVED_RESEARCH)
+        cash = book.reserve(portfolio(), request("r2", risk=10, cash=201), NOW)
+        risk = book.reserve(portfolio(), request("r3", risk=51, cash=1), NOW)
+        self.assertEqual((cash.outcome, cash.reason), (reserve.Outcome.NO_TRADE, reserve.Reason.CASH_LIMIT))
+        self.assertEqual((risk.outcome, risk.reason), (reserve.Outcome.NO_TRADE, reserve.Reason.RISK_LIMIT))
+
+    def test_expiry_and_release_return_capacity(self):
+        book = reserve.ReservationBook()
+        short = request("r1", risk=80, expires_at=NOW + datetime.timedelta(seconds=1))
+        self.assertEqual(book.reserve(portfolio(daily_loss=0), short, NOW).active_risk, 80)
+        later = NOW + datetime.timedelta(seconds=2)
+        second = request("r2", risk=80, issued_at=later,
+                         expires_at=later + datetime.timedelta(seconds=30))
+        result = book.reserve(portfolio(as_of=later, daily_loss=0), second, later)
+        self.assertEqual((result.outcome, result.active_risk), (reserve.Outcome.RESERVED_RESEARCH, 80))
+        released = book.release("r2", later)
+        self.assertEqual((released.outcome, released.active_risk), (reserve.Outcome.RELEASED, 0))
+        self.assertEqual([event.sequence for event in book.events()], list(range(1, len(book.events()) + 1)))
+
+
+class ReconciliationAndAuthorization(unittest.TestCase):
+    def test_unreconciled_stale_mismatched_and_nonresearch_inputs_block(self):
+        cases = (
+            (portfolio(reconciled=False), request(), reserve.Reason.PORTFOLIO_UNRECONCILED),
+            (portfolio(as_of=NOW - datetime.timedelta(seconds=31)), request(), reserve.Reason.PORTFOLIO_STALE),
+            (portfolio(), request(portfolio_snapshot_id="other"), reserve.Reason.PORTFOLIO_MISMATCH),
+            (portfolio(), request(mode="PAPER"), reserve.Reason.MODE_NOT_ALLOWED),
+            (portfolio(), request(decision_verdict="NO_TRADE"), reserve.Reason.DECISION_NOT_PASS),
+        )
+        for snap, item, reason in cases:
+            with self.subTest(reason=reason):
+                result = reserve.ReservationBook().reserve(snap, item, NOW)
+                self.assertEqual((result.outcome, result.reason), (reserve.Outcome.BLOCK, reason))
+
+    def test_authorization_is_bound_to_intent_and_consumed_once(self):
+        book = reserve.ReservationBook()
+        book.reserve(portfolio(), request(), NOW)
+        issued = book.issue_authorization("r1", "a1", "nonce-1", NOW)
+        token = issued.authorization
+        self.assertEqual(issued.outcome, reserve.Outcome.AUTHORIZED_RESEARCH)
+        self.assertEqual(token.mode, reserve.RESEARCH_ONLY)
+
+        mutated = token._replace(order_intent_hash="mutated")
+        mismatch = book.consume_authorization(mutated, "mutated", NOW)
+        self.assertEqual(mismatch.reason, reserve.Reason.AUTHORIZATION_MISMATCH)
+        consumed = book.consume_authorization(token, "order-r1", NOW)
+        replay = book.consume_authorization(token, "order-r1", NOW)
+        self.assertEqual(consumed.outcome, reserve.Outcome.CONSUMED_RESEARCH)
+        self.assertEqual((replay.outcome, replay.reason),
+                         (reserve.Outcome.BLOCK, reserve.Reason.AUTHORIZATION_REPLAY))
+        self.assertEqual([event.event_type for event in book.events()],
+                         ["reservation.created", "authorization.issued", "authorization.consumed"])
+
+    def test_authorization_expiry_and_duplicate_issue_fail_closed(self):
+        book = reserve.ReservationBook()
+        book.reserve(portfolio(), request(), NOW)
+        issued = book.issue_authorization("r1", "a1", "nonce-1", NOW, ttl_seconds=1)
+        conflict = book.issue_authorization("r1", "a2", "nonce-2", NOW)
+        expired = book.consume_authorization(
+            issued.authorization, "order-r1", NOW + datetime.timedelta(seconds=2),
+        )
+        self.assertEqual(conflict.reason, reserve.Reason.AUTHORIZATION_CONFLICT)
+        self.assertEqual((expired.outcome, expired.reason),
+                         (reserve.Outcome.BLOCK, reserve.Reason.AUTHORIZATION_EXPIRED))
+
+
+if __name__ == "__main__":
+    unittest.main()

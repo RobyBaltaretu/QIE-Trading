@@ -13,8 +13,16 @@ The first research-only deterministic core lives in
 a canonical snapshot hash. It has no I/O or order capability and cannot emit
 `PASS_PAPER`. The implementation currently covers schema/mode, kill switch,
 finite numerics, UTC timestamp ordering, TTL, spread, session/trading status,
-known daily risk, evidence, and side-aware stop/target boundaries. Atomic
-reservation, portfolio reconciliation, and authorization remain unimplemented.
+known daily risk, evidence, and side-aware stop/target boundaries. Durable
+reservation storage and external portfolio reconciliation remain unimplemented.
+
+The atomic reference contract lives in `trader-risk/reservations.py`. It adds
+immutable reconciled portfolio and reservation snapshots, a lock-protected
+in-memory reservation book, strict idempotency, append-only events, expiry and
+release, and a nonce/order/decision-bound research authorization consumed at
+most once. This deliberately does not choose SQLite or PostgreSQL, does not
+persist across processes, and cannot submit an order. A durable adapter and
+any paper capability remain pending separate architecture and owner approval.
 
 ## Purpose
 
