@@ -186,5 +186,45 @@ class ReconciliationAndAuthorization(unittest.TestCase):
                          (reserve.Outcome.BLOCK, reserve.Reason.AUTHORIZATION_EXPIRED))
 
 
+class LedgerRecovery(unittest.TestCase):
+    def test_book_satisfies_backend_protocol_and_event_chain_verifies(self):
+        book = reserve.ReservationBook()
+        self.assertIsInstance(book, reserve.ReservationStore)
+        book.reserve(portfolio(), request(), NOW)
+        book.issue_authorization("r1", "a1", "nonce-1", NOW)
+        self.assertTrue(reserve.verify_event_chain(book.events(), book.head_hash()))
+        self.assertEqual(book.events()[0].previous_hash, reserve.ZERO_HASH)
+        self.assertEqual(book.events()[0].event_hash, book.events()[1].previous_hash)
+
+    def test_rebuild_preserves_one_use_state_across_a_simulated_crash(self):
+        book = reserve.ReservationBook()
+        book.reserve(portfolio(), request(), NOW)
+        token = book.issue_authorization("r1", "a1", "nonce-1", NOW).authorization
+
+        rebuilt = reserve.ReservationBook.rebuild(book.events(), book.head_hash())
+        consumed = rebuilt.consume_authorization(token, "order-r1", NOW)
+        self.assertEqual(consumed.outcome, reserve.Outcome.CONSUMED_RESEARCH)
+        self.assertEqual((consumed.active_risk, consumed.active_cash), (40.0, 100.0))
+
+        restarted = reserve.ReservationBook.rebuild(rebuilt.events(), rebuilt.head_hash())
+        replay = restarted.consume_authorization(token, "order-r1", NOW)
+        self.assertEqual((replay.outcome, replay.reason),
+                         (reserve.Outcome.BLOCK, reserve.Reason.AUTHORIZATION_REPLAY))
+        self.assertTrue(reserve.verify_event_chain(restarted.events()))
+
+    def test_tampered_or_reordered_events_are_rejected(self):
+        book = reserve.ReservationBook()
+        book.reserve(portfolio(), request(), NOW)
+        book.issue_authorization("r1", "a1", "nonce-1", NOW)
+        events = book.events()
+        tampered = (events[0]._replace(payload_hash="f" * 64),) + events[1:]
+        with self.assertRaises(reserve.LedgerIntegrityError):
+            reserve.ReservationBook.rebuild(tampered)
+        with self.assertRaises(reserve.LedgerIntegrityError):
+            reserve.ReservationBook.rebuild(tuple(reversed(events)))
+        with self.assertRaises(reserve.LedgerIntegrityError):
+            reserve.ReservationBook.rebuild(events[:-1], book.head_hash())
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -27,6 +27,18 @@ deliberately does not choose SQLite or PostgreSQL, does not
 persist across processes, and cannot submit an order. A durable adapter and
 any paper capability remain pending separate architecture and owner approval.
 
+Each in-memory ledger event now carries its immutable payload, payload hash,
+previous-event hash and event hash. `verify_event_chain` detects inconsistent
+mutation, insertion and reordering; when supplied a separately trusted head it
+also detects tail truncation. `ReservationBook.rebuild` verifies and replays
+the chain to reconstruct reservations, authorizations and one-use state after
+a simulated restart. `ReservationStore` defines the
+backend-neutral behavioral protocol a future durable adapter must preserve.
+This verifies recovery semantics but is not evidence of cross-process
+durability, database transaction isolation, or cryptographic authenticity: an
+attacker able to rewrite the complete chain and its trusted head is outside
+this reference implementation's protection.
+
 ## Purpose
 
 The Risk Gateway is the exclusive authority that may convert a validated

@@ -12,7 +12,7 @@ import json
 import math
 import threading
 from enum import Enum
-from typing import NamedTuple, Optional, Tuple
+from typing import NamedTuple, Optional, Protocol, Tuple, runtime_checkable
 
 
 PORTFOLIO_SCHEMA = "qie.portfolio-snapshot.v1"
@@ -57,6 +57,10 @@ class Reason(str, Enum):
     AUTHORIZATION_MISMATCH = "AUTHORIZATION_MISMATCH"
     AUTHORIZATION_EXPIRED = "AUTHORIZATION_EXPIRED"
     AUTHORIZATION_REPLAY = "AUTHORIZATION_REPLAY"
+
+
+class LedgerIntegrityError(Exception):
+    pass
 
 
 class PositionSnapshot(NamedTuple):
@@ -124,7 +128,10 @@ class LedgerEvent(NamedTuple):
     event_type: str
     entity_id: str
     at: datetime.datetime
+    payload: object
     payload_hash: str
+    previous_hash: str
+    event_hash: str
 
 
 class Result(NamedTuple):
@@ -134,6 +141,18 @@ class Result(NamedTuple):
     active_risk: float
     active_cash: float
     authorization: Optional[ResearchAuthorization] = None
+
+
+@runtime_checkable
+class ReservationStore(Protocol):
+    """Backend-neutral behavior a future durable adapter must preserve."""
+
+    def reserve(self, portfolio, request, now, portfolio_ttl_seconds=30): ...
+    def issue_authorization(self, reservation_id, authorization_id, nonce, now, ttl_seconds=15): ...
+    def consume_authorization(self, token, order_intent_hash, now): ...
+    def release(self, reservation_id, now): ...
+    def events(self): ...
+    def head_hash(self): ...
 
 
 def _utc(value):
@@ -156,6 +175,10 @@ def _canonical_hash(value):
             return item.value
         if isinstance(item, tuple) and hasattr(item, "_fields"):
             return {key: encode(getattr(item, key)) for key in item._fields}
+        if isinstance(item, (tuple, list)):
+            return [encode(child) for child in item]
+        if isinstance(item, dict):
+            return {str(key): encode(child) for key, child in item.items()}
         return item
 
     blob = json.dumps(encode(value), sort_keys=True, separators=(",", ":"), allow_nan=False)
@@ -165,6 +188,41 @@ def _canonical_hash(value):
 def collection_hash(items):
     """Canonical hash for an immutable position or open-order collection."""
     return _canonical_hash(tuple(items))
+
+
+ZERO_HASH = "0" * 64
+
+
+def _event_hash(sequence, event_type, entity_id, at, payload_hash, previous_hash):
+    return _canonical_hash({
+        "sequence": sequence,
+        "event_type": event_type,
+        "entity_id": entity_id,
+        "at": at,
+        "payload_hash": payload_hash,
+        "previous_hash": previous_hash,
+    })
+
+
+def verify_event_chain(events, expected_head=None):
+    """Verify internal hashes and, with a trusted head, detect tail truncation."""
+    previous_hash = ZERO_HASH
+    for sequence, event in enumerate(events, 1):
+        if event.sequence != sequence or _utc(event.at) is None:
+            raise LedgerIntegrityError("invalid event sequence or timestamp at %d" % sequence)
+        if event.previous_hash != previous_hash:
+            raise LedgerIntegrityError("broken previous hash at event %d" % sequence)
+        payload_hash = _canonical_hash(event.payload)
+        if event.payload_hash != payload_hash:
+            raise LedgerIntegrityError("payload hash mismatch at event %d" % sequence)
+        expected = _event_hash(sequence, event.event_type, event.entity_id,
+                               event.at, payload_hash, previous_hash)
+        if event.event_hash != expected:
+            raise LedgerIntegrityError("event hash mismatch at event %d" % sequence)
+        previous_hash = event.event_hash
+    if expected_head is not None and previous_hash != expected_head:
+        raise LedgerIntegrityError("ledger head mismatch")
+    return True
 
 
 def _portfolio_consistent(portfolio):
@@ -217,10 +275,70 @@ class ReservationBook:
         with self._lock:
             return tuple(self._events)
 
+    def head_hash(self):
+        with self._lock:
+            return self._events[-1].event_hash if self._events else ZERO_HASH
+
     def _append(self, event_type, entity_id, at, payload):
+        sequence = len(self._events) + 1
+        payload_hash = _canonical_hash(payload)
+        previous_hash = self._events[-1].event_hash if self._events else ZERO_HASH
+        event_hash = _event_hash(sequence, event_type, entity_id, at, payload_hash, previous_hash)
         self._events.append(LedgerEvent(
-            len(self._events) + 1, event_type, entity_id, at, _canonical_hash(payload),
+            sequence, event_type, entity_id, at, payload, payload_hash, previous_hash, event_hash,
         ))
+
+    @classmethod
+    def rebuild(cls, events, expected_head=None):
+        """Rebuild projections from a verified immutable event sequence."""
+        events = tuple(events)
+        verify_event_chain(events, expected_head)
+        book = cls()
+        for event in events:
+            payload = event.payload
+            if event.event_type == "reservation.created":
+                if event.entity_id in book._reservations or not isinstance(payload, ReservationRequest):
+                    raise LedgerIntegrityError("invalid reservation creation at event %d" % event.sequence)
+                book._reservations[event.entity_id] = {
+                    "request": payload, "digest": _canonical_hash(payload), "status": "RESERVED",
+                }
+            elif event.event_type in {"reservation.expired", "reservation.released"}:
+                state = book._reservations.get(event.entity_id)
+                if (not state or state["status"] in {"EXPIRED", "RELEASED"}
+                        or payload != state["request"]):
+                    raise LedgerIntegrityError("invalid reservation terminal event %d" % event.sequence)
+                state["status"] = "EXPIRED" if event.event_type.endswith("expired") else "RELEASED"
+            elif event.event_type == "authorization.issued":
+                if (not isinstance(payload, ResearchAuthorization)
+                        or payload.authorization_id in book._authorizations
+                        or payload.reservation_id not in book._reservations
+                        or book._reservations[payload.reservation_id]["status"] != "RESERVED"
+                        or payload.order_intent_hash != book._reservations[payload.reservation_id]["request"].order_intent_hash
+                        or payload.decision_hash != book._reservations[payload.reservation_id]["request"].decision_hash):
+                    raise LedgerIntegrityError("invalid authorization issue at event %d" % event.sequence)
+                book._authorizations[payload.authorization_id] = {
+                    "token": payload, "used": False, "expired": False,
+                }
+                book._authorization_by_reservation[payload.reservation_id] = payload.authorization_id
+                book._reservations[payload.reservation_id]["status"] = "AUTHORIZED"
+            elif event.event_type == "authorization.expired":
+                state = book._authorizations.get(event.entity_id)
+                if not state or state["used"] or state["expired"] or payload != state["token"]:
+                    raise LedgerIntegrityError("invalid authorization expiry at event %d" % event.sequence)
+                state["expired"] = True
+            elif event.event_type == "authorization.consumed":
+                state = book._authorizations.get(event.entity_id)
+                reservation = book._reservations.get(getattr(payload, "reservation_id", None))
+                if (not isinstance(payload, ResearchAuthorization) or not state
+                        or payload != state["token"] or state["used"] or state["expired"] or not reservation
+                        or reservation["status"] != "AUTHORIZED"):
+                    raise LedgerIntegrityError("invalid authorization consumption at event %d" % event.sequence)
+                state["used"] = True
+                reservation["status"] = "CONSUMED"
+            else:
+                raise LedgerIntegrityError("unknown event type %s" % event.event_type)
+        book._events = list(events)
+        return book
 
     def _expire(self, now):
         for reservation_id, state in self._reservations.items():
