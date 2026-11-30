@@ -181,9 +181,42 @@ class DayTradeChecks(unittest.TestCase):
         for now in ("2026-10-19 11:30", "2026-10-19 10:15"):
             res = check.check([tsla()], cfg(), prices={"TSLA": 366.475}, now=at(now),
                               price_times={"TSLA": QUOTE_TIME})
-            self.assertEqual(verdicts(res), ["PASS"], now)
+            self.assertEqual(verdicts(res), ["BLOCK"], now)
             self.assertEqual(res["results"][0]["entry_ref"], 364.18)
-            self.assertIn("older than 15 minutes", warnings(res))
+            self.assertIn("explicit bad quote cannot fall back", reasons(res))
+
+    def test_bad_or_slightly_future_explicit_prices_fail_closed(self):
+        for price in (float("nan"), float("inf"), float("-inf"), 0):
+            with self.subTest(price=price):
+                res = check.check([tsla()], cfg(), prices={"TSLA": price}, now=at(NOW),
+                                  price_times={"TSLA": at(NOW)})
+                self.assertEqual(verdicts(res), ["BLOCK"])
+                self.assertIn("not a finite positive number", reasons(res))
+        future = at(NOW) + datetime.timedelta(microseconds=1)
+        res = check.check([tsla()], cfg(), prices={"TSLA": 364.18}, now=at(NOW),
+                          price_times={"TSLA": future})
+        self.assertEqual(verdicts(res), ["BLOCK"])
+        self.assertIn("timestamp is in the future", reasons(res))
+
+    def test_market_price_at_stop_or_target_blocks_long_and_short(self):
+        cases = (
+            (tsla(), 358.32, "stop:"),
+            (tsla(), 370.04, "target:"),
+            ({"symbol": "TSLA", "side": "sell", "qty": "8", "type": "market",
+              "time_in_force": "day", "order_class": "bracket",
+              "take_profit_limit_price": "358.32", "stop_loss_stop_price": "370.04",
+              "plan": {"entry": 364.18}}, 370.04, "stop:"),
+            ({"symbol": "TSLA", "side": "sell", "qty": "8", "type": "market",
+              "time_in_force": "day", "order_class": "bracket",
+              "take_profit_limit_price": "358.32", "stop_loss_stop_price": "370.04",
+              "plan": {"entry": 364.18}}, 358.32, "target:"),
+        )
+        for order, price, reason in cases:
+            with self.subTest(side=order["side"], price=price):
+                res = check.check([order], cfg(allow_short=True), prices={"TSLA": price},
+                                  price_times={"TSLA": at(NOW)}, now=at(NOW))
+                self.assertEqual(verdicts(res), ["BLOCK"])
+                self.assertIn(reason, reasons(res))
 
     def test_a_lower_price_does_not_shrink_the_risk(self):
         res = check.check([tsla()], cfg(), prices={"TSLA": 360.00}, now=at(NOW))
@@ -491,8 +524,10 @@ class Cli(unittest.TestCase):
             with redirect_stdout(buf):
                 self.assertEqual(check.main(base + ["--now", "2026-10-19 10:55"]), 1)
             self.assertIn("8 shares x 8.16 risk a share = $65.28", buf.getvalue())
-            with redirect_stdout(io.StringIO()):
-                self.assertEqual(check.main(base + ["--now", "2026-10-19 11:30"]), 0)
+            stale = io.StringIO()
+            with redirect_stdout(stale):
+                self.assertEqual(check.main(base + ["--now", "2026-10-19 11:30"]), 1)
+            self.assertIn("explicit bad quote cannot fall back to the plan", stale.getvalue())
 
     def test_v1_orders_with_a_v1_config_file(self):
         with tempfile.TemporaryDirectory() as d:

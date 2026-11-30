@@ -5,6 +5,17 @@
 - Runtime availability: research validation only
 - Broker access: none
 
+## Reference implementation status
+
+The first research-only deterministic core lives in
+`trader-risk/gateway.py`. It defines immutable `QuoteSnapshot`,
+`RiskSnapshot`, and `GatewayDecision` tuples, stable verdict/reason enums, and
+a canonical snapshot hash. It has no I/O or order capability and cannot emit
+`PASS_PAPER`. The implementation currently covers schema/mode, kill switch,
+finite numerics, UTC timestamp ordering, TTL, spread, session/trading status,
+known daily risk, evidence, and side-aware stop/target boundaries. Atomic
+reservation, portfolio reconciliation, and authorization remain unimplemented.
+
 ## Purpose
 
 The Risk Gateway is the exclusive authority that may convert a validated

@@ -63,6 +63,7 @@ import argparse
 import datetime
 import hashlib
 import json
+import math
 import os
 import re
 import sys
@@ -279,9 +280,10 @@ def fingerprint(order):
 
 def _f(x):
     try:
-        return float(x)
+        value = float(x)
     except (TypeError, ValueError):
         return None
+    return value if math.isfinite(value) else None
 
 
 def money(x):
@@ -379,7 +381,14 @@ def check(orders, cfg, portfolio=None, prices=None, state=None, today=None, now=
     price_times  {SYM: naive UTC time of that price}; None = every price counts as fresh"""
     c = dict(DEFAULTS)
     c.update(cfg or {})
-    prices = {str(k).upper(): float(v) for k, v in (prices or {}).items() if _f(v)}
+    raw_prices = {str(k).upper(): v for k, v in (prices or {}).items()}
+    prices, invalid_prices = {}, set()
+    for symbol, raw in raw_prices.items():
+        value = _f(raw)
+        if value is None or value <= 0:
+            invalid_prices.add(symbol)
+        else:
+            prices[symbol] = value
     now_utc = now or parse_now(None)
     now_et = to_eastern(now_utc)
     today = today or now_et.date().isoformat()
@@ -408,16 +417,27 @@ def check(orders, cfg, portfolio=None, prices=None, state=None, today=None, now=
         top_warn.append("LIVE account (\"paper\": false): these orders use real money")
     top_warn.extend(win_warns)
 
-    def fresh(sym):
+    def quote_issue(sym):
+        if sym in invalid_prices:
+            return "the supplied price is not a finite positive number"
         if sym not in prices:
             return None
         if price_times is None:
-            return prices[sym]
-        t = price_times.get(sym)
-        if t is None:
             return None
+        t = price_times.get(sym)
+        if not isinstance(t, datetime.datetime):
+            return "the supplied price has no valid UTC timestamp"
+        if t.tzinfo is not None:
+            t = (t - t.utcoffset()).replace(tzinfo=None)
         age = (now_utc - t).total_seconds()
-        return prices[sym] if -60 <= age <= FRESH_MINUTES * 60 else None
+        if age < 0:
+            return "the supplied price timestamp is in the future"
+        if age > FRESH_MINUTES * 60:
+            return "the supplied price is older than %d minutes" % FRESH_MINUTES
+        return None
+
+    def fresh(sym):
+        return prices.get(sym) if quote_issue(sym) is None else None
 
     for i, o in enumerate(orders, 1):
         reasons, warns, info = [], [], []
@@ -504,11 +524,11 @@ def check(orders, cfg, portfolio=None, prices=None, state=None, today=None, now=
                     info.append("%s last %s is above the plan's entry %s: the risk is measured from %s"
                                 % (sym, _p(ref), _p(plan_entry), _p(ref)))
         if plan_entry and live is None and sym in prices and price_times is not None and typ == "market":
-            warns.append("the %s price in trader/prices.json is older than %d minutes: not used"
-                         % (sym, FRESH_MINUTES))
+            warns.append("the %s price in trader/prices.json is not usable: %s"
+                         % (sym, quote_issue(sym)))
         elif not plan_entry and live is None and sym in prices and price_times is not None and typ == "market":
-            warns.append("the %s price in trader/prices.json is older than %d minutes: not used; "
-                         "no plan price fallback is available" % (sym, FRESH_MINUTES))
+            warns.append("the %s price in trader/prices.json is not usable: %s; "
+                         "no plan price fallback is available" % (sym, quote_issue(sym)))
         q = _f(qty)
         if notional is not None and _f(notional):
             value = _f(notional)
@@ -528,6 +548,9 @@ def check(orders, cfg, portfolio=None, prices=None, state=None, today=None, now=
         elif side == "buy" and held < -1e-9 and q is not None:
             exiting = q <= -held + 1e-9
         kind = "exit" if exiting else "entry"
+        if typ == "market" and sym in raw_prices and quote_issue(sym):
+            later.append("price: %s for %s; an explicit bad quote cannot fall back to the plan"
+                         % (quote_issue(sym), sym))
         if kind == "entry" and value is None and q:
             later.append("price: no price for %s to size a %s-share order; add it to "
                          "trader/prices.json (trader-alerts: alerts.py quote %s --write)" % (sym, qty, sym))
@@ -593,9 +616,15 @@ def check(orders, cfg, portfolio=None, prices=None, state=None, today=None, now=
                     warns.append("no stop: the max loss is not capped, so it is not counted in the daily loss")
             elif ref:
                 if typ == "market" and live is not None and (
-                        (long and live <= stop + CENT) or (not long and live >= stop - CENT)):
+                        (long and _cent(live) <= _cent(stop)) or
+                        (not long and _cent(live) >= _cent(stop))):
                     later.append("stop: the fresh market price %s is already at or beyond the stop %s; "
                                  "the signal is invalid" % (_p(live), _p(stop)))
+                if typ == "market" and live is not None and target and (
+                        (long and _cent(live) >= _cent(target)) or
+                        (not long and _cent(live) <= _cent(target))):
+                    later.append("target: the fresh market price %s is already at or beyond the target %s; "
+                                 "the opportunity is exhausted" % (_p(live), _p(target)))
                 if (long and stop >= ref - CENT) or (not long and stop <= ref + CENT):
                     later.append("stop: the stop %s must be %s the entry %s for a %s"
                                  % (_p(stop), "below" if long else "above", _p(ref), side))
