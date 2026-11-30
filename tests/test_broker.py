@@ -59,6 +59,10 @@ class ExplicitYes(unittest.TestCase):
         self.assertTrue(self.yes("yes sell 3 KO", sell))
         self.assertFalse(self.yes("yes sell 4", sell))
 
+    def test_a_named_symbol_must_match_even_when_it_is_not_in_the_batch(self):
+        self.assertFalse(self.yes("yes, buy MSFT", tsla(), ["TSLA"]))
+        self.assertTrue(self.yes("yes, buy it", tsla(), ["TSLA"]))
+
     def test_a_bracket_yes(self):
         o = tsla()
         for r in ("yes", "yes 8 TSLA", "yes 358.32", "yes max loss 46.88", "yes target 370.04"):

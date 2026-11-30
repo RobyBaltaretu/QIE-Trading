@@ -266,7 +266,7 @@ class Rules(unittest.TestCase):
         self.assertEqual([(r["id"], r["type"]) for r in rules],
                          [("tsla-plan-stop", "stop"), ("tsla-plan-target", "target"), ("tsla-flat-by", "time")])
         self.assertEqual((rules[0]["price"], rules[1]["price"]), (358.32, 370.04))
-        self.assertEqual((rules[2]["at"], rules[2]["label"], rules[2]["before_close"]), ("15:55", "flat by close", True))
+        self.assertEqual((rules[2]["at"], rules[2]["label"], rules[2]["before_close"]), ("15:55", "flat by close", False))
         self.assertTrue(all(r["date"] == "2026-10-19" for r in rules))
         rings, st = self.at("2026-10-19 10:52", rules)          # the real 10:52 quote, 366.475
         self.assertEqual(rings, [])
@@ -303,6 +303,14 @@ class Rules(unittest.TestCase):
         rings, st = self.at("2026-12-01 15:55", rule)                      # standard time
         self.assertEqual(len(rings), 1)
         self.assertEqual(st["rung"]["flat"], "2026-12-01T20:55:00Z")
+
+    def test_a_plan_flat_by_is_already_an_absolute_session_time(self):
+        rule = alerts.rules_from_plan({
+            "symbol": "TSLA", "date": "2026-11-27", "stop": 100.0,
+            "target": 110.0, "flat_by": "12:55",
+        })[-1]
+        status = alerts.market_status(ny("2026-11-27 09:56"))
+        self.assertEqual(alerts.ring_time(rule, status).strftime("%H:%M"), "12:55")
 
     def test_the_example_rules_are_valid(self):
         with open(os.path.join(ROOT, "trader-alerts", "alerts.example.json")) as fh:

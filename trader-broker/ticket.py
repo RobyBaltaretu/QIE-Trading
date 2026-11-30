@@ -286,6 +286,12 @@ def parse_yes(reply, order, batch_symbols=()):
     tokens = set(re.findall(r"[A-Z][A-Z.\-]{0,6}", raw.upper()))
     others = {s.upper() for s in batch_symbols} - {sym}
     named = tokens & others
+    action_named = {
+        candidate.upper()
+        for candidate in re.findall(r"\b(?:buy|sell)\s+([a-z][a-z.\-]{0,6})\b", raw, re.IGNORECASE)
+        if candidate.lower() not in {"it", "this", "order", "stock", "shares"}
+    }
+    named |= action_named - {sym}
     if named:
         return False, "the reply names %s, but this order is for %s" % (", ".join(sorted(named)), sym)
     nums = [float(n.replace(",", "")) for n in re.findall(r"\d[\d,]*(?:\.\d+)?", raw)]

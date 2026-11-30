@@ -481,10 +481,11 @@ def evaluate(chart, now_utc, setup="orb", or_minutes=15, interval="5m", level=No
 
     or_bars = [b for b in bars if b["slot"] < n_or]
     avg_vol = (sum(b["v"] for b in or_bars) / float(len(or_bars))) if or_bars else None
+    or_complete = {b["slot"] for b in or_bars} == set(range(n_or))
     if or_bars:
         res["opening_range"] = {"high": r2(max(b["h"] for b in or_bars)), "low": r2(min(b["l"] for b in or_bars)),
                                 "minutes": or_minutes, "bars": len(or_bars), "of": n_or,
-                                "complete": local >= or_end, "avg_volume": int(round(avg_vol))}
+                                "complete": or_complete, "avg_volume": int(round(avg_vol))}
     if setup == "orb":
         if local < or_end:
             res.update(phase="forming", reason="%d of %d range bars closed; the range is set at %s" % (
@@ -492,6 +493,12 @@ def evaluate(chart, now_utc, setup="orb", or_minutes=15, interval="5m", level=No
             return res
         if not or_bars:
             res.update(status="no-data", phase="open", reason="Yahoo sent no bars for the opening range")
+            return res
+        if not or_complete:
+            missing = sorted(set(range(n_or)) - {b["slot"] for b in or_bars})
+            res.update(status="no-data", phase="open",
+                       reason="the opening range is incomplete; missing bar slot%s %s"
+                              % ("s" if len(missing) != 1 else "", ", ".join(map(str, missing))))
             return res
         lvl = max(b["h"] for b in or_bars)
     else:

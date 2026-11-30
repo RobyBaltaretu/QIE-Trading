@@ -216,6 +216,21 @@ class DayTradeChecks(unittest.TestCase):
         self.assertEqual(verdicts(res), ["PASS"])
         self.assertEqual(res["today"]["entries_placed"], 1)
 
+    def test_unknown_logged_risk_blocks_new_exposure_but_not_an_exit(self):
+        state = {"orders": [placed("AAPL", max_loss=None)]}
+        res = check.check([tsla()], cfg(), state=state, now=at(NOW))
+        self.assertEqual(verdicts(res), ["BLOCK"])
+        self.assertIn("unknown max loss", reasons(res))
+
+        portfolio = {"cash": 1000, "positions": [
+            {"symbol": "TSLA", "qty": 8, "market_value": 2913.44},
+        ]}
+        exit_order = {"symbol": "TSLA", "side": "sell", "qty": "8", "type": "market",
+                      "time_in_force": "day"}
+        res = check.check([exit_order], cfg(), portfolio=portfolio, prices={"TSLA": 364.18},
+                          state=state, now=at(NOW))
+        self.assertEqual(verdicts(res), ["PASS"])
+
     def test_the_batch_counts_toward_the_daily_limits(self):
         orders = [bracket(s, 1, 50.0, 10.0, 90.0) for s in ("AAA", "BBB", "CCC", "DDD")]
         res = check.check(orders, cfg(), now=at(NOW))
@@ -242,7 +257,8 @@ class DayTradeChecks(unittest.TestCase):
             self.assertEqual(verdicts(self.one(tsla(), now=now)), ["PASS"], now)
         self.assertIn("early close", " ".join(self.one(tsla(), now="2026-11-27 12:30")["warnings"]))
         res = self.one(tsla(), now="2026-10-17 10:15", no_entries_before=None, no_entries_after=None)
-        self.assertEqual(verdicts(res), ["PASS"])
+        self.assertEqual(verdicts(res), ["BLOCK"])
+        self.assertIn("market is closed today (weekend", reasons(res))
         with self.assertRaises(check.RiskError):
             self.one(tsla(), no_entries_before="9.45am")
 

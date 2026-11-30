@@ -1,8 +1,8 @@
-"""Red-baseline safety contract for QIE.
+"""A02 safety regression contract for QIE.
 
-These expected failures document defects in upstream commit
-3d0f4ef6986f4984b7c6bd46f7ff4f87744c3abd. They are intentionally separate
-from the upstream regression suite and use no network or broker.
+These tests reproduce defects found in upstream commit
+3d0f4ef6986f4984b7c6bd46f7ff4f87744c3abd and now guard their local fixes.
+They are separate from the upstream suite and use no network or broker.
 """
 
 import copy
@@ -25,7 +25,6 @@ ticket = load("trader-broker", "ticket")
 
 
 class RiskSafetyContract(unittest.TestCase):
-    @unittest.expectedFailure
     def test_market_entry_already_through_stop_is_blocked(self):
         res = risk_cases.check.check(
             [risk_cases.tsla()], risk_cases.cfg(), prices={"TSLA": 358.00},
@@ -33,7 +32,6 @@ class RiskSafetyContract(unittest.TestCase):
         )
         self.assertEqual(risk_cases.verdicts(res), ["BLOCK"])
 
-    @unittest.expectedFailure
     def test_stale_price_without_plan_entry_fails_closed(self):
         res = risk_cases.check.check(
             [risk_cases.tsla(plan={})], risk_cases.cfg(), prices={"TSLA": 364.00},
@@ -42,7 +40,6 @@ class RiskSafetyContract(unittest.TestCase):
         )
         self.assertEqual(risk_cases.verdicts(res), ["BLOCK"])
 
-    @unittest.expectedFailure
     def test_null_windows_do_not_bypass_closed_market(self):
         res = risk_cases.check.check(
             [risk_cases.tsla()],
@@ -51,7 +48,6 @@ class RiskSafetyContract(unittest.TestCase):
         )
         self.assertEqual(risk_cases.verdicts(res), ["BLOCK"])
 
-    @unittest.expectedFailure
     def test_unknown_daily_risk_blocks_new_exposure(self):
         state = {"orders": [risk_cases.placed("AAPL", max_loss=None)]}
         res = risk_cases.check.check(
@@ -62,7 +58,6 @@ class RiskSafetyContract(unittest.TestCase):
 
 
 class SignalAndApprovalSafetyContract(unittest.TestCase):
-    @unittest.expectedFailure
     def test_incomplete_opening_range_cannot_trigger(self):
         doc = copy.deepcopy(entry_cases.doc())
         node = doc["chart"]["result"][0]
@@ -74,14 +69,12 @@ class SignalAndApprovalSafetyContract(unittest.TestCase):
         self.assertNotEqual(res["status"], "triggered")
         self.assertFalse(res.get("opening_range", {}).get("complete", False))
 
-    @unittest.expectedFailure
     def test_confirmation_naming_foreign_symbol_is_rejected(self):
         accepted, _ = ticket.parse_yes(
             "yes, buy AAPL", risk_cases.tsla(), ["TSLA"]
         )
         self.assertFalse(accepted)
 
-    @unittest.expectedFailure
     def test_flat_by_from_plan_is_not_adjusted_twice(self):
         status = alerts.market_status(alerts.parse_now("2026-11-27 09:56"))
         rule = alerts.rules_from_plan({

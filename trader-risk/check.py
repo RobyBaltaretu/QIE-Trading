@@ -211,11 +211,13 @@ def _shift(t, hours):
 
 
 def window_check(now_et, c):
-    """Reasons an entry cannot be placed now (New York time). Empty when the window is off."""
+    """Reasons an entry cannot be placed now (New York time).
+
+    Null custom bounds disable only those bounds. The exchange session is a
+    safety invariant and is always checked.
+    """
     before = hhmm(c.get("no_entries_before"), "no_entries_before")
     after = hhmm(c.get("no_entries_after"), "no_entries_after")
-    if before is None and after is None:
-        return [], []
     warns = []
     d, t = now_et.date(), now_et.time().replace(second=0, microsecond=0)
     if d.year not in CALENDAR_YEARS:
@@ -387,9 +389,11 @@ def check(orders, cfg, portfolio=None, prices=None, state=None, today=None, now=
     count_today = len(done_today)
     entries_today = [r for r in done_today if rec_is_entry(r)]
     loss_today = 0.0
+    unknown_loss_entries = []
     for r in entries_today:
         ml = _f(r.get("max_loss"))
         if ml is None:
+            unknown_loss_entries.append(r)
             top_warn.append("an entry placed today (%s %s) has no max loss in the log; not counted in "
                             "the daily loss" % (r.get("side"), r.get("symbol")))
         else:
@@ -499,11 +503,12 @@ def check(orders, cfg, portfolio=None, prices=None, state=None, today=None, now=
                 if live and ref_from == "price" and plan_entry and live > plan_entry + CENT:
                     info.append("%s last %s is above the plan's entry %s: the risk is measured from %s"
                                 % (sym, _p(ref), _p(plan_entry), _p(ref)))
-            elif sym in prices:
-                ref, ref_from = prices[sym], "stale price"
         if plan_entry and live is None and sym in prices and price_times is not None and typ == "market":
             warns.append("the %s price in trader/prices.json is older than %d minutes: not used"
                          % (sym, FRESH_MINUTES))
+        elif not plan_entry and live is None and sym in prices and price_times is not None and typ == "market":
+            warns.append("the %s price in trader/prices.json is older than %d minutes: not used; "
+                         "no plan price fallback is available" % (sym, FRESH_MINUTES))
         q = _f(qty)
         if notional is not None and _f(notional):
             value = _f(notional)
@@ -587,6 +592,10 @@ def check(orders, cfg, portfolio=None, prices=None, state=None, today=None, now=
                 else:
                     warns.append("no stop: the max loss is not capped, so it is not counted in the daily loss")
             elif ref:
+                if typ == "market" and live is not None and (
+                        (long and live <= stop + CENT) or (not long and live >= stop - CENT)):
+                    later.append("stop: the fresh market price %s is already at or beyond the stop %s; "
+                                 "the signal is invalid" % (_p(live), _p(stop)))
                 if (long and stop >= ref - CENT) or (not long and stop <= ref + CENT):
                     later.append("stop: the stop %s must be %s the entry %s for a %s"
                                  % (_p(stop), "below" if long else "above", _p(ref), side))
@@ -613,6 +622,11 @@ def check(orders, cfg, portfolio=None, prices=None, state=None, today=None, now=
                         later.append("reward:risk: no target to measure it against (min_reward_risk %s)"
                                      % _num(min_rr))
             daily = _f(c.get("max_daily_loss_usd"))
+            if daily and unknown_loss_entries:
+                labels = ", ".join("%s %s" % (r.get("side"), r.get("symbol"))
+                                   for r in unknown_loss_entries)
+                later.append("daily loss: unknown max loss for an entry placed today (%s); "
+                             "new exposure is blocked until risk is reconciled" % labels)
             if daily and max_loss is not None:
                 used = loss_today + batch_loss
                 if used + max_loss > daily + CENT:
