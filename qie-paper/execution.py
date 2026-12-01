@@ -1,0 +1,63 @@
+#!/usr/bin/env python3
+"""Transactional composition of QIE preflight, OMS and Alpaca paper client."""
+
+
+class ExecutionError(RuntimeError):
+    pass
+
+
+def submit_once(release, permit, preflight_report, config, credentials,
+                oms_module, client_module, preflight_module, connection, sender, now):
+    try:
+        preflight_module.validate_report(preflight_report)
+    except Exception as exc:
+        raise ExecutionError("paper preflight integrity validation failed") from exc
+    if (getattr(preflight_report, "status", None) != "READY"
+            and getattr(getattr(preflight_report, "status", None), "value", None) != "READY"):
+        raise ExecutionError("paper preflight is not ready")
+    if preflight_report.recommendation_hash != release.recommendation_hash:
+        raise ExecutionError("preflight does not match recommendation")
+    intent = oms_module.build_intent(release, permit, now)
+    oms_module.register_intent(connection, intent, now)
+    oms_module.mark_submit_started(connection, intent.intent_id, now)
+    request = client_module.order_submit_request(oms_module.alpaca_bracket_payload(intent))
+    try:
+        response = client_module.execute(config, credentials, request, sender)
+    except client_module.AmbiguousSubmitError as exc:
+        oms_module.mark_submission_unknown(
+            connection, intent.intent_id, now, exc.__class__.__name__,
+        )
+        return oms_module.get_state(connection, intent.intent_id)
+    except client_module.DefinitiveRejectError as exc:
+        oms_module.mark_definitive_reject(
+            connection, intent.intent_id, now, exc.error_code,
+        )
+        return oms_module.get_state(connection, intent.intent_id)
+    payload = response.payload
+    if (not isinstance(payload, dict) or payload.get("client_order_id") != intent.client_order_id
+            or not payload.get("id") or not payload.get("status")):
+        oms_module.mark_submission_unknown(
+            connection, intent.intent_id, now, "INVALID_ACK_RESPONSE",
+        )
+        return oms_module.get_state(connection, intent.intent_id)
+    oms_module.acknowledge(
+        connection, intent.intent_id, payload["id"], payload["status"], now,
+    )
+    return oms_module.get_state(connection, intent.intent_id)
+
+
+def reconcile_unknown(intent_id, config, credentials, oms_module, client_module,
+                      connection, sender, now):
+    state = oms_module.get_state(connection, intent_id)
+    if state.status.value not in {"SUBMITTING", "SUBMISSION_UNKNOWN"}:
+        raise ExecutionError("OMS intent is not awaiting reconciliation")
+    request = client_module.order_by_client_id_request(state.intent.client_order_id)
+    response = client_module.execute(config, credentials, request, sender)
+    payload = response.payload
+    if (not isinstance(payload, dict) or payload.get("client_order_id") != state.intent.client_order_id
+            or not payload.get("id") or not payload.get("status")):
+        raise ExecutionError("broker reconciliation response is invalid")
+    oms_module.reconcile(
+        connection, intent_id, payload["id"], payload["status"], now,
+    )
+    return oms_module.get_state(connection, intent_id)

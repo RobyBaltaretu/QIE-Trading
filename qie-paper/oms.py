@@ -152,7 +152,8 @@ def create_owner_permit(recommendation_hash, reply, approved_at, ttl_seconds=300
 
 def build_intent(release, permit, now):
     now = _utc(now)
-    if (not isinstance(release, RecommendationRelease)
+    required_fields = set(RecommendationRelease._fields)
+    if (not all(hasattr(release, field) for field in required_fields)
             or release.schema_version != "qie.recommendation-release.v1"
             or release.status != "READY_FOR_OWNER_PAPER_APPROVAL"):
         raise OmsError("recommendation is not releasable to paper")
@@ -380,6 +381,11 @@ def _project(connection, intent_id):
             broker_order_id = payload["broker_order_id"]
             broker_status = payload["broker_status"]
             status = _broker_status(broker_status)
+        elif event_type == "DEFINITIVE_REJECT":
+            if status != IntentStatus.SUBMITTING:
+                raise OmsError("invalid OMS rejection transition")
+            broker_status = "rejected"
+            status = IntentStatus.REJECTED
         elif event_type == "FILL":
             execution_id = payload["execution_id"]
             if execution_id in executions:
@@ -436,6 +442,15 @@ def mark_submission_unknown(connection, intent_id, recorded_at, error_class):
         raise OmsError("only an in-flight submit can become unknown")
     return _append(connection, intent_id, "SUBMIT_UNKNOWN", {
         "error_class": str(error_class),
+    }, recorded_at)
+
+
+def mark_definitive_reject(connection, intent_id, recorded_at, reason_code):
+    state = _project(connection, intent_id)
+    if state.status != IntentStatus.SUBMITTING:
+        raise OmsError("only an in-flight submit can be definitively rejected")
+    return _append(connection, intent_id, "DEFINITIVE_REJECT", {
+        "reason_code": str(reason_code),
     }, recorded_at)
 
 
