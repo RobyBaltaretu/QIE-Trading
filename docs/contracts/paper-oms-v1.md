@@ -15,6 +15,19 @@ ambiguous submit timeout by entering `SUBMISSION_UNKNOWN`; callers must query
 Alpaca by `client_order_id` and reconcile, never blindly resubmit. Partial
 fills are accumulated and execution IDs are globally deduplicated.
 
+After acknowledgement, the entry is still `UNVERIFIED` until a read-only
+lookup by broker order ID with `nested=true` returns exactly one take-profit
+and one stop-loss leg. QIE verifies group ID, group role, symbol, quantity and
+the exact intended prices before binding those legs. Stream events for exit
+legs are associated by Alpaca's `group_id` and `group_role`; a leg client ID is
+never assumed to equal the entry client ID. A missing, changed or failed exit
+leg yields `BRACKET_PROTECTION_UNVERIFIED` or `PROTECTION_ERROR`.
+
 Only `https://paper-api.alpaca.markets` is accepted. Network execution, owner
 paper authorization and PAPER mode are independent fail-closed gates. Live
 trading remains forbidden.
+
+Primary references:
+
+- [Alpaca Get Order by ID](https://docs.alpaca.markets/us/reference/getorderbyorderid-1)
+- [Alpaca order group fields](https://docs.alpaca.markets/us/changelog/2026-10-08-order-group-db02af7)

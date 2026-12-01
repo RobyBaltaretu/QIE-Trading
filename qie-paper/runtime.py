@@ -66,6 +66,13 @@ def dashboard_state(runtime, external_flags, now, oms_module, risk_module,
     unknown = sum(state.status.value == "SUBMISSION_UNKNOWN" for state in oms_states)
     if unknown:
         blockers.append("SUBMISSION_UNKNOWN")
+    bracket_issues = sum(
+        state.status.value != "PREPARED"
+        and state.bracket_status in {"UNVERIFIED", "PROTECTION_ERROR"}
+        for state in oms_states
+    )
+    if bracket_issues:
+        blockers.append("BRACKET_PROTECTION_UNVERIFIED")
     readiness = "READY" if not blockers else "BLOCKED"
     if readiness == "READY":
         mode = "PAPER_READY"
@@ -87,10 +94,13 @@ def dashboard_state(runtime, external_flags, now, oms_module, risk_module,
         "oms": {
             "intent_count": len(oms_states),
             "unknown_submission_count": unknown,
+            "bracket_issue_count": bracket_issues,
             "states": [{"intent_id": state.intent.intent_id,
                         "symbol": state.intent.symbol,
                         "status": state.status.value,
-                        "filled_quantity": state.filled_quantity}
+                        "filled_quantity": state.filled_quantity,
+                        "bracket_status": state.bracket_status,
+                        "group_id": state.group_id}
                        for state in oms_states],
         },
         "data": {

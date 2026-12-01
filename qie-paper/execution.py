@@ -66,3 +66,17 @@ def reconcile_unknown(intent_id, config, credentials, oms_module, client_module,
         connection, intent_id, payload["id"], payload["status"], now,
     )
     return oms_module.get_state(connection, intent_id)
+
+
+def reconcile_bracket(intent_id, config, credentials, oms_module, client_module,
+                      bracket_module, connection, sender, now):
+    state = oms_module.get_state(connection, intent_id)
+    if state.broker_order_id is None:
+        raise ExecutionError("OMS intent has no acknowledged broker order")
+    request = client_module.order_by_id_request(state.broker_order_id)
+    response = client_module.execute(config, credentials, request, sender)
+    try:
+        snapshot = bracket_module.parse(response.payload)
+        return bracket_module.apply(connection, snapshot, oms_module, now)
+    except Exception as exc:
+        raise ExecutionError("Alpaca bracket reconciliation failed closed") from exc

@@ -83,6 +83,19 @@ class OmsState(NamedTuple):
     execution_ids: tuple
     event_count: int
     head_hash: str
+    group_id: object
+    bracket_status: str
+    bracket_legs: tuple
+
+
+class BracketLegState(NamedTuple):
+    role: str
+    broker_order_id: str
+    client_order_id: str
+    broker_status: str
+    filled_quantity: str
+    average_fill_price: object
+    execution_ids: tuple
 
 
 def _utc(value):
@@ -289,6 +302,12 @@ def connect(path):
         ON paper_oms_events(json_extract(payload_json, '$.execution_id'))
         WHERE event_type = 'FILL' AND json_extract(payload_json, '$.execution_id') IS NOT NULL
     """)
+    connection.execute("""
+        CREATE UNIQUE INDEX IF NOT EXISTS paper_oms_all_execution_dedup
+        ON paper_oms_events(json_extract(payload_json, '$.execution_id'))
+        WHERE event_type IN ('FILL', 'LEG_FILL')
+          AND json_extract(payload_json, '$.execution_id') IS NOT NULL
+    """)
     return connection
 
 
@@ -367,6 +386,8 @@ def _project(connection, intent_id):
     filled = Decimal(0)
     fill_notional = Decimal(0)
     executions = []
+    group_id = None
+    legs = {}
     for event_type, payload_json, unused_at, unused_previous, unused_hash in rows[1:]:
         payload = json.loads(payload_json)
         if event_type == "SUBMIT_STARTED":
@@ -401,13 +422,99 @@ def _project(connection, intent_id):
                 raise OmsError("fills exceed order quantity")
             status = (IntentStatus.FILLED if filled == _decimal(intent.quantity, "intent quantity")
                       else IntentStatus.PARTIALLY_FILLED)
+        elif event_type == "BRACKET_SYNC":
+            if broker_order_id is None or payload["broker_order_id"] != broker_order_id:
+                raise OmsError("bracket snapshot does not match acknowledged entry order")
+            if group_id is not None and payload["group_id"] != group_id:
+                raise OmsError("bracket group ID changed")
+            group_id = payload["group_id"]
+            for item in payload["legs"]:
+                previous = legs.get(item["role"])
+                if previous is not None and previous["broker_order_id"] != item["broker_order_id"]:
+                    raise OmsError("bracket leg broker order ID changed")
+                leg = dict(item)
+                leg["execution_ids"] = list(previous["execution_ids"]) if previous else []
+                leg["snapshot_filled_quantity"] = item["filled_quantity"]
+                leg["snapshot_average_fill_price"] = item["average_fill_price"]
+                leg["stream_filled_quantity"] = (
+                    previous["stream_filled_quantity"] if previous else "0"
+                )
+                leg["stream_fill_notional"] = (
+                    previous["stream_fill_notional"] if previous else "0"
+                )
+                legs[item["role"]] = leg
+        elif event_type in {"LEG_UPDATE", "LEG_FILL"}:
+            role = payload["role"]
+            if group_id is None or payload["group_id"] != group_id or role not in legs:
+                raise OmsError("bracket leg event has no verified group")
+            leg = legs[role]
+            if payload["broker_order_id"] != leg["broker_order_id"]:
+                raise OmsError("bracket leg broker order ID changed")
+            leg["broker_status"] = payload["broker_status"]
+            if event_type == "LEG_FILL":
+                execution_id = payload["execution_id"]
+                if execution_id in leg["execution_ids"]:
+                    raise OmsError("duplicate bracket leg fill in OMS chain")
+                leg["execution_ids"].append(execution_id)
+                quantity = _decimal(payload["quantity"], "leg fill quantity")
+                price = _decimal(payload["price"], "leg fill price")
+                stream_quantity = _decimal(
+                    leg["stream_filled_quantity"], "stream leg filled quantity",
+                ) + quantity
+                stream_notional = _decimal(
+                    leg["stream_fill_notional"], "stream leg fill notional",
+                ) + (quantity * price)
+                if (quantity <= 0 or price <= 0
+                        or stream_quantity > _decimal(intent.quantity, "intent quantity")):
+                    raise OmsError("bracket leg fill values are invalid")
+                leg["stream_filled_quantity"] = format(stream_quantity, "f")
+                leg["stream_fill_notional"] = format(stream_notional, "f")
         else:
             raise OmsError("unknown OMS event")
     average = None if filled == 0 else format(fill_notional / filled, "f")
+    projected_legs = []
+    for unused_role, item in sorted(legs.items()):
+        snapshot_quantity = _decimal(
+            item["snapshot_filled_quantity"], "snapshot leg filled quantity",
+        )
+        stream_quantity = _decimal(
+            item["stream_filled_quantity"], "stream leg filled quantity",
+        )
+        if stream_quantity >= snapshot_quantity and stream_quantity > 0:
+            effective_quantity = stream_quantity
+            effective_average = format(
+                _decimal(item["stream_fill_notional"], "stream leg fill notional")
+                / stream_quantity, "f",
+            )
+        else:
+            effective_quantity = snapshot_quantity
+            effective_average = item["snapshot_average_fill_price"]
+        projected_legs.append(BracketLegState(
+            item["role"], item["broker_order_id"], item["client_order_id"],
+            item["broker_status"], format(effective_quantity, "f"),
+            effective_average, tuple(item["execution_ids"]),
+        ))
+    leg_states = tuple(projected_legs)
+    bracket_status = _bracket_status(status, intent.quantity, leg_states, group_id)
     return OmsState(
         intent, status, broker_order_id, broker_status, format(filled, "f"),
-        average, tuple(executions), count, head,
+        average, tuple(executions), count, head, group_id, bracket_status,
+        leg_states,
     )
+
+
+def _bracket_status(entry_status, quantity, legs, group_id):
+    if group_id is None or {leg.role for leg in legs} != {"stop_loss", "take_profit"}:
+        return "UNVERIFIED"
+    if entry_status not in {IntentStatus.FILLED, IntentStatus.CANCELED}:
+        return "ENTRY_PENDING"
+    expected = _decimal(quantity, "intent quantity")
+    if any(_decimal(leg.filled_quantity, "leg filled quantity") >= expected for leg in legs):
+        return "CLOSED"
+    failed = {"canceled", "expired", "rejected", "stopped", "suspended"}
+    if any(leg.broker_status in failed for leg in legs):
+        return "PROTECTION_ERROR"
+    return "PROTECTED"
 
 
 def _broker_status(value):
@@ -495,6 +602,90 @@ def reconcile(connection, intent_id, broker_order_id, broker_status, recorded_at
     }, recorded_at)
 
 
+def sync_bracket(connection, intent_id, broker_order_id, group_id, legs, recorded_at):
+    state = _project(connection, intent_id)
+    if state.broker_order_id is None or str(broker_order_id) != state.broker_order_id:
+        raise OmsError("bracket snapshot does not match acknowledged entry order")
+    if not isinstance(group_id, str) or not group_id.strip() or len(group_id) > 128:
+        raise OmsError("bracket group ID is invalid")
+    if not isinstance(legs, (list, tuple)) or len(legs) != 2:
+        raise OmsError("verified bracket requires exactly two exit legs")
+    normalized = []
+    roles = set()
+    existing = {leg.role: leg for leg in state.bracket_legs}
+    for item in legs:
+        if not isinstance(item, dict):
+            raise OmsError("bracket leg is invalid")
+        role = item.get("role")
+        if role not in {"take_profit", "stop_loss"} or role in roles:
+            raise OmsError("bracket leg roles are invalid")
+        roles.add(role)
+        order_id = str(item.get("broker_order_id", "")).strip()
+        client_order_id = str(item.get("client_order_id", "")).strip()
+        broker_status = str(item.get("broker_status", "")).strip()
+        if not order_id or not client_order_id or not broker_status:
+            raise OmsError("bracket leg identity is incomplete")
+        quantity = _decimal(item.get("quantity"), "bracket leg quantity")
+        filled = _decimal(item.get("filled_quantity", "0"), "bracket leg filled quantity")
+        if quantity != _decimal(state.intent.quantity, "intent quantity") or filled < 0 or filled > quantity:
+            raise OmsError("bracket leg quantity does not match entry")
+        average = item.get("average_fill_price")
+        if filled > 0:
+            average = format(_decimal(average, "bracket leg average fill price"), "f")
+        elif average not in {None, "", "0", "0.0"}:
+            raise OmsError("unfilled bracket leg has an average fill price")
+        else:
+            average = None
+        previous = existing.get(role)
+        if (previous is not None
+                and (previous.broker_order_id != order_id
+                     or previous.client_order_id != client_order_id
+                     or filled < _decimal(previous.filled_quantity, "prior leg fill"))):
+            raise OmsError("bracket snapshot would change identity or regress fills")
+        normalized.append({
+            "role": role, "broker_order_id": order_id,
+            "client_order_id": client_order_id, "broker_status": broker_status,
+            "filled_quantity": format(filled, "f"),
+            "average_fill_price": average,
+        })
+    return _append(connection, intent_id, "BRACKET_SYNC", {
+        "broker_order_id": state.broker_order_id, "group_id": group_id,
+        "legs": sorted(normalized, key=lambda item: item["role"]),
+    }, recorded_at)
+
+
+def record_leg_update(connection, intent_id, group_id, role, broker_order_id,
+                      broker_status, recorded_at, execution_id=None,
+                      quantity=None, price=None):
+    state = _project(connection, intent_id)
+    matches = {leg.role: leg for leg in state.bracket_legs}
+    leg = matches.get(role)
+    if (state.group_id is None or group_id != state.group_id or leg is None
+            or str(broker_order_id) != leg.broker_order_id
+            or not str(broker_status).strip()):
+        raise OmsError("bracket leg update does not match verified group")
+    payload = {
+        "group_id": group_id, "role": role,
+        "broker_order_id": leg.broker_order_id,
+        "broker_status": str(broker_status),
+    }
+    event_type = "LEG_UPDATE"
+    if any(value is not None for value in (execution_id, quantity, price)):
+        if not str(execution_id or "").strip():
+            raise OmsError("bracket leg execution ID is missing")
+        fill_quantity = _decimal(quantity, "leg fill quantity")
+        fill_price = _decimal(price, "leg fill price")
+        if fill_quantity <= 0 or fill_price <= 0:
+            raise OmsError("bracket leg fill values are invalid")
+        payload.update({
+            "execution_id": str(execution_id),
+            "quantity": format(fill_quantity, "f"),
+            "price": format(fill_price, "f"),
+        })
+        event_type = "LEG_FILL"
+    return _append(connection, intent_id, event_type, payload, recorded_at)
+
+
 def record_fill(connection, intent_id, execution_id, quantity, price, recorded_at):
     state = _project(connection, intent_id)
     if state.status not in {
@@ -524,6 +715,20 @@ def find_by_client_order_id(connection, client_order_id):
     ).fetchall()
     if len(rows) != 1:
         raise OmsError("client order ID does not identify one OMS intent")
+    return _project(connection, rows[0][0])
+
+
+def find_by_group_id(connection, group_id):
+    if not isinstance(group_id, str) or not group_id.strip():
+        raise OmsError("bracket group ID is invalid")
+    rows = connection.execute(
+        """SELECT DISTINCT intent_id FROM paper_oms_events
+           WHERE event_type = 'BRACKET_SYNC'
+             AND json_extract(payload_json, '$.group_id') = ?""",
+        (group_id,),
+    ).fetchall()
+    if len(rows) != 1:
+        raise OmsError("bracket group ID does not identify one OMS intent")
     return _project(connection, rows[0][0])
 
 

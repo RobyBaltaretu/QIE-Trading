@@ -26,9 +26,17 @@ def _modules():
     return {name: _load(name) for name in names}
 
 
-def _flags(secret_path):
+def _credentials_ready(secret_path, modules):
+    try:
+        modules["secret_store"].load(secret_path, modules["config"].Credentials)
+    except Exception:
+        return False
+    return True
+
+
+def _flags(secret_path, modules):
     return {
-        "credentials_ready": os.path.exists(secret_path),
+        "credentials_ready": _credentials_ready(secret_path, modules),
         "dataset_ready": False,
         "stream_ready": False,
         "strategy_certified": False,
@@ -43,6 +51,7 @@ def main(argv=None):
     parser.add_argument("--secret-path")
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("credentials-set")
+    commands.add_parser("credentials-import-environment")
     commands.add_parser("credentials-status")
     commands.add_parser("status")
     dashboard_command = commands.add_parser("dashboard")
@@ -59,8 +68,12 @@ def main(argv=None):
         modules["secret_store"].save(secret_path, key_id, secret)
         print("Alpaca Paper credentials stored with Windows DPAPI.")
         return 0
+    if args.command == "credentials-import-environment":
+        modules["secret_store"].save_from_environment(secret_path)
+        print("Alpaca Paper credentials imported and stored with Windows DPAPI.")
+        return 0
     if args.command == "credentials-status":
-        print(json.dumps({"configured": os.path.exists(secret_path),
+        print(json.dumps({"configured": _credentials_ready(secret_path, modules),
                           "path": secret_path}, sort_keys=True))
         return 0
     item = modules["runtime"].open_runtime(
@@ -76,7 +89,7 @@ def main(argv=None):
             print("Paper kill switch activated. It cannot be cleared from this CLI.")
             return 0
         provider = lambda: modules["runtime"].dashboard_state(
-            item, _flags(secret_path), datetime.datetime.now(datetime.timezone.utc),
+            item, _flags(secret_path, modules), datetime.datetime.now(datetime.timezone.utc),
             modules["oms"], modules["risk_ledger"],
             modules["observability"], modules["performance"],
         )

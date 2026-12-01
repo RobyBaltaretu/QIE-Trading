@@ -61,6 +61,15 @@ def order_by_client_id_request(client_order_id):
     )
 
 
+def order_by_id_request(order_id):
+    if not isinstance(order_id, str) or not re.fullmatch(r"[A-Za-z0-9-]{8,128}", order_id):
+        raise AlpacaClientError("broker order ID is invalid")
+    return PaperRequest(
+        "GET", "/v2/orders/" + order_id, (("nested", "true"),),
+        None, "GET_ORDER_BY_ID",
+    )
+
+
 def account_request():
     return PaperRequest("GET", "/v2/account", (), None, "GET_ACCOUNT")
 
@@ -106,7 +115,9 @@ def _validate_request(request):
                      and re.fullmatch(r"/v2/assets/[A-Z0-9.]+", request.path))
     dynamic_cancel = (request.method == "DELETE" and request.operation == "CANCEL_ORDER"
                       and re.fullmatch(r"/v2/orders/[A-Za-z0-9-]{8,128}", request.path))
-    if identity not in allowed and not dynamic_asset and not dynamic_cancel:
+    dynamic_order = (request.method == "GET" and request.operation == "GET_ORDER_BY_ID"
+                     and re.fullmatch(r"/v2/orders/[A-Za-z0-9-]{8,128}", request.path))
+    if identity not in allowed and not dynamic_asset and not dynamic_cancel and not dynamic_order:
         raise AlpacaClientError("paper request route is not allowlisted")
     if request.method == "POST" and not isinstance(request.body, dict):
         raise AlpacaClientError("POST request body is missing")
@@ -115,6 +126,7 @@ def _validate_request(request):
     expected_queries = {
         "GET_ORDER_BY_CLIENT_ID": {"client_order_id"},
         "GET_ORDERS": {"status", "nested"},
+        "GET_ORDER_BY_ID": {"nested"},
     }
     query_keys = {key for key, unused_value in request.query}
     if query_keys != expected_queries.get(request.operation, set()):

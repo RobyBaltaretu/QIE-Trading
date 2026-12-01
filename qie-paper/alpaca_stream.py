@@ -89,6 +89,25 @@ def parse_market_frame(raw):
     return tuple(controls), tuple(bars)
 
 
+def validate_market_control(controls, expected, symbols=()):
+    if not isinstance(controls, tuple) or len(controls) != 1:
+        raise StreamProtocolError("IEX control acknowledgement is invalid")
+    item = controls[0]
+    if expected == "connected":
+        valid = item.get("T") == "success" and item.get("msg") == "connected"
+    elif expected == "authenticated":
+        valid = item.get("T") == "success" and item.get("msg") == "authenticated"
+    elif expected == "subscription":
+        wanted = sorted(str(symbol).strip().upper() for symbol in symbols)
+        valid = (item.get("T") == "subscription"
+                 and sorted(item.get("bars", [])) == wanted)
+    else:
+        raise StreamProtocolError("unknown IEX control acknowledgement")
+    if not valid:
+        raise StreamProtocolError("IEX %s acknowledgement failed" % expected)
+    return expected
+
+
 def _decimal(value):
     try:
         result = Decimal(str(value))

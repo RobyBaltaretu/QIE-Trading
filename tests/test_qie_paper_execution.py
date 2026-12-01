@@ -12,6 +12,7 @@ client = load("qie-paper", "alpaca_client")
 config = load("qie-paper", "config")
 oms = load("qie-paper", "oms")
 preflight = load("qie-paper", "preflight")
+brackets = load("qie-paper", "bracket_reconciliation")
 UTC = datetime.timezone.utc
 NOW = datetime.datetime(2026, 12, 1, 15, tzinfo=UTC)
 
@@ -156,6 +157,44 @@ class ExecutionTests(unittest.TestCase):
                 lambda now: False,
                 self.connection, lambda *args: None, NOW,
             )
+
+    def test_acknowledged_entry_requires_exact_nested_bracket_reconciliation(self):
+        item = release()
+        def sender(method, url, headers, body, timeout):
+            payload = json.loads(body)
+            return client.HttpResponse(200, json.dumps({
+                "id": "broker-entry-1", "status": "new",
+                "client_order_id": payload["client_order_id"],
+            }).encode(), {})
+        state = execution.submit_once(
+            item, permit(item), report(item), self.config, self.credentials,
+            oms, client, preflight, self.reservation_validator,
+            self.risk_validator, self.connection, sender, NOW,
+        )
+        def nested(method, url, headers, body, timeout):
+            self.assertTrue(url.endswith("/broker-entry-1?nested=true"))
+            legs = [
+                {"id": "broker-target-1", "client_order_id": "alpaca-target",
+                 "symbol": "TEST", "side": "sell", "qty": "1",
+                 "filled_qty": "0", "filled_avg_price": None, "status": "held",
+                 "group_id": "group-1", "group_role": "take_profit",
+                 "limit_price": "41.2", "stop_price": None},
+                {"id": "broker-stop-1", "client_order_id": "alpaca-stop",
+                 "symbol": "TEST", "side": "sell", "qty": "1",
+                 "filled_qty": "0", "filled_avg_price": None, "status": "held",
+                 "group_id": "group-1", "group_role": "stop_loss",
+                 "limit_price": None, "stop_price": "39.2"},
+            ]
+            payload = {"id": "broker-entry-1", "client_order_id": state.intent.client_order_id,
+                       "symbol": "TEST", "side": "buy", "order_class": "bracket",
+                       "group_id": "group-1", "group_role": "entry", "legs": legs}
+            return client.HttpResponse(200, json.dumps(payload).encode(), {})
+        reconciled = execution.reconcile_bracket(
+            state.intent.intent_id, self.config, self.credentials, oms, client,
+            brackets, self.connection, nested, NOW,
+        )
+        self.assertEqual(reconciled.group_id, "group-1")
+        self.assertEqual(reconciled.bracket_status, "ENTRY_PENDING")
 
 
 if __name__ == "__main__":

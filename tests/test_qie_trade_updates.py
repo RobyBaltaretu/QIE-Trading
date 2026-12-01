@@ -69,6 +69,36 @@ class TradeUpdateTests(unittest.TestCase):
         with self.assertRaises(Exception):
             updates.apply(self.connection, parsed, oms)
 
+    def test_verified_bracket_leg_is_grouped_and_closes_position(self):
+        oms.reconcile(self.connection, self.intent.intent_id, "broker-1", "filled", NOW)
+        oms.record_fill(self.connection, self.intent.intent_id, "entry-exec", "1", "40", NOW)
+        oms.sync_bracket(self.connection, self.intent.intent_id, "broker-1", "group-1", [
+            {"role": "take_profit", "broker_order_id": "target-1",
+             "client_order_id": "alpaca-target", "broker_status": "new",
+             "quantity": "1", "filled_quantity": "0", "average_fill_price": None},
+            {"role": "stop_loss", "broker_order_id": "stop-1",
+             "client_order_id": "alpaca-stop", "broker_status": "new",
+             "quantity": "1", "filled_quantity": "0", "average_fill_price": None},
+        ], NOW)
+        message = json.loads(self.message())
+        message["data"]["order"].update({
+            "id": "target-1", "client_order_id": "alpaca-target",
+            "group_id": "group-1", "group_role": "take_profit",
+        })
+        state = updates.apply(self.connection, updates.parse(message), oms)
+        self.assertEqual(state.bracket_status, "CLOSED")
+        self.assertEqual({leg.role: leg.filled_quantity for leg in state.bracket_legs}[
+            "take_profit"], "1")
+
+    def test_unverified_or_wrong_leg_cannot_mutate_parent(self):
+        message = json.loads(self.message())
+        message["data"]["order"].update({
+            "id": "target-1", "client_order_id": "alpaca-target",
+            "group_id": "unknown", "group_role": "take_profit",
+        })
+        with self.assertRaises(Exception):
+            updates.apply(self.connection, updates.parse(message), oms)
+
 
 if __name__ == "__main__":
     unittest.main()

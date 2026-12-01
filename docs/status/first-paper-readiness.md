@@ -12,12 +12,12 @@ made while producing this snapshot.
 | Paper configuration | BLOCKED | Safe defaults are implemented; network and paper mode remain disabled. |
 | Credentials | BLOCKED | No Alpaca paper credentials have been supplied locally. |
 | Historical dataset | PENDING_EVIDENCE | IEX fetch, freeze and verification exist; no real bundle or empirical availability evidence exists yet. |
-| Stream health | PENDING_EVIDENCE | Supervisor and fail-closed health rules exist; no authenticated real IEX session has been observed. |
+| Stream health | PENDING_EVIDENCE | Auth/subscription protocol, supervised reconnect and gap fail-closed rules exist; no authenticated real IEX session has been observed. |
 | Strategy certification | PENDING_EVIDENCE | Backtest, walk-forward, bootstrap and certification gates exist; no strategy has `QUANT_GATE_PASS` on real frozen data. |
 | Recommendation | PENDING_EVIDENCE | Hash-bound `NO_TRADE`/release contract exists; it needs a certified real candidate. |
 | Risk reservation | READY_MECHANICALLY | SQLite/WAL, exact release/intent binding and EUR limits pass tests. |
 | Broker preflight | PENDING_EVIDENCE | Five allowlisted GET requests and strict parsers exist; real account state has not been read. |
-| OMS and reconciliation | READY_MECHANICALLY | Idempotent bracket intent, unknown-submit recovery and fill handling pass tests. |
+| OMS and reconciliation | READY_MECHANICALLY | Idempotent intent, unknown-submit recovery, nested bracket verification, group-bound exit legs and entry/exit fill handling pass tests. |
 | Observability/performance | READY_MECHANICALLY | Append-only hash chains and the 60-session counter pass tests. |
 | Owner paper authorization | APPROVED_CONDITIONALLY | Central Brain ADR-009 is approved v2. Each future recommendation still needs its exact short-lived permit. |
 
@@ -44,9 +44,11 @@ Alpaca IEX REST/WebSocket
   -> reconciliation, audit chain and paper performance registry
 ```
 
-Local SQLite/WAL is the approved first deployment. Broker credentials are read
-from process environment only. The live Alpaca host is forbidden. KOGNIT and
-Ballenas are outside the architecture and are not modified or integrated.
+Local SQLite/WAL is the approved first deployment. Broker credentials are kept
+outside the repository in a Windows user-scoped DPAPI store; a secret-injected
+environment can be consumed once to populate it without command-line values.
+The live Alpaca host is forbidden. KOGNIT and Ballenas are outside the
+architecture and are not modified or integrated.
 
 ## Hard limits for paper v1
 

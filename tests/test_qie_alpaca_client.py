@@ -17,6 +17,9 @@ class AlpacaClientTests(unittest.TestCase):
         request = client.order_by_client_id_request("qie-" + "a" * 28)
         url = client.request_url(self.config, request)
         self.assertTrue(url.startswith("https://paper-api.alpaca.markets/"))
+        nested = client.order_by_id_request("broker-order-123")
+        self.assertTrue(client.request_url(self.config, nested).endswith(
+            "/v2/orders/broker-order-123?nested=true"))
         with self.assertRaises(client.AlpacaClientError):
             client.request_url(self.config, client.PaperRequest(
                 "POST", "/v2/positions/close", (), {}, "CLOSE_ALL",

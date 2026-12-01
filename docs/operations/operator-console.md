@@ -12,6 +12,16 @@ Store Alpaca Paper credentials using Windows user-scoped DPAPI encryption:
 py -3 qie-paper/operator_cli.py credentials-set
 ```
 
+When the keys are supplied by an approved secret-injection mechanism, import
+them without placing either value in command history:
+
+```powershell
+py -3 qie-paper/operator_cli.py credentials-import-environment
+```
+
+The import reads only `ALPACA_API_KEY_ID` and `ALPACA_API_SECRET_KEY`. Never
+paste either value into chat, a command argument, Git, logs or Central Brain.
+
 The encrypted file is outside the repository under `%LOCALAPPDATA%\QIE`.
 Neither the command nor the dashboard prints the credentials.
 
@@ -38,3 +48,8 @@ py -3 qie-paper/operator_cli.py kill-switch --reason "operator emergency"
 
 The CLI cannot clear the kill switch, submit an order or enable live trading.
 Clearing a kill switch requires a separate reviewed recovery procedure.
+
+An accepted bracket entry is not considered protected until QIE performs a
+read-only `GET /v2/orders/{id}?nested=true` and verifies both exit legs. The
+dashboard blocks on `BRACKET_PROTECTION_UNVERIFIED` if the group cannot be
+reconciled or either exit leg loses protection.

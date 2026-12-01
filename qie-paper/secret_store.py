@@ -101,6 +101,15 @@ def save(path, key_id, secret_key, protect=_dpapi_protect):
     return path
 
 
+def save_from_environment(path, environment=None, protect=_dpapi_protect):
+    environment = os.environ if environment is None else environment
+    key_id = environment.get("ALPACA_API_KEY_ID")
+    secret_key = environment.get("ALPACA_API_SECRET_KEY")
+    if key_id is None or secret_key is None:
+        raise SecretStoreError("Alpaca paper environment secrets are unavailable")
+    return save(path, key_id, secret_key, protect=protect)
+
+
 def load(path, credentials_type, unprotect=_dpapi_unprotect):
     path = os.path.abspath(os.fspath(path))
     try:

@@ -36,6 +36,19 @@ class SecretStoreTests(unittest.TestCase):
             with self.assertRaises(store.SecretStoreError):
                 store.load(path, config.Credentials, unprotect=lambda data: data)
 
+    def test_environment_import_never_needs_secret_on_command_line(self):
+        protect = lambda data: b"ENC:" + data[::-1]
+        unprotect = lambda data: data[4:][::-1]
+        environment = {"ALPACA_API_KEY_ID": "paper-id",
+                       "ALPACA_API_SECRET_KEY": "paper-secret"}
+        with tempfile.TemporaryDirectory() as temporary:
+            path = os.path.join(temporary, "paper.dpapi")
+            store.save_from_environment(path, environment, protect=protect)
+            credentials = store.load(path, config.Credentials, unprotect=unprotect)
+            self.assertEqual(credentials.headers()["APCA-API-KEY-ID"], "paper-id")
+            with self.assertRaises(store.SecretStoreError):
+                store.save_from_environment(path, {}, protect=protect)
+
 
 if __name__ == "__main__":
     unittest.main()

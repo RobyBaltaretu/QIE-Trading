@@ -39,6 +39,36 @@ class RuntimeTests(unittest.TestCase):
             finally:
                 runtime.close_runtime(item)
 
+    def test_acknowledged_entry_blocks_until_bracket_is_verified(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            item = runtime.open_runtime(
+                temporary, oms, reservations, risk, audit, performance,
+            )
+            try:
+                release = oms.RecommendationRelease(
+                    "qie.recommendation-release.v1", "rec", "a" * 64,
+                    "ORB_LONG_V1", "TEST", "LONG", NOW,
+                    NOW + datetime.timedelta(minutes=5), "40", "39.2", "41.2",
+                    "1", 80, 4000, "b" * 64, "c" * 64, "reservation",
+                    "READY_FOR_OWNER_PAPER_APPROVAL",
+                )
+                permit = oms.create_owner_permit(
+                    release.recommendation_hash,
+                    "AUTORIZO PAPER QIE %s" % release.recommendation_hash[:12], NOW,
+                )
+                intent = oms.build_intent(release, permit, NOW)
+                oms.register_intent(item.oms, intent, NOW)
+                oms.mark_submit_started(item.oms, intent.intent_id, NOW)
+                oms.acknowledge(item.oms, intent.intent_id, "broker-entry-1", "new", NOW)
+                flags = {name: True for name in runtime.EXTERNAL_FLAGS}
+                state = runtime.dashboard_state(
+                    item, flags, NOW, oms, risk, audit, performance,
+                )
+                self.assertIn("BRACKET_PROTECTION_UNVERIFIED", state["blockers"])
+                self.assertEqual(state["oms"]["bracket_issue_count"], 1)
+            finally:
+                runtime.close_runtime(item)
+
 
 if __name__ == "__main__":
     unittest.main()

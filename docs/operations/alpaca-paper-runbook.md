@@ -3,7 +3,8 @@
 ## Invariants
 
 - `api.alpaca.markets` is forbidden. Only `paper-api.alpaca.markets` is valid.
-- Network is disabled by default and credentials are never logged or persisted.
+- Network is disabled by default. Credentials are never logged and are stored
+  only in the user-scoped Windows DPAPI file outside the repository.
 - `RESEARCH_ONLY` may issue allowlisted GET requests when network access is
   explicitly enabled. It cannot POST or DELETE.
 - The first release is one whole-share, long, regular-hours day-limit bracket.
@@ -26,6 +27,12 @@ The OMS writes `PREPARED` and `SUBMIT_STARTED` before POST. A valid response is
 matched on `client_order_id` and recorded as acknowledged. Any connection loss
 after POST moves to `SUBMISSION_UNKNOWN`; use Alpaca's
 `GET /v2/orders:by_client_order_id` endpoint. A definitive 4xx becomes rejected.
+
+Acknowledgement is not proof that the position is protected. Immediately fetch
+`GET /v2/orders/{broker_order_id}?nested=true`; verify the group and both exact
+exit legs before treating the bracket as reconciled. Until then, block any new
+paper release. Exit-leg stream events must match the verified `group_id`, role,
+broker ID and leg client ID.
 
 Trade-update execution IDs are deduplicated and partial fills accumulated. The
 broker order/position snapshot must be reconciled after every update and after
