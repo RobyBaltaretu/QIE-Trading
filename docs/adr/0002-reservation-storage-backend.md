@@ -1,10 +1,11 @@
 # ADR-0002: Reservation ledger storage backend
 
-- Status: Proposed - owner decision required
+- Status: Accepted
 - Date: 2026-11-30
+- Accepted: 2026-12-01
 - Brain tasks: QIE-003, QIE-018
 - Mode: RESEARCH_ONLY
-- Decision made: no
+- Central Brain decision: ADR-008 APPROVED v2
 
 ## Context
 
@@ -14,9 +15,23 @@ rebuild, and a backend-neutral `ReservationStore` protocol. It is intentionally
 in-memory. That proves process-local behavior but not crash durability,
 cross-process isolation, multi-agent coordination, or adversarial authenticity.
 
-Choosing a durable backend changes the operational boundary and requires owner
-approval. This ADR records the evidence and gates without silently selecting a
-database.
+Choosing a durable backend changes the operational boundary. The owner selected
+a local SQLite/WAL implementation now, while preserving the backend-neutral
+contract for a future VPS migration.
+
+## Decision
+
+QIE uses SQLite with WAL on a local filesystem for the current research phase.
+Writes use short `BEGIN IMMEDIATE` transactions, a finite busy timeout, full
+synchronous durability, an append-only event table, and a chain head committed
+in the same transaction. The implementation is `SQLiteReservationStore`.
+
+The database must not be placed on a network share or exposed directly over the
+network. When QIE migrates to a VPS, SQLite remains acceptable for a single
+local service process. PostgreSQL will be reconsidered only if measured
+multi-process, multi-host, availability, or operational requirements justify
+it. That migration must pass the same adapter contract and a separately
+reviewed data migration; it is not automatic.
 
 ## Options and evidence matrix
 
@@ -67,17 +82,15 @@ The owner should decide after supplying the expected deployment topology:
 - expected write rate and retention period;
 - whether local and shared environments may use different databases.
 
-## Provisional recommendation, not an approval
+## Historical recommendation used for the decision
 
-If QIE remains one local research process, SQLite/WAL is the smallest durable
-candidate to benchmark. If reservations coordinate multiple processes or
-machines, PostgreSQL is the safer candidate to validate first. A hybrid design
-is justified only if the conformance suite runs against both backends in CI and
-the team accepts the additional migration and semantic-drift burden.
+QIE is currently one local research deployment, so SQLite/WAL is the selected
+backend. PostgreSQL remains a future migration candidate, not a second active
+backend. A hybrid runtime is not selected.
 
 ## Acceptance gates before implementation is called complete
 
-- owner records the selected topology and backend;
+- owner records the selected topology and backend (satisfied 2026-12-01);
 - schema and transaction design receive a threat-model review;
 - adapter passes the common contract plus backend-specific fault injection;
 - concurrency tests use separate processes and independent connections;
@@ -87,6 +100,9 @@ the team accepts the additional migration and semantic-drift burden.
 
 ## Consequences
 
-No durable adapter is implemented by this ADR. The in-memory backend remains an
-executable research reference, not a production store. Storage selection and
+The local durable adapter is implemented and tested, while the in-memory backend
+remains the executable reference. The head stored in the same SQLite database
+protects against partial writes and ordinary corruption, but not an attacker
+able to rewrite the database and head consistently. External anchoring or
+signing remains a separate security enhancement. Storage selection and
 paper/live authorization remain independent decisions.

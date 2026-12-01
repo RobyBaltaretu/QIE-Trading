@@ -6,6 +6,16 @@
 - Mode: RESEARCH_ONLY
 - Live trading: disabled; NO-GO by default
 
+## Deployment boundary decision
+
+Owner approval on 2026-12-01 fixes QIE as an independent project. It is not a
+module of KOGNIT or Ballenas, shares no runtime state, database, credentials, or
+broker integration with them, and neither project is a planned consumer of QIE.
+
+The initial deployment is local. A future VPS migration must preserve the
+versioned contracts and isolation boundary; it is a deployment change, not an
+authorization for paper or live trading.
+
 ## Context
 
 The upstream repository is a useful collection of small trading tools, but its
@@ -112,7 +122,7 @@ than retuning on the holdout.
 
 - Existing CLI skills remain reference implementations and fixtures.
 - QIE initially favors clear in-process contracts over distributed complexity.
-- Data-provider, broker, capital/risk, universe, and product-boundary choices
-  remain owner decisions; this ADR does not silently approve them.
+- Data-provider, broker, capital/risk, and universe choices remain owner
+  decisions; this ADR does not silently approve them.
 - Live remains unavailable until a later ADR records independent review and
   explicit authorization.

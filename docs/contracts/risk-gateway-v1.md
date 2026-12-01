@@ -135,7 +135,8 @@ blindly retried. Projections may be rebuilt from the ledger.
 
 ## Durable storage compatibility
 
-Future durable reservation adapters must preserve the `ReservationStore`
-behavior and pass `tests/reservation_store_contract.py`. Storage options and
-their unresolved decision gates are documented in ADR-0002; the protocol does
-not itself approve SQLite, PostgreSQL, paper trading, or live trading.
+The approved local adapter is `SQLiteReservationStore` using a local SQLite WAL
+database. It and any future VPS adapter must preserve the `ReservationStore`
+behavior and pass `tests/reservation_store_contract.py`. ADR-0002 records the
+decision and migration gates. SQLite selection does not approve paper trading
+or live trading.

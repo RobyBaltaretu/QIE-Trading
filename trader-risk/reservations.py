@@ -1,15 +1,17 @@
 #!/usr/bin/env python3
-"""Atomic in-memory reservation reference for the research-only QIE gateway.
+"""Atomic reservation stores for the research-only QIE gateway.
 
-This is a concurrency contract and executable reference, not a production
-storage decision. It has no network, persistence, broker, or order-submission
-capability. A future durable adapter must preserve these atomic semantics.
+The in-memory book is the executable reference. ``SQLiteReservationStore`` is
+the approved local durable adapter. Neither has network, broker, paper, live,
+or order-submission capability.
 """
 
 import datetime
 import hashlib
 import json
 import math
+import os
+import sqlite3
 import threading
 from enum import Enum
 from typing import NamedTuple, Optional, Protocol, Tuple, runtime_checkable
@@ -61,6 +63,10 @@ class Reason(str, Enum):
 
 class LedgerIntegrityError(Exception):
     pass
+
+
+class StorageUnavailableError(Exception):
+    """The store could not prove an atomic durable result."""
 
 
 class PositionSnapshot(NamedTuple):
@@ -167,21 +173,26 @@ def _finite(value, minimum=0.0, strict=False):
     return float(value) > minimum if strict else float(value) >= minimum
 
 
-def _canonical_hash(value):
-    def encode(item):
-        if isinstance(item, datetime.datetime):
-            return item.isoformat()
-        if isinstance(item, Enum):
-            return item.value
-        if isinstance(item, tuple) and hasattr(item, "_fields"):
-            return {key: encode(getattr(item, key)) for key in item._fields}
-        if isinstance(item, (tuple, list)):
-            return [encode(child) for child in item]
-        if isinstance(item, dict):
-            return {str(key): encode(child) for key, child in item.items()}
-        return item
+def _jsonable(item):
+    if isinstance(item, datetime.datetime):
+        return item.isoformat()
+    if isinstance(item, Enum):
+        return item.value
+    if isinstance(item, tuple) and hasattr(item, "_fields"):
+        return {key: _jsonable(getattr(item, key)) for key in item._fields}
+    if isinstance(item, (tuple, list)):
+        return [_jsonable(child) for child in item]
+    if isinstance(item, dict):
+        return {str(key): _jsonable(child) for key, child in item.items()}
+    return item
 
-    blob = json.dumps(encode(value), sort_keys=True, separators=(",", ":"), allow_nan=False)
+
+def _canonical_json(value):
+    return json.dumps(_jsonable(value), sort_keys=True, separators=(",", ":"), allow_nan=False)
+
+
+def _canonical_hash(value):
+    blob = _canonical_json(value)
     return hashlib.sha256(blob.encode("utf-8")).hexdigest()
 
 
@@ -501,3 +512,269 @@ class ReservationBook:
             state["status"] = "RELEASED"
             self._append("reservation.released", reservation_id, now, state["request"])
             return self._result(Outcome.RELEASED, Reason.OK_RELEASED, reservation_id)
+
+
+SQLITE_STORE_SCHEMA = "qie.reservation-store.sqlite.v1"
+
+
+def _payload_from_json(payload_type, payload_json):
+    try:
+        value = json.loads(payload_json)
+        if payload_type == "ReservationRequest":
+            value["issued_at"] = datetime.datetime.fromisoformat(value["issued_at"])
+            value["expires_at"] = datetime.datetime.fromisoformat(value["expires_at"])
+            payload = ReservationRequest(**value)
+        elif payload_type == "ResearchAuthorization":
+            value["issued_at"] = datetime.datetime.fromisoformat(value["issued_at"])
+            value["expires_at"] = datetime.datetime.fromisoformat(value["expires_at"])
+            payload = ResearchAuthorization(**value)
+        else:
+            raise LedgerIntegrityError("unknown persisted payload type %s" % payload_type)
+    except (KeyError, TypeError, ValueError, json.JSONDecodeError) as exc:
+        raise LedgerIntegrityError("invalid persisted event payload") from exc
+    if _utc(payload.issued_at) is None or _utc(payload.expires_at) is None:
+        raise LedgerIntegrityError("persisted payload timestamp is not timezone-aware")
+    return payload
+
+
+class SQLiteReservationStore:
+    """Local durable adapter using short SQLite WAL write transactions.
+
+    Every operation obtains ``BEGIN IMMEDIATE``, rebuilds and verifies the
+    ledger inside that transaction, applies the reference state machine, then
+    commits all new events and the chain head together. This favors a small,
+    auditable local design over throughput. The database must stay on a local
+    filesystem; a future VPS adapter can preserve the same protocol.
+    """
+
+    def __init__(self, path, timeout_seconds=5.0):
+        if not path or path == ":memory:":
+            raise ValueError("SQLiteReservationStore requires a durable file path")
+        if not _finite(timeout_seconds, strict=True):
+            raise ValueError("timeout_seconds must be finite and positive")
+        self.path = os.path.abspath(os.fspath(path))
+        self.timeout_seconds = float(timeout_seconds)
+        os.makedirs(os.path.dirname(self.path), exist_ok=True)
+        self._initialize()
+
+    def _connect(self):
+        connection = sqlite3.connect(
+            self.path,
+            timeout=self.timeout_seconds,
+            isolation_level=None,
+            check_same_thread=False,
+        )
+        connection.row_factory = sqlite3.Row
+        connection.execute("PRAGMA foreign_keys=ON")
+        connection.execute("PRAGMA busy_timeout=%d" % int(self.timeout_seconds * 1000))
+        connection.execute("PRAGMA synchronous=FULL")
+        return connection
+
+    def _initialize(self):
+        connection = self._connect()
+        try:
+            mode = connection.execute("PRAGMA journal_mode=WAL").fetchone()[0]
+            if str(mode).lower() != "wal":
+                raise StorageUnavailableError("SQLite WAL mode is required")
+            connection.execute("PRAGMA synchronous=FULL")
+            connection.execute("BEGIN IMMEDIATE")
+            connection.execute(
+                "CREATE TABLE IF NOT EXISTS reservation_meta ("
+                "key TEXT PRIMARY KEY, value TEXT NOT NULL)"
+            )
+            connection.execute(
+                "CREATE TABLE IF NOT EXISTS reservation_events ("
+                "sequence INTEGER PRIMARY KEY, "
+                "event_type TEXT NOT NULL, "
+                "entity_id TEXT NOT NULL, "
+                "at TEXT NOT NULL, "
+                "payload_type TEXT NOT NULL, "
+                "payload_json TEXT NOT NULL, "
+                "payload_hash TEXT NOT NULL, "
+                "previous_hash TEXT NOT NULL, "
+                "event_hash TEXT NOT NULL UNIQUE)"
+            )
+            schema = connection.execute(
+                "SELECT value FROM reservation_meta WHERE key='schema_version'"
+            ).fetchone()
+            if schema is None:
+                connection.execute(
+                    "INSERT INTO reservation_meta(key,value) VALUES('schema_version',?)",
+                    (SQLITE_STORE_SCHEMA,),
+                )
+            elif schema[0] != SQLITE_STORE_SCHEMA:
+                raise LedgerIntegrityError("unsupported reservation store schema")
+            connection.execute(
+                "INSERT OR IGNORE INTO reservation_meta(key,value) VALUES('chain_head',?)",
+                (ZERO_HASH,),
+            )
+            connection.execute("COMMIT")
+        except sqlite3.Error as exc:
+            if connection.in_transaction:
+                connection.execute("ROLLBACK")
+            raise StorageUnavailableError("unable to initialize SQLite reservation store") from exc
+        except Exception:
+            if connection.in_transaction:
+                connection.execute("ROLLBACK")
+            raise
+        finally:
+            connection.close()
+
+    def _load_verified(self, connection):
+        head_row = connection.execute(
+            "SELECT value FROM reservation_meta WHERE key='chain_head'"
+        ).fetchone()
+        if head_row is None:
+            raise LedgerIntegrityError("reservation chain head is missing")
+        rows = connection.execute(
+            "SELECT sequence,event_type,entity_id,at,payload_type,payload_json,"
+            "payload_hash,previous_hash,event_hash FROM reservation_events ORDER BY sequence"
+        ).fetchall()
+        events = []
+        for row in rows:
+            try:
+                at = datetime.datetime.fromisoformat(row["at"])
+            except (TypeError, ValueError) as exc:
+                raise LedgerIntegrityError("invalid persisted event timestamp") from exc
+            events.append(LedgerEvent(
+                row["sequence"],
+                row["event_type"],
+                row["entity_id"],
+                at,
+                _payload_from_json(row["payload_type"], row["payload_json"]),
+                row["payload_hash"],
+                row["previous_hash"],
+                row["event_hash"],
+            ))
+        events = tuple(events)
+        verify_event_chain(events, head_row[0])
+        return events, head_row[0]
+
+    def _persist_new_events(self, connection, all_events, prior_count):
+        for event in all_events[prior_count:]:
+            payload_type = type(event.payload).__name__
+            if payload_type not in {"ReservationRequest", "ResearchAuthorization"}:
+                raise LedgerIntegrityError("unsupported event payload type")
+            connection.execute(
+                "INSERT INTO reservation_events("
+                "sequence,event_type,entity_id,at,payload_type,payload_json,"
+                "payload_hash,previous_hash,event_hash) VALUES(?,?,?,?,?,?,?,?,?)",
+                (
+                    event.sequence,
+                    event.event_type,
+                    event.entity_id,
+                    event.at.isoformat(),
+                    payload_type,
+                    _canonical_json(event.payload),
+                    event.payload_hash,
+                    event.previous_hash,
+                    event.event_hash,
+                ),
+            )
+        head = all_events[-1].event_hash if all_events else ZERO_HASH
+        connection.execute(
+            "UPDATE reservation_meta SET value=? WHERE key='chain_head'",
+            (head,),
+        )
+
+    def _transact(self, operation, *args, **kwargs):
+        connection = self._connect()
+        try:
+            connection.execute("BEGIN IMMEDIATE")
+            events, head = self._load_verified(connection)
+            book = ReservationBook.rebuild(events, head)
+            result = getattr(book, operation)(*args, **kwargs)
+            current_events = book.events()
+            self._persist_new_events(connection, current_events, len(events))
+            connection.execute("COMMIT")
+            return result
+        except sqlite3.Error as exc:
+            if connection.in_transaction:
+                connection.execute("ROLLBACK")
+            raise StorageUnavailableError(
+                "SQLite reservation transaction did not commit"
+            ) from exc
+        except Exception:
+            if connection.in_transaction:
+                connection.execute("ROLLBACK")
+            raise
+        finally:
+            connection.close()
+
+    def reserve(self, portfolio, request, now, portfolio_ttl_seconds=30):
+        return self._transact(
+            "reserve", portfolio, request, now, portfolio_ttl_seconds,
+        )
+
+    def issue_authorization(self, reservation_id, authorization_id, nonce, now, ttl_seconds=15):
+        return self._transact(
+            "issue_authorization", reservation_id, authorization_id, nonce, now, ttl_seconds,
+        )
+
+    def consume_authorization(self, token, order_intent_hash, now):
+        return self._transact("consume_authorization", token, order_intent_hash, now)
+
+    def release(self, reservation_id, now):
+        return self._transact("release", reservation_id, now)
+
+    def events(self):
+        connection = self._connect()
+        try:
+            connection.execute("BEGIN")
+            events, unused_head = self._load_verified(connection)
+            connection.execute("COMMIT")
+            return events
+        except sqlite3.Error as exc:
+            if connection.in_transaction:
+                connection.execute("ROLLBACK")
+            raise StorageUnavailableError("unable to read SQLite reservation store") from exc
+        except Exception:
+            if connection.in_transaction:
+                connection.execute("ROLLBACK")
+            raise
+        finally:
+            connection.close()
+
+    def head_hash(self):
+        connection = self._connect()
+        try:
+            connection.execute("BEGIN")
+            unused_events, head = self._load_verified(connection)
+            connection.execute("COMMIT")
+            return head
+        except sqlite3.Error as exc:
+            if connection.in_transaction:
+                connection.execute("ROLLBACK")
+            raise StorageUnavailableError("unable to read SQLite reservation head") from exc
+        except Exception:
+            if connection.in_transaction:
+                connection.execute("ROLLBACK")
+            raise
+        finally:
+            connection.close()
+
+    def integrity_check(self):
+        connection = self._connect()
+        try:
+            connection.execute("BEGIN")
+            sqlite_result = connection.execute("PRAGMA integrity_check").fetchone()[0]
+            if sqlite_result != "ok":
+                raise LedgerIntegrityError("SQLite integrity check failed: %s" % sqlite_result)
+            events, head = self._load_verified(connection)
+            verify_event_chain(events, head)
+            connection.execute("COMMIT")
+            return True
+        except sqlite3.Error as exc:
+            if connection.in_transaction:
+                connection.execute("ROLLBACK")
+            raise StorageUnavailableError("unable to verify SQLite reservation store") from exc
+        except Exception:
+            if connection.in_transaction:
+                connection.execute("ROLLBACK")
+            raise
+        finally:
+            connection.close()
+
+    def close(self):
+        """Compatibility hook; operations use short-lived connections."""
+        return None

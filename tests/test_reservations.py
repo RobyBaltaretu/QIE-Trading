@@ -1,4 +1,7 @@
 import datetime
+import multiprocessing
+import sqlite3
+import tempfile
 import threading
 import unittest
 
@@ -50,6 +53,19 @@ def request(name="r1", risk=40.0, cash=100.0, **over):
     }
     values.update(over)
     return reserve.ReservationRequest(**values)
+
+
+def sqlite_reserve_worker(database_path, request_name, start_event, result_queue):
+    """Independent-process writer used by the SQLite isolation test."""
+    try:
+        store = reserve.SQLiteReservationStore(database_path)
+        if not start_event.wait(10):
+            result_queue.put(("ERROR", "start timeout"))
+            return
+        result = store.reserve(portfolio(), request(request_name, risk=60), NOW)
+        result_queue.put((result.outcome.value, result.reason.value))
+    except Exception as exc:  # pragma: no cover - returned for parent assertion
+        result_queue.put(("ERROR", type(exc).__name__))
 
 
 class AtomicReservation(unittest.TestCase):
@@ -237,6 +253,124 @@ class InMemoryReservationStoreContract(ReservationStoreContractMixin, unittest.T
 
     def make_store(self):
         return reserve.ReservationBook()
+
+
+class SQLiteReservationStoreContract(ReservationStoreContractMixin, unittest.TestCase):
+    """The local durable backend runs the shared contract against a real DB."""
+
+    reserve_module = reserve
+    now = NOW
+    build_portfolio = staticmethod(portfolio)
+    build_request = staticmethod(request)
+
+    def setUp(self):
+        self.directory = tempfile.TemporaryDirectory()
+        self.database_path = self.directory.name + "/qie-reservations.sqlite"
+
+    def tearDown(self):
+        self.directory.cleanup()
+
+    def make_store(self):
+        return reserve.SQLiteReservationStore(self.database_path)
+
+    def restart_store(self, store):
+        store.close()
+        return reserve.SQLiteReservationStore(self.database_path)
+
+    def test_sqlite_store_uses_wal_and_satisfies_protocol(self):
+        store = self.make_store()
+        self.assertIsInstance(store, reserve.ReservationStore)
+        connection = sqlite3.connect(self.database_path)
+        try:
+            mode = connection.execute("PRAGMA journal_mode").fetchone()[0]
+        finally:
+            connection.close()
+        self.assertEqual(mode.lower(), "wal")
+        self.assertTrue(store.integrity_check())
+
+    def test_independent_store_instances_serialize_capacity(self):
+        first_store = self.make_store()
+        second_store = reserve.SQLiteReservationStore(self.database_path)
+        barrier = threading.Barrier(3)
+        results = []
+
+        def reserve_once(store, item):
+            barrier.wait()
+            results.append(store.reserve(portfolio(), item, NOW))
+
+        threads = [
+            threading.Thread(target=reserve_once, args=(first_store, request("db-1", risk=60))),
+            threading.Thread(target=reserve_once, args=(second_store, request("db-2", risk=60))),
+        ]
+        for thread in threads:
+            thread.start()
+        barrier.wait()
+        for thread in threads:
+            thread.join()
+
+        self.assertEqual(
+            sorted(result.outcome.value for result in results),
+            [reserve.Outcome.NO_TRADE.value, reserve.Outcome.RESERVED_RESEARCH.value],
+        )
+        self.assertTrue(first_store.integrity_check())
+
+    def test_persisted_event_tampering_fails_closed(self):
+        store = self.make_store()
+        store.reserve(portfolio(), request(), NOW)
+        connection = sqlite3.connect(self.database_path)
+        try:
+            connection.execute(
+                "UPDATE reservation_events SET payload_hash=? WHERE sequence=1",
+                ("f" * 64,),
+            )
+            connection.commit()
+        finally:
+            connection.close()
+        with self.assertRaises(reserve.LedgerIntegrityError):
+            store.events()
+
+    def test_write_lock_timeout_fails_without_partial_event(self):
+        store = reserve.SQLiteReservationStore(self.database_path, timeout_seconds=0.05)
+        blocker = sqlite3.connect(self.database_path, isolation_level=None)
+        try:
+            blocker.execute("BEGIN IMMEDIATE")
+            with self.assertRaises(reserve.StorageUnavailableError):
+                store.reserve(portfolio(), request(), NOW)
+            blocker.execute("ROLLBACK")
+        finally:
+            if blocker.in_transaction:
+                blocker.execute("ROLLBACK")
+            blocker.close()
+        self.assertEqual(store.events(), ())
+        self.assertTrue(store.integrity_check())
+
+    def test_independent_processes_cannot_double_reserve_capacity(self):
+        self.make_store()
+        context = multiprocessing.get_context("spawn")
+        start_event = context.Event()
+        result_queue = context.Queue()
+        processes = [
+            context.Process(
+                target=sqlite_reserve_worker,
+                args=(self.database_path, "process-%d" % index, start_event, result_queue),
+            )
+            for index in (1, 2)
+        ]
+        for process in processes:
+            process.start()
+        start_event.set()
+        results = [result_queue.get(timeout=15) for unused in processes]
+        for process in processes:
+            process.join(15)
+            self.assertEqual(process.exitcode, 0)
+        result_queue.close()
+        result_queue.join_thread()
+
+        self.assertEqual(
+            sorted(outcome for outcome, unused_reason in results),
+            [reserve.Outcome.NO_TRADE.value, reserve.Outcome.RESERVED_RESEARCH.value],
+        )
+        self.assertTrue(reserve.SQLiteReservationStore(self.database_path).integrity_check())
 
 
 if __name__ == "__main__":
