@@ -1,0 +1,40 @@
+# QIE local paper operator console
+
+Install the free stream dependency in an isolated Python environment:
+
+```powershell
+py -3 -m pip install -r requirements-paper.txt
+```
+
+Store Alpaca Paper credentials using Windows user-scoped DPAPI encryption:
+
+```powershell
+py -3 qie-paper/operator_cli.py credentials-set
+```
+
+The encrypted file is outside the repository under `%LOCALAPPDATA%\QIE`.
+Neither the command nor the dashboard prints the credentials.
+
+Inspect the fail-closed runtime state:
+
+```powershell
+py -3 qie-paper/operator_cli.py status
+```
+
+Start the local read-only dashboard:
+
+```powershell
+py -3 qie-paper/operator_cli.py dashboard
+```
+
+Open `http://127.0.0.1:8765`. The server refuses non-loopback binding, sends
+no-store and browser hardening headers, and rejects secret-like API fields.
+
+Activate the one-way paper kill switch:
+
+```powershell
+py -3 qie-paper/operator_cli.py kill-switch --reason "operator emergency"
+```
+
+The CLI cannot clear the kill switch, submit an order or enable live trading.
+Clearing a kill switch requires a separate reviewed recovery procedure.

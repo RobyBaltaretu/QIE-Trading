@@ -8,7 +8,7 @@ class ExecutionError(RuntimeError):
 
 def submit_once(release, permit, preflight_report, config, credentials,
                 oms_module, client_module, preflight_module, reservation_validator,
-                connection, sender, now):
+                risk_validator, connection, sender, now):
     try:
         preflight_module.validate_report(preflight_report)
     except Exception as exc:
@@ -19,6 +19,8 @@ def submit_once(release, permit, preflight_report, config, credentials,
     if preflight_report.recommendation_hash != release.recommendation_hash:
         raise ExecutionError("preflight does not match recommendation")
     intent = oms_module.build_intent(release, permit, now)
+    if not callable(risk_validator) or risk_validator(now) is not True:
+        raise ExecutionError("paper loss ledger or kill switch blocks execution")
     if not callable(reservation_validator) or reservation_validator(release, intent, now) is not True:
         raise ExecutionError("durable paper risk reservation is not active")
     oms_module.register_intent(connection, intent, now)

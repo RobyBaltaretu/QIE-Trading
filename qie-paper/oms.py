@@ -511,3 +511,24 @@ def record_fill(connection, intent_id, execution_id, quantity, price, recorded_a
 
 def get_state(connection, intent_id):
     return _project(connection, intent_id)
+
+
+def find_by_client_order_id(connection, client_order_id):
+    if not isinstance(client_order_id, str) or not client_order_id.startswith("qie-"):
+        raise OmsError("client order ID is invalid")
+    rows = connection.execute(
+        """SELECT DISTINCT intent_id FROM paper_oms_events
+           WHERE event_type = 'PREPARED'
+             AND json_extract(payload_json, '$.intent.client_order_id') = ?""",
+        (client_order_id,),
+    ).fetchall()
+    if len(rows) != 1:
+        raise OmsError("client order ID does not identify one OMS intent")
+    return _project(connection, rows[0][0])
+
+
+def list_states(connection):
+    intent_ids = connection.execute(
+        "SELECT DISTINCT intent_id FROM paper_oms_events ORDER BY intent_id"
+    ).fetchall()
+    return tuple(_project(connection, row[0]) for row in intent_ids)

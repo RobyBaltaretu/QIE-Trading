@@ -1,0 +1,94 @@
+#!/usr/bin/env python3
+"""Safe local operator commands for QIE paper infrastructure."""
+
+import argparse
+import datetime
+import getpass
+import importlib.util
+import json
+import os
+
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+
+
+def _load(name):
+    spec = importlib.util.spec_from_file_location("qie_operator_" + name,
+                                                  os.path.join(HERE, name + ".py"))
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def _modules():
+    names = ("config", "secret_store", "runtime", "oms", "reservations",
+             "risk_ledger", "observability", "performance", "dashboard")
+    return {name: _load(name) for name in names}
+
+
+def _flags(secret_path):
+    return {
+        "credentials_ready": os.path.exists(secret_path),
+        "dataset_ready": False,
+        "stream_ready": False,
+        "strategy_certified": False,
+        "preflight_ready": False,
+        "owner_authorized": True,
+    }
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description="QIE local paper operator")
+    parser.add_argument("--runtime-root")
+    parser.add_argument("--secret-path")
+    commands = parser.add_subparsers(dest="command", required=True)
+    commands.add_parser("credentials-set")
+    commands.add_parser("credentials-status")
+    commands.add_parser("status")
+    dashboard_command = commands.add_parser("dashboard")
+    dashboard_command.add_argument("--port", type=int, default=8765)
+    kill = commands.add_parser("kill-switch")
+    kill.add_argument("--reason", required=True)
+    args = parser.parse_args(argv)
+    modules = _modules()
+    secret_path = args.secret_path or modules["secret_store"].default_path()
+    runtime_root = args.runtime_root or modules["runtime"].default_root()
+    if args.command == "credentials-set":
+        key_id = input("Alpaca Paper key ID: ").strip()
+        secret = getpass.getpass("Alpaca Paper secret: ")
+        modules["secret_store"].save(secret_path, key_id, secret)
+        print("Alpaca Paper credentials stored with Windows DPAPI.")
+        return 0
+    if args.command == "credentials-status":
+        print(json.dumps({"configured": os.path.exists(secret_path),
+                          "path": secret_path}, sort_keys=True))
+        return 0
+    item = modules["runtime"].open_runtime(
+        runtime_root, modules["oms"], modules["reservations"],
+        modules["risk_ledger"], modules["observability"], modules["performance"],
+    )
+    try:
+        now = datetime.datetime.now(datetime.timezone.utc)
+        if args.command == "kill-switch":
+            modules["risk_ledger"].activate_kill_switch(
+                item.risk, args.reason, now,
+            )
+            print("Paper kill switch activated. It cannot be cleared from this CLI.")
+            return 0
+        provider = lambda: modules["runtime"].dashboard_state(
+            item, _flags(secret_path), datetime.datetime.now(datetime.timezone.utc),
+            modules["oms"], modules["risk_ledger"],
+            modules["observability"], modules["performance"],
+        )
+        if args.command == "status":
+            print(json.dumps(provider(), sort_keys=True, indent=2))
+            return 0
+        print("QIE Paper Console: http://127.0.0.1:%d" % args.port)
+        modules["dashboard"].serve(provider, port=args.port)
+        return 0
+    finally:
+        modules["runtime"].close_runtime(item)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

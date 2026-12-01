@@ -19,7 +19,7 @@ made while producing this snapshot.
 | Broker preflight | PENDING_EVIDENCE | Five allowlisted GET requests and strict parsers exist; real account state has not been read. |
 | OMS and reconciliation | READY_MECHANICALLY | Idempotent bracket intent, unknown-submit recovery and fill handling pass tests. |
 | Observability/performance | READY_MECHANICALLY | Append-only hash chains and the 60-session counter pass tests. |
-| Owner paper authorization | BLOCKED | Central Brain ADR-009 is proposed, not approved. Each future recommendation also needs its exact short-lived permit. |
+| Owner paper authorization | APPROVED_CONDITIONALLY | Central Brain ADR-009 is approved v2. Each future recommendation still needs its exact short-lived permit. |
 
 `READY_MECHANICALLY` means unit and shadow integration behavior is verified. It
 does not mean broker connectivity, quantitative quality or financial readiness.
@@ -69,8 +69,8 @@ Ballenas are outside the architecture and are not modified or integrated.
 3. Capture real IEX datasets and empirically validate the bar-availability model.
 4. Execute the preregistered research protocol and either certify or reject each
    MVP strategy. No pass may be inferred from synthetic tests.
-5. Approve ADR-009 only if the resulting readiness snapshot has no unresolved
-   safety or evidence blocker.
+5. Confirm that the conditional ADR-009 authorization remains applicable and
+   that the readiness snapshot has no unresolved safety or evidence blocker.
 6. Generate a fresh real recommendation. If it is `NO_TRADE`, abstain.
 7. For a releasable recommendation, provide the exact short-lived phrase shown
    by QIE. Run preflight again immediately before POST.

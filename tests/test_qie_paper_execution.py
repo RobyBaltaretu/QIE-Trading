@@ -60,6 +60,7 @@ class ExecutionTests(unittest.TestCase):
         self.config = config.execution_config(True, True)
         self.credentials = config.Credentials("id", "secret")
         self.reservation_validator = lambda release, intent, now: True
+        self.risk_validator = lambda now: True
 
     def tearDown(self):
         self.connection.close()
@@ -76,6 +77,7 @@ class ExecutionTests(unittest.TestCase):
         state = execution.submit_once(
             item, permit(item), report(item), self.config, self.credentials,
             oms, client, preflight, self.reservation_validator,
+            self.risk_validator,
             self.connection, sender, NOW,
         )
         self.assertEqual(state.status, oms.IntentStatus.ACKNOWLEDGED)
@@ -83,6 +85,7 @@ class ExecutionTests(unittest.TestCase):
             execution.submit_once(
                 item, permit(item), report(item), self.config, self.credentials,
                 oms, client, preflight, self.reservation_validator,
+                self.risk_validator,
                 self.connection, sender, NOW,
             )
 
@@ -93,6 +96,7 @@ class ExecutionTests(unittest.TestCase):
         state = execution.submit_once(
             item, permit(item), report(item), self.config, self.credentials,
             oms, client, preflight, self.reservation_validator,
+            self.risk_validator,
             self.connection, timeout, NOW,
         )
         self.assertEqual(state.status, oms.IntentStatus.SUBMISSION_UNKNOWN)
@@ -117,6 +121,7 @@ class ExecutionTests(unittest.TestCase):
         state = execution.submit_once(
             item, permit(item), report(item), self.config, self.credentials,
             oms, client, preflight, self.reservation_validator,
+            self.risk_validator,
             self.connection, rejected, NOW,
         )
         self.assertEqual(state.status, oms.IntentStatus.REJECTED)
@@ -128,6 +133,7 @@ class ExecutionTests(unittest.TestCase):
             execution.submit_once(
                 item, permit(item), not_ready, self.config, self.credentials,
                 oms, client, preflight, self.reservation_validator,
+                self.risk_validator,
                 self.connection, lambda *args: None, NOW,
             )
 
@@ -137,6 +143,17 @@ class ExecutionTests(unittest.TestCase):
             execution.submit_once(
                 item, permit(item), report(item), self.config, self.credentials,
                 oms, client, preflight, lambda release, intent, now: False,
+                self.risk_validator,
+                self.connection, lambda *args: None, NOW,
+            )
+
+    def test_loss_ledger_blocks_before_reservation_and_oms(self):
+        item = release()
+        with self.assertRaises(execution.ExecutionError):
+            execution.submit_once(
+                item, permit(item), report(item), self.config, self.credentials,
+                oms, client, preflight, self.reservation_validator,
+                lambda now: False,
                 self.connection, lambda *args: None, NOW,
             )
 

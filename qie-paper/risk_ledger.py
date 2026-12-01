@@ -1,0 +1,185 @@
+#!/usr/bin/env python3
+"""Append-only realized PnL ledger and one-way paper kill switch."""
+
+import datetime
+import hashlib
+import json
+import sqlite3
+from typing import NamedTuple
+
+
+CAPITAL_MINOR = 20_000
+DAILY_STOP_MINOR = 300
+WEEKLY_STOP_MINOR = 600
+DRAWDOWN_PAUSE_MINOR = 1_000
+HARD_STOP_MINOR = 2_000
+GENESIS = "0" * 64
+
+
+class RiskLedgerError(ValueError):
+    pass
+
+
+class RiskState(NamedTuple):
+    capital_minor: int
+    equity_minor: int
+    realized_total_minor: int
+    daily_loss_minor: int
+    weekly_loss_minor: int
+    drawdown_minor: int
+    kill_switch: bool
+    execution_allowed: bool
+    reasons: tuple
+    event_count: int
+    head_hash: str
+
+
+def _utc(value):
+    if not isinstance(value, datetime.datetime) or value.tzinfo is None or value.utcoffset() is None:
+        return None
+    return value.astimezone(datetime.timezone.utc)
+
+
+def _canonical(value):
+    return json.dumps(value, sort_keys=True, separators=(",", ":"), allow_nan=False)
+
+
+def _hash(value):
+    return hashlib.sha256(_canonical(value).encode("utf-8")).hexdigest()
+
+
+def connect(path):
+    connection = sqlite3.connect(path, isolation_level=None)
+    connection.execute("PRAGMA journal_mode=WAL")
+    connection.execute("PRAGMA synchronous=FULL")
+    connection.execute("PRAGMA busy_timeout=5000")
+    connection.execute("""
+        CREATE TABLE IF NOT EXISTS paper_risk_events (
+            sequence INTEGER PRIMARY KEY AUTOINCREMENT,
+            event_type TEXT NOT NULL,
+            entity_id TEXT NOT NULL,
+            occurred_at TEXT NOT NULL,
+            payload_json TEXT NOT NULL,
+            previous_hash TEXT NOT NULL,
+            event_hash TEXT NOT NULL UNIQUE
+        )
+    """)
+    connection.execute("""
+        CREATE UNIQUE INDEX IF NOT EXISTS one_paper_settlement
+        ON paper_risk_events(entity_id) WHERE event_type = 'SETTLEMENT'
+    """)
+    return connection
+
+
+def verify(connection):
+    previous = GENESIS
+    rows = connection.execute(
+        "SELECT event_type,entity_id,occurred_at,payload_json,previous_hash,event_hash "
+        "FROM paper_risk_events ORDER BY sequence"
+    ).fetchall()
+    for event_type, entity_id, occurred_at, payload_json, previous_hash, event_hash in rows:
+        projection = {"event_type": event_type, "entity_id": entity_id,
+                      "occurred_at": occurred_at, "payload_json": payload_json,
+                      "previous_hash": previous_hash}
+        if previous_hash != previous or event_hash != _hash(projection):
+            raise RiskLedgerError("paper risk ledger integrity failure")
+        previous = event_hash
+    return previous, len(rows)
+
+
+def _append(connection, event_type, entity_id, occurred_at, payload):
+    occurred_at = _utc(occurred_at)
+    if occurred_at is None or not str(entity_id).strip():
+        raise RiskLedgerError("paper risk event identity is invalid")
+    payload_json = _canonical(payload)
+    connection.execute("BEGIN IMMEDIATE")
+    try:
+        previous, unused_count = verify(connection)
+        projection = {"event_type": event_type, "entity_id": str(entity_id),
+                      "occurred_at": occurred_at.isoformat(),
+                      "payload_json": payload_json, "previous_hash": previous}
+        event_hash = _hash(projection)
+        connection.execute(
+            "INSERT INTO paper_risk_events(event_type,entity_id,occurred_at,payload_json,previous_hash,event_hash) "
+            "VALUES(?,?,?,?,?,?)",
+            (event_type, str(entity_id), occurred_at.isoformat(), payload_json,
+             previous, event_hash),
+        )
+        connection.execute("COMMIT")
+        return event_hash
+    except sqlite3.IntegrityError as exc:
+        connection.execute("ROLLBACK")
+        raise RiskLedgerError("duplicate paper risk event") from exc
+    except Exception:
+        connection.execute("ROLLBACK")
+        raise
+
+
+def record_settlement(connection, recommendation_hash, session_date,
+                      realized_pnl_minor, occurred_at):
+    if (not isinstance(realized_pnl_minor, int) or isinstance(realized_pnl_minor, bool)
+            or not isinstance(session_date, str)):
+        raise RiskLedgerError("paper settlement is invalid")
+    try:
+        datetime.date.fromisoformat(session_date)
+    except ValueError as exc:
+        raise RiskLedgerError("paper settlement date is invalid") from exc
+    return _append(connection, "SETTLEMENT", recommendation_hash, occurred_at, {
+        "session_date": session_date, "realized_pnl_minor": realized_pnl_minor,
+    })
+
+
+def activate_kill_switch(connection, reason, occurred_at):
+    reason = str(reason).strip()
+    if not reason:
+        raise RiskLedgerError("kill switch reason is required")
+    return _append(connection, "KILL_SWITCH_ON", "paper-kill-switch", occurred_at,
+                   {"reason": reason})
+
+
+def state(connection, as_of):
+    as_of = _utc(as_of)
+    if as_of is None:
+        raise RiskLedgerError("risk state timestamp is invalid")
+    head, count = verify(connection)
+    settlements = []
+    kill_switch = False
+    for event_type, occurred_at, payload_json in connection.execute(
+            "SELECT event_type,occurred_at,payload_json FROM paper_risk_events ORDER BY sequence"):
+        event_at = datetime.datetime.fromisoformat(occurred_at)
+        if event_at > as_of:
+            continue
+        payload = json.loads(payload_json)
+        if event_type == "SETTLEMENT":
+            settlements.append((datetime.date.fromisoformat(payload["session_date"]),
+                                payload["realized_pnl_minor"]))
+        elif event_type == "KILL_SWITCH_ON":
+            kill_switch = True
+    today = as_of.date()
+    monday = today - datetime.timedelta(days=today.weekday())
+    total = sum(value for unused_date, value in settlements)
+    daily = sum(value for date, value in settlements if date == today)
+    weekly = sum(value for date, value in settlements if monday <= date <= today)
+    running = CAPITAL_MINOR
+    high_water = CAPITAL_MINOR
+    for unused_date, value in settlements:
+        running += value
+        high_water = max(high_water, running)
+    equity = CAPITAL_MINOR + total
+    drawdown = max(0, high_water - equity)
+    daily_loss, weekly_loss = max(0, -daily), max(0, -weekly)
+    reasons = []
+    if kill_switch:
+        reasons.append("KILL_SWITCH_ACTIVE")
+    if daily_loss >= DAILY_STOP_MINOR:
+        reasons.append("DAILY_LOSS_STOP")
+    if weekly_loss >= WEEKLY_STOP_MINOR:
+        reasons.append("WEEKLY_LOSS_STOP")
+    if drawdown >= HARD_STOP_MINOR:
+        reasons.append("HARD_DRAWDOWN_STOP")
+    elif drawdown >= DRAWDOWN_PAUSE_MINOR:
+        reasons.append("DRAWDOWN_PAUSE")
+    return RiskState(
+        CAPITAL_MINOR, equity, total, daily_loss, weekly_loss, drawdown,
+        kill_switch, not reasons, tuple(reasons) if reasons else ("OK",), count, head,
+    )

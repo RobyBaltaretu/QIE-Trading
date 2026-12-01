@@ -95,6 +95,7 @@ class FirstPaperShadowTests(unittest.TestCase):
             lambda actual_release, intent, at: reservations.validate_and_bind(
                 self.risk_db, actual_release, intent, at,
             ),
+            lambda at: True,
             self.oms_db, fake_sender, NOW,
         )
         self.assertEqual(state.status, oms.IntentStatus.ACKNOWLEDGED)
