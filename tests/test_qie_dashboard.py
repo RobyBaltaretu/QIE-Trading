@@ -2,7 +2,7 @@ import json
 import threading
 import urllib.request
 import unittest
-from http.server import ThreadingHTTPServer
+from http.server import HTTPServer
 
 from _load import load
 
@@ -18,7 +18,7 @@ class DashboardTests(unittest.TestCase):
     def test_local_status_endpoint(self):
         state = {"mode": "RESEARCH_ONLY", "readiness": "BLOCKED",
                  "risk": {}, "oms": {}, "data": {}, "blockers": ["credentials"]}
-        server = ThreadingHTTPServer(("127.0.0.1", 0), dashboard.handler(lambda: state))
+        server = HTTPServer(("127.0.0.1", 0), dashboard.handler(lambda: state))
         thread = threading.Thread(target=server.serve_forever, daemon=True)
         thread.start()
         try:

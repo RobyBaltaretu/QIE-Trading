@@ -2,7 +2,7 @@
 """Local-only, secret-free QIE paper operator dashboard."""
 
 import json
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from http.server import BaseHTTPRequestHandler, HTTPServer
 
 
 HTML = b"""<!doctype html><html lang='es'><head><meta charset='utf-8'>
@@ -76,5 +76,5 @@ def handler(state_provider):
 def serve(state_provider, host="127.0.0.1", port=8765):
     if host not in {"127.0.0.1", "::1", "localhost"}:
         raise ValueError("QIE dashboard may bind only to loopback")
-    server = ThreadingHTTPServer((host, port), handler(state_provider))
+    server = HTTPServer((host, port), handler(state_provider))
     server.serve_forever()
