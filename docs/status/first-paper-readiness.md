@@ -11,7 +11,7 @@ made while producing this snapshot.
 |---|---|---|
 | Paper configuration | BLOCKED | Safe defaults are implemented; network and paper mode remain disabled. |
 | Credentials | BLOCKED | No Alpaca paper credentials have been supplied locally. |
-| Historical dataset | PENDING_EVIDENCE | IEX fetch, freeze and verification exist; no real bundle or empirical availability evidence exists yet. |
+| Historical dataset | PENDING_EVIDENCE | IEX fetch/freeze and a preregistered 100-observation/5-session availability protocol exist; no real bundle or qualifying evidence exists yet. |
 | Stream health | PENDING_EVIDENCE | Auth/subscription protocol, supervised reconnect and gap fail-closed rules exist; no authenticated real IEX session has been observed. |
 | Strategy certification | PENDING_EVIDENCE | Backtest, walk-forward, bootstrap and certification gates exist; no strategy has `QUANT_GATE_PASS` on real frozen data. |
 | Recommendation | PENDING_EVIDENCE | Hash-bound `NO_TRADE`/release contract exists; it needs a certified real candidate. |
