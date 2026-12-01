@@ -1,0 +1,250 @@
+#!/usr/bin/env python3
+"""Deterministic EUR risk sizing for long-only QIE research."""
+
+import datetime
+from decimal import Decimal, InvalidOperation, ROUND_DOWN, ROUND_HALF_UP
+from enum import Enum
+from typing import NamedTuple
+
+
+SIZING_SCHEMA = "qie.sizing-request.v1"
+RESEARCH_ONLY = "RESEARCH_ONLY"
+
+
+class SizingOutcome(str, Enum):
+    SIZED_RESEARCH = "SIZED_RESEARCH"
+    NO_TRADE = "NO_TRADE"
+    BLOCK = "BLOCK"
+
+
+class SizingReason(str, Enum):
+    OK = "OK"
+    MODE_NOT_ALLOWED = "MODE_NOT_ALLOWED"
+    SCHEMA_INVALID = "SCHEMA_INVALID"
+    SIDE_NOT_ALLOWED = "SIDE_NOT_ALLOWED"
+    FX_INVALID = "FX_INVALID"
+    STOP_INVALID = "STOP_INVALID"
+    UNKNOWN_RISK = "UNKNOWN_RISK"
+    DAILY_LOSS_LIMIT = "DAILY_LOSS_LIMIT"
+    WEEKLY_LOSS_LIMIT = "WEEKLY_LOSS_LIMIT"
+    DRAWDOWN_PAUSE = "DRAWDOWN_PAUSE"
+    HARD_DRAWDOWN_STOP = "HARD_DRAWDOWN_STOP"
+    OPEN_RISK_LIMIT = "OPEN_RISK_LIMIT"
+    POSITION_COUNT_LIMIT = "POSITION_COUNT_LIMIT"
+    EXPOSURE_LIMIT = "EXPOSURE_LIMIT"
+    BELOW_MINIMUM_NOTIONAL = "BELOW_MINIMUM_NOTIONAL"
+
+
+class SizingRequest(NamedTuple):
+    schema_version: str
+    request_id: str
+    mode: str
+    symbol: str
+    sector: str
+    side: str
+    decision_at: datetime.datetime
+    entry_price_usd: str
+    stop_price_usd: str
+    current_open_risk_minor: object
+    current_daily_loss_minor: object
+    current_weekly_loss_minor: object
+    current_drawdown_minor: object
+    current_gross_exposure_minor: object
+    current_symbol_exposure_minor: object
+    current_sector_exposure_minor: object
+    open_positions: object
+    existing_symbol_position: bool
+
+
+class SizingDecision(NamedTuple):
+    outcome: SizingOutcome
+    reason: SizingReason
+    request_id: str
+    symbol: str
+    quantity: Decimal
+    notional_usd: Decimal
+    risk_minor: int
+    binding_limit: object
+    fx_source_hash: object
+
+
+class SizingError(ValueError):
+    pass
+
+
+def _utc(value):
+    if not isinstance(value, datetime.datetime) or value.tzinfo is None or value.utcoffset() is None:
+        return None
+    return value.astimezone(datetime.timezone.utc)
+
+
+def _decimal(value, name, minimum=None, strict=False):
+    try:
+        result = Decimal(str(value))
+    except (InvalidOperation, TypeError) as exc:
+        raise SizingError("%s is not decimal" % name) from exc
+    if not result.is_finite():
+        raise SizingError("%s is not finite" % name)
+    if minimum is not None:
+        valid = result > minimum if strict else result >= minimum
+        if not valid:
+            raise SizingError("%s is below its minimum" % name)
+    return result
+
+
+def _is_hash(value):
+    if not isinstance(value, str) or len(value) != 64:
+        return False
+    try:
+        int(value, 16)
+    except ValueError:
+        return False
+    return True
+
+
+def _minor_limit(capital_minor, basis_points):
+    return capital_minor * basis_points // 10_000
+
+
+def _empty(request, outcome, reason, binding=None, fx_hash=None):
+    return SizingDecision(
+        outcome, reason, getattr(request, "request_id", ""),
+        str(getattr(request, "symbol", "")).strip().upper(), Decimal("0"),
+        Decimal("0"), 0, binding, fx_hash,
+    )
+
+
+def _validate_fx(fx_rate, decision_at):
+    event_at = _utc(getattr(fx_rate, "event_at", None))
+    available_at = _utc(getattr(fx_rate, "available_at", None))
+    if (getattr(fx_rate, "schema_version", None) != "qie.fx-rate.v1"
+            or getattr(fx_rate, "base_currency", None) != "USD"
+            or getattr(fx_rate, "quote_currency", None) != "EUR"
+            or event_at is None or available_at is None or available_at < event_at
+            or available_at > decision_at
+            or not _is_hash(getattr(fx_rate, "source_hash", None))):
+        raise SizingError("FX rate is not valid at decision time")
+    return _decimal(fx_rate.quote_per_base, "FX rate", Decimal("0"), strict=True)
+
+
+def size_long(request, risk_policy, fx_rate, fractional_precision=6, minimum_notional_usd="1"):
+    if not isinstance(request, SizingRequest) or request.schema_version != SIZING_SCHEMA:
+        return _empty(request, SizingOutcome.BLOCK, SizingReason.SCHEMA_INVALID)
+    if request.mode != RESEARCH_ONLY:
+        return _empty(request, SizingOutcome.BLOCK, SizingReason.MODE_NOT_ALLOWED)
+    if request.side != "LONG":
+        return _empty(request, SizingOutcome.BLOCK, SizingReason.SIDE_NOT_ALLOWED)
+    decision_at = _utc(request.decision_at)
+    if (decision_at is None or not str(request.request_id).strip()
+            or not str(request.symbol).strip() or not str(request.sector).strip()):
+        return _empty(request, SizingOutcome.BLOCK, SizingReason.SCHEMA_INVALID)
+    try:
+        fx = _validate_fx(fx_rate, decision_at)
+    except SizingError:
+        return _empty(request, SizingOutcome.BLOCK, SizingReason.FX_INVALID)
+    try:
+        entry = _decimal(request.entry_price_usd, "entry", Decimal("0"), strict=True)
+        stop = _decimal(request.stop_price_usd, "stop", Decimal("0"), strict=True)
+        minimum_notional = _decimal(
+            minimum_notional_usd, "minimum_notional", Decimal("0"), strict=True,
+        )
+    except SizingError:
+        return _empty(
+            request, SizingOutcome.BLOCK, SizingReason.SCHEMA_INVALID,
+            fx_hash=fx_rate.source_hash,
+        )
+    if (not isinstance(fractional_precision, int) or isinstance(fractional_precision, bool)
+            or not 0 <= fractional_precision <= 9
+            or not isinstance(request.existing_symbol_position, bool)):
+        return _empty(
+            request, SizingOutcome.BLOCK, SizingReason.SCHEMA_INVALID,
+            fx_hash=fx_rate.source_hash,
+        )
+    if stop >= entry:
+        return _empty(
+            request, SizingOutcome.BLOCK, SizingReason.STOP_INVALID,
+            fx_hash=fx_rate.source_hash,
+        )
+    state_values = (
+        request.current_open_risk_minor,
+        request.current_daily_loss_minor,
+        request.current_weekly_loss_minor,
+        request.current_drawdown_minor,
+        request.current_gross_exposure_minor,
+        request.current_symbol_exposure_minor,
+        request.current_sector_exposure_minor,
+        request.open_positions,
+    )
+    if any(value is None for value in state_values):
+        return _empty(
+            request, SizingOutcome.BLOCK, SizingReason.UNKNOWN_RISK,
+            fx_hash=fx_rate.source_hash,
+        )
+    if any(not isinstance(value, int) or isinstance(value, bool) or value < 0 for value in state_values):
+        return _empty(
+            request, SizingOutcome.BLOCK, SizingReason.SCHEMA_INVALID,
+            fx_hash=fx_rate.source_hash,
+        )
+    if request.current_drawdown_minor >= risk_policy.hard_drawdown_stop_minor:
+        return _empty(request, SizingOutcome.NO_TRADE, SizingReason.HARD_DRAWDOWN_STOP,
+                      fx_hash=fx_rate.source_hash)
+    if request.current_drawdown_minor >= risk_policy.drawdown_pause_minor:
+        return _empty(request, SizingOutcome.NO_TRADE, SizingReason.DRAWDOWN_PAUSE,
+                      fx_hash=fx_rate.source_hash)
+    if request.current_daily_loss_minor >= risk_policy.max_daily_loss_minor:
+        return _empty(request, SizingOutcome.NO_TRADE, SizingReason.DAILY_LOSS_LIMIT,
+                      fx_hash=fx_rate.source_hash)
+    if request.current_weekly_loss_minor >= risk_policy.max_weekly_loss_minor:
+        return _empty(request, SizingOutcome.NO_TRADE, SizingReason.WEEKLY_LOSS_LIMIT,
+                      fx_hash=fx_rate.source_hash)
+    if (not request.existing_symbol_position
+            and request.open_positions >= risk_policy.max_open_positions):
+        return _empty(request, SizingOutcome.NO_TRADE, SizingReason.POSITION_COUNT_LIMIT,
+                      fx_hash=fx_rate.source_hash)
+
+    available_risk = min(
+        risk_policy.max_trade_risk_minor,
+        risk_policy.max_open_risk_minor - request.current_open_risk_minor,
+    )
+    if available_risk <= 0:
+        return _empty(request, SizingOutcome.NO_TRADE, SizingReason.OPEN_RISK_LIMIT,
+                      fx_hash=fx_rate.source_hash)
+    exposure_limits = {
+        "GROSS": _minor_limit(risk_policy.capital_minor, risk_policy.max_gross_exposure_bps)
+                 - request.current_gross_exposure_minor,
+        "SYMBOL": _minor_limit(risk_policy.capital_minor, risk_policy.max_symbol_exposure_bps)
+                  - request.current_symbol_exposure_minor,
+        "SECTOR": _minor_limit(risk_policy.capital_minor, risk_policy.max_sector_exposure_bps)
+                  - request.current_sector_exposure_minor,
+    }
+    binding_exposure = min(exposure_limits, key=exposure_limits.get)
+    available_exposure = exposure_limits[binding_exposure]
+    if available_exposure <= 0:
+        return _empty(request, SizingOutcome.NO_TRADE, SizingReason.EXPOSURE_LIMIT,
+                      binding=binding_exposure, fx_hash=fx_rate.source_hash)
+
+    risk_per_share_minor = (entry - stop) * fx * Decimal("100")
+    notional_per_share_minor = entry * fx * Decimal("100")
+    quantity_by_risk = Decimal(available_risk) / risk_per_share_minor
+    quantity_by_exposure = Decimal(available_exposure) / notional_per_share_minor
+    binding = "RISK" if quantity_by_risk <= quantity_by_exposure else binding_exposure
+    precision = Decimal("1").scaleb(-fractional_precision)
+    quantity = min(quantity_by_risk, quantity_by_exposure).quantize(
+        precision, rounding=ROUND_DOWN,
+    )
+    notional_usd = entry * quantity
+    if quantity <= 0 or notional_usd < minimum_notional:
+        return _empty(request, SizingOutcome.NO_TRADE, SizingReason.BELOW_MINIMUM_NOTIONAL,
+                      binding=binding, fx_hash=fx_rate.source_hash)
+    actual_risk_minor = int(
+        ((entry - stop) * quantity * fx * Decimal("100")).quantize(
+            Decimal("1"), rounding=ROUND_HALF_UP,
+        )
+    )
+    if actual_risk_minor > available_risk:
+        raise SizingError("rounded quantity exceeded available risk")
+    return SizingDecision(
+        SizingOutcome.SIZED_RESEARCH, SizingReason.OK, request.request_id,
+        request.symbol.strip().upper(), quantity, notional_usd,
+        actual_risk_minor, binding, fx_rate.source_hash,
+    )
