@@ -27,7 +27,7 @@ Start the local read-only dashboard:
 py -3 qie-paper/operator_cli.py dashboard
 ```
 
-Open `http://127.0.0.1:8765`. The server refuses non-loopback binding, sends
+Open `http://127.0.0.1:49153`. The server refuses non-loopback binding, sends
 no-store and browser hardening headers, and rejects secret-like API fields.
 
 Activate the one-way paper kill switch:

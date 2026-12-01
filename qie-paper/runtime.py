@@ -67,8 +67,14 @@ def dashboard_state(runtime, external_flags, now, oms_module, risk_module,
     if unknown:
         blockers.append("SUBMISSION_UNKNOWN")
     readiness = "READY" if not blockers else "BLOCKED"
+    if readiness == "READY":
+        mode = "PAPER_READY"
+    elif external_flags["owner_authorized"]:
+        mode = "PAPER_AUTHORIZED_BLOCKED"
+    else:
+        mode = "RESEARCH_ONLY"
     return {
-        "mode": "PAPER" if external_flags["owner_authorized"] else "RESEARCH_ONLY",
+        "mode": mode,
         "readiness": readiness,
         "risk": {
             "equity_minor": risk.equity_minor,

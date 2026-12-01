@@ -28,11 +28,14 @@ class RuntimeTests(unittest.TestCase):
                     item, flags, NOW, oms, risk, audit, performance,
                 )
                 self.assertEqual(state["readiness"], "BLOCKED")
+                self.assertEqual(state["mode"], "PAPER_AUTHORIZED_BLOCKED")
                 self.assertIn("strategy_certified", state["blockers"])
                 flags["strategy_certified"] = True
-                self.assertEqual(runtime.dashboard_state(
+                ready = runtime.dashboard_state(
                     item, flags, NOW, oms, risk, audit, performance,
-                )["readiness"], "READY")
+                )
+                self.assertEqual(ready["readiness"], "READY")
+                self.assertEqual(ready["mode"], "PAPER_READY")
             finally:
                 runtime.close_runtime(item)
 

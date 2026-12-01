@@ -46,7 +46,7 @@ def main(argv=None):
     commands.add_parser("credentials-status")
     commands.add_parser("status")
     dashboard_command = commands.add_parser("dashboard")
-    dashboard_command.add_argument("--port", type=int, default=8765)
+    dashboard_command.add_argument("--port", type=int, default=49153)
     kill = commands.add_parser("kill-switch")
     kill.add_argument("--reason", required=True)
     args = parser.parse_args(argv)
