@@ -1,0 +1,80 @@
+# QIE first paper readiness
+
+Snapshot date: 2026-12-01
+
+Overall status: `BLOCKED`, fail closed. No real broker request or order was
+made while producing this snapshot.
+
+## Component status
+
+| Component | Status | Evidence or blocker |
+|---|---|---|
+| Paper configuration | BLOCKED | Safe defaults are implemented; network and paper mode remain disabled. |
+| Credentials | BLOCKED | No Alpaca paper credentials have been supplied locally. |
+| Historical dataset | PENDING_EVIDENCE | IEX fetch, freeze and verification exist; no real bundle or empirical availability evidence exists yet. |
+| Stream health | PENDING_EVIDENCE | Supervisor and fail-closed health rules exist; no authenticated real IEX session has been observed. |
+| Strategy certification | PENDING_EVIDENCE | Backtest, walk-forward, bootstrap and certification gates exist; no strategy has `QUANT_GATE_PASS` on real frozen data. |
+| Recommendation | PENDING_EVIDENCE | Hash-bound `NO_TRADE`/release contract exists; it needs a certified real candidate. |
+| Risk reservation | READY_MECHANICALLY | SQLite/WAL, exact release/intent binding and EUR limits pass tests. |
+| Broker preflight | PENDING_EVIDENCE | Five allowlisted GET requests and strict parsers exist; real account state has not been read. |
+| OMS and reconciliation | READY_MECHANICALLY | Idempotent bracket intent, unknown-submit recovery and fill handling pass tests. |
+| Observability/performance | READY_MECHANICALLY | Append-only hash chains and the 60-session counter pass tests. |
+| Owner paper authorization | BLOCKED | Central Brain ADR-009 is proposed, not approved. Each future recommendation also needs its exact short-lived permit. |
+
+`READY_MECHANICALLY` means unit and shadow integration behavior is verified. It
+does not mean broker connectivity, quantitative quality or financial readiness.
+
+## Current architecture
+
+```text
+Alpaca IEX REST/WebSocket
+  -> allowlisted acquisition
+  -> raw page bundle + hashes
+  -> point-in-time normalization + availability model
+  -> feature engine + regime detector
+  -> ORB / VWAP Pullback / Mean Reversion
+  -> backtest + realistic costs + walk-forward + bootstrap
+  -> certification gate: pass, reject or insufficient evidence
+  -> traceable recommendation or NO_TRADE
+  -> EUR sizing + risk decision
+  -> durable SQLite/WAL risk reservation
+  -> owner permit for the exact recommendation
+  -> live paper-account preflight
+  -> idempotent Alpaca paper OMS
+  -> reconciliation, audit chain and paper performance registry
+```
+
+Local SQLite/WAL is the approved first deployment. Broker credentials are read
+from process environment only. The live Alpaca host is forbidden. KOGNIT and
+Ballenas are outside the architecture and are not modified or integrated.
+
+## Hard limits for paper v1
+
+- Internal capital ledger: EUR 200.
+- Long only, regular market hours, one whole share.
+- Day limit bracket with stop and take profit.
+- EUR 1 maximum risk per trade.
+- EUR 2 maximum aggregate open risk.
+- EUR 50 maximum exposure per symbol.
+- EUR 160 maximum gross exposure.
+- EUR 3 daily loss stop; EUR 6 weekly loss stop.
+- EUR 10 drawdown pause; EUR 20 hard research stop.
+- Alpaca Paper only. Live remains forbidden.
+
+## Required sequence before the first paper order
+
+1. Install paper credentials in local environment without placing them in chat,
+   Git, logs or Central Brain.
+2. Run read-only account, asset, clock, orders and positions validation.
+3. Capture real IEX datasets and empirically validate the bar-availability model.
+4. Execute the preregistered research protocol and either certify or reject each
+   MVP strategy. No pass may be inferred from synthetic tests.
+5. Approve ADR-009 only if the resulting readiness snapshot has no unresolved
+   safety or evidence blocker.
+6. Generate a fresh real recommendation. If it is `NO_TRADE`, abstain.
+7. For a releasable recommendation, provide the exact short-lived phrase shown
+   by QIE. Run preflight again immediately before POST.
+
+After the first paper order, accumulate at least 60 distinct paper sessions and
+compare preregistered expected net R with realized net R. This is a paper review
+gate, not permission for live trading.
