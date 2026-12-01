@@ -4,6 +4,8 @@
 
 - `api.alpaca.markets` is forbidden. Only `paper-api.alpaca.markets` is valid.
 - Network is disabled by default and credentials are never logged or persisted.
+- `RESEARCH_ONLY` may issue allowlisted GET requests when network access is
+  explicitly enabled. It cannot POST or DELETE.
 - The first release is one whole-share, long, regular-hours day-limit bracket.
 - The internal EUR 200 ledger, not Alpaca buying power, controls exposure.
 - A timeout after POST is `SUBMISSION_UNKNOWN`; never submit again. Query by

@@ -57,6 +57,20 @@ class AlpacaClientTests(unittest.TestCase):
                 lambda *args: None,
             )
 
+    def test_research_network_allows_reads_but_never_mutations(self):
+        research = config.research_network_config(True)
+        def success(*unused):
+            return client.HttpResponse(200, b'{"status":"ACTIVE"}', {})
+        response = client.execute(
+            research, self.credentials, client.account_request(), success,
+        )
+        self.assertEqual(len(response.response_hash), 64)
+        with self.assertRaises(client.AlpacaClientError):
+            client.execute(
+                research, self.credentials,
+                client.order_submit_request({"symbol": "TEST"}), success,
+            )
+
 
 if __name__ == "__main__":
     unittest.main()

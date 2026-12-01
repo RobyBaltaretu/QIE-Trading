@@ -1,0 +1,67 @@
+import datetime
+import json
+import unittest
+
+from _load import load
+
+
+broker = load("qie-paper", "broker_preflight")
+client = load("qie-paper", "alpaca_client")
+config = load("qie-paper", "config")
+snapshots = load("qie-paper", "snapshots")
+preflight = load("qie-paper", "preflight")
+recommendation = load("qie-paper", "recommendation")
+UTC = datetime.timezone.utc
+NOW = datetime.datetime(2026, 12, 1, 15, tzinfo=UTC)
+
+
+def release():
+    return recommendation.RecommendationRelease(
+        "qie.recommendation-release.v1", "rec", "a" * 64, "ORB_LONG_V1",
+        "TEST", "LONG", NOW, NOW + datetime.timedelta(minutes=5),
+        "40", "39.2", "41.2", "1", 80, 4000, "b" * 64,
+        "c" * 64, "paper-res-" + "d" * 24,
+        "READY_FOR_OWNER_PAPER_APPROVAL",
+    )
+
+
+class BrokerPreflightTests(unittest.TestCase):
+    def setUp(self):
+        self.credentials = config.Credentials("id", "secret")
+        self.data_health = preflight.DataHealth("IEX", True, 0, NOW, 5, "f" * 64)
+
+    def sender(self, method, url, headers, body, timeout):
+        del method, headers, body, timeout
+        if url.endswith("/v2/account"):
+            payload = {"status": "ACTIVE", "trading_blocked": False,
+                       "account_blocked": False, "trade_suspended_by_user": False,
+                       "buying_power": "200"}
+        elif url.endswith("/v2/assets/TEST"):
+            payload = {"symbol": "TEST", "status": "active", "tradable": True,
+                       "fractionable": True, "class": "us_equity"}
+        elif url.endswith("/v2/clock"):
+            payload = {"is_open": True, "next_close": "2026-12-01T21:00:00Z"}
+        else:
+            payload = []
+        return client.HttpResponse(200, json.dumps(payload).encode("utf-8"), {})
+
+    def test_real_get_composition_is_ready_only_with_execution_authorized(self):
+        report = broker.collect(
+            release(), self.credentials, config.execution_config(True, True),
+            self.data_health, (), 0, False, NOW, self.sender,
+            client, snapshots, preflight,
+        )
+        self.assertEqual(report.status, preflight.PreflightStatus.READY)
+
+    def test_read_only_collection_works_but_preflight_remains_not_ready(self):
+        report = broker.collect(
+            release(), self.credentials, config.research_network_config(True),
+            self.data_health, (), 0, False, NOW, self.sender,
+            client, snapshots, preflight,
+        )
+        self.assertEqual(report.status, preflight.PreflightStatus.NOT_READY)
+        self.assertIn("EXECUTION_CONFIG_DISABLED", report.reasons)
+
+
+if __name__ == "__main__":
+    unittest.main()

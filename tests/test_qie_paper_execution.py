@@ -59,6 +59,7 @@ class ExecutionTests(unittest.TestCase):
         self.connection = oms.connect(os.path.join(self.temp.name, "oms.sqlite3"))
         self.config = config.execution_config(True, True)
         self.credentials = config.Credentials("id", "secret")
+        self.reservation_validator = lambda release, intent, now: True
 
     def tearDown(self):
         self.connection.close()
@@ -74,13 +75,15 @@ class ExecutionTests(unittest.TestCase):
             }).encode(), {})
         state = execution.submit_once(
             item, permit(item), report(item), self.config, self.credentials,
-            oms, client, preflight, self.connection, sender, NOW,
+            oms, client, preflight, self.reservation_validator,
+            self.connection, sender, NOW,
         )
         self.assertEqual(state.status, oms.IntentStatus.ACKNOWLEDGED)
         with self.assertRaises(oms.OmsError):
             execution.submit_once(
                 item, permit(item), report(item), self.config, self.credentials,
-                oms, client, preflight, self.connection, sender, NOW,
+                oms, client, preflight, self.reservation_validator,
+                self.connection, sender, NOW,
             )
 
     def test_timeout_enters_unknown_and_reconciles_without_resubmit(self):
@@ -89,7 +92,8 @@ class ExecutionTests(unittest.TestCase):
             raise TimeoutError("timeout")
         state = execution.submit_once(
             item, permit(item), report(item), self.config, self.credentials,
-            oms, client, preflight, self.connection, timeout, NOW,
+            oms, client, preflight, self.reservation_validator,
+            self.connection, timeout, NOW,
         )
         self.assertEqual(state.status, oms.IntentStatus.SUBMISSION_UNKNOWN)
         calls = []
@@ -112,7 +116,8 @@ class ExecutionTests(unittest.TestCase):
             return client.HttpResponse(422, b'{"code":42210000}', {})
         state = execution.submit_once(
             item, permit(item), report(item), self.config, self.credentials,
-            oms, client, preflight, self.connection, rejected, NOW,
+            oms, client, preflight, self.reservation_validator,
+            self.connection, rejected, NOW,
         )
         self.assertEqual(state.status, oms.IntentStatus.REJECTED)
 
@@ -122,7 +127,17 @@ class ExecutionTests(unittest.TestCase):
         with self.assertRaises(execution.ExecutionError):
             execution.submit_once(
                 item, permit(item), not_ready, self.config, self.credentials,
-                oms, client, preflight, self.connection, lambda *args: None, NOW,
+                oms, client, preflight, self.reservation_validator,
+                self.connection, lambda *args: None, NOW,
+            )
+
+    def test_missing_reservation_blocks_before_oms_registration(self):
+        item = release()
+        with self.assertRaises(execution.ExecutionError):
+            execution.submit_once(
+                item, permit(item), report(item), self.config, self.credentials,
+                oms, client, preflight, lambda release, intent, now: False,
+                self.connection, lambda *args: None, NOW,
             )
 
 

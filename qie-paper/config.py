@@ -98,3 +98,9 @@ def execution_config(owner_paper_authorized, network_enabled):
     )
     validate_config(config, for_execution=True)
     return config
+
+
+def research_network_config(network_enabled):
+    config = DEFAULT_CONFIG._replace(network_enabled=network_enabled)
+    validate_config(config, for_execution=False)
+    return config

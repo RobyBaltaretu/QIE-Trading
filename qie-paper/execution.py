@@ -7,7 +7,8 @@ class ExecutionError(RuntimeError):
 
 
 def submit_once(release, permit, preflight_report, config, credentials,
-                oms_module, client_module, preflight_module, connection, sender, now):
+                oms_module, client_module, preflight_module, reservation_validator,
+                connection, sender, now):
     try:
         preflight_module.validate_report(preflight_report)
     except Exception as exc:
@@ -18,6 +19,8 @@ def submit_once(release, permit, preflight_report, config, credentials,
     if preflight_report.recommendation_hash != release.recommendation_hash:
         raise ExecutionError("preflight does not match recommendation")
     intent = oms_module.build_intent(release, permit, now)
+    if not callable(reservation_validator) or reservation_validator(release, intent, now) is not True:
+        raise ExecutionError("durable paper risk reservation is not active")
     oms_module.register_intent(connection, intent, now)
     oms_module.mark_submit_started(connection, intent.intent_id, now)
     request = client_module.order_submit_request(oms_module.alpaca_bracket_payload(intent))

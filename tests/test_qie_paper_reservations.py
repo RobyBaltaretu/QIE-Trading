@@ -1,0 +1,75 @@
+import datetime
+import os
+import tempfile
+import unittest
+
+from _load import load
+
+
+reservations = load("qie-paper", "reservations")
+oms = load("qie-paper", "oms")
+NOW = datetime.datetime(2026, 12, 1, 15, tzinfo=datetime.timezone.utc)
+
+
+def release(reservation_id):
+    return oms.RecommendationRelease(
+        "qie.recommendation-release.v1", "rec", "a" * 64,
+        "ORB_LONG_V1", "TEST", "LONG", NOW,
+        NOW + datetime.timedelta(minutes=5), "40", "39.2", "41.2", "1",
+        80, 4000, "b" * 64, "c" * 64, reservation_id,
+        "READY_FOR_OWNER_PAPER_APPROVAL",
+    )
+
+
+class PaperReservationTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.connection = reservations.connect(os.path.join(self.temp.name, "risk.sqlite3"))
+
+    def tearDown(self):
+        self.connection.close()
+        self.temp.cleanup()
+
+    def test_reservation_binds_exact_release_and_intent(self):
+        reservation_id = reservations.derive_reservation_id("rec", "c" * 64)
+        reservation_id = reservations.reserve(
+            self.connection, reservation_id, "a" * 64, "c" * 64, 80, 4000,
+            NOW, NOW + datetime.timedelta(minutes=5),
+        )
+        item = release(reservation_id)
+        permit = oms.create_owner_permit(
+            item.recommendation_hash,
+            "AUTORIZO PAPER QIE %s" % item.recommendation_hash[:12], NOW,
+        )
+        intent = oms.build_intent(item, permit, NOW)
+        self.assertTrue(reservations.validate_active(self.connection, item, intent, NOW))
+        self.assertTrue(reservations.bind_intent(
+            self.connection, reservation_id, intent.intent_hash, NOW,
+        ))
+        self.assertTrue(reservations.validate_active(self.connection, item, intent, NOW))
+
+    def test_duplicate_aggregate_limit_tamper_and_release_fail_closed(self):
+        reservation_id = reservations.derive_reservation_id("rec", "c" * 64)
+        first = reservations.reserve(
+            self.connection, reservation_id, "a" * 64, "c" * 64, 100, 5000,
+            NOW, NOW + datetime.timedelta(minutes=5),
+        )
+        with self.assertRaises(reservations.PaperReservationError):
+            reservations.reserve(
+                self.connection, reservation_id, "a" * 64, "c" * 64, 100, 5000,
+                NOW, NOW + datetime.timedelta(minutes=5),
+            )
+        reservations.release(self.connection, first)
+        item = release(first)
+        permit = oms.create_owner_permit(
+            item.recommendation_hash,
+            "AUTORIZO PAPER QIE %s" % item.recommendation_hash[:12], NOW,
+        )
+        with self.assertRaises(reservations.PaperReservationError):
+            reservations.validate_active(
+                self.connection, item, oms.build_intent(item, permit, NOW), NOW,
+            )
+
+
+if __name__ == "__main__":
+    unittest.main()

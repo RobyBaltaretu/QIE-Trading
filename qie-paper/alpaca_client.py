@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Allowlisted Alpaca paper HTTP client with an injectable transport."""
 
+import hashlib
 import json
 import re
 import socket
@@ -42,6 +43,7 @@ class HttpResponse(NamedTuple):
 class ParsedResponse(NamedTuple):
     status_code: int
     payload: object
+    response_hash: str
 
 
 def order_submit_request(payload):
@@ -131,10 +133,13 @@ def execute(config, credentials, request, sender, timeout_seconds=10):
     validate = getattr(config, "trading_base_url", None)
     if validate != "https://paper-api.alpaca.markets":
         raise AlpacaClientError("only the Alpaca paper endpoint is allowed")
-    if (getattr(config, "mode", None) != "PAPER"
-            or getattr(config, "network_enabled", None) is not True
-            or getattr(config, "owner_paper_authorized", None) is not True
-            or getattr(config, "live_trading_forbidden", None) is not True):
+    if (getattr(config, "network_enabled", None) is not True
+            or getattr(config, "live_trading_forbidden", None) is not True
+            or getattr(config, "mode", None) not in {"RESEARCH_ONLY", "PAPER"}):
+        raise AlpacaClientError("paper network read gates are not satisfied")
+    mutating = request.method in {"POST", "DELETE"}
+    if mutating and (getattr(config, "mode", None) != "PAPER"
+                     or getattr(config, "owner_paper_authorized", None) is not True):
         raise AlpacaClientError("paper network execution gates are not satisfied")
     if not callable(sender) or not isinstance(timeout_seconds, (int, float)) or timeout_seconds <= 0:
         raise AlpacaClientError("HTTP sender or timeout is invalid")
@@ -165,7 +170,9 @@ def execute(config, credentials, request, sender, timeout_seconds=10):
         if request.operation == "SUBMIT_ORDER" and 400 <= response.status_code < 500:
             raise DefinitiveRejectError(response.status_code, str(code))
         raise AlpacaClientError("Alpaca paper request failed with HTTP %d" % response.status_code)
-    return ParsedResponse(response.status_code, payload)
+    return ParsedResponse(
+        response.status_code, payload, hashlib.sha256(response.body).hexdigest(),
+    )
 
 
 class _NoRedirect(urllib.request.HTTPRedirectHandler):
