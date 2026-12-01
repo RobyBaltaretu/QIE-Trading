@@ -1,0 +1,138 @@
+import datetime
+import os
+import tempfile
+import unittest
+
+from _load import load
+
+
+oms = load("qie-paper", "oms")
+UTC = datetime.timezone.utc
+NOW = datetime.datetime(2026, 12, 1, 15, tzinfo=UTC)
+HASH = "a" * 64
+
+
+def release(**overrides):
+    values = {
+        "schema_version": "qie.recommendation-release.v1",
+        "recommendation_id": "rec-1",
+        "recommendation_hash": HASH,
+        "strategy_id": "ORB_LONG_V1",
+        "symbol": "TEST",
+        "side": "LONG",
+        "decision_at": NOW,
+        "expires_at": NOW + datetime.timedelta(minutes=5),
+        "entry_price": "40.00",
+        "stop_price": "39.20",
+        "target_price": "41.20",
+        "quantity": "1",
+        "risk_minor": 80,
+        "notional_minor": 4000,
+        "certification_hash": "b" * 64,
+        "risk_decision_hash": "c" * 64,
+        "reservation_id": "reservation-1",
+        "status": "READY_FOR_OWNER_PAPER_APPROVAL",
+    }
+    values.update(overrides)
+    return oms.RecommendationRelease(**values)
+
+
+def permit(item=None):
+    item = item or release()
+    reply = "AUTORIZO PAPER QIE %s" % item.recommendation_hash[:12]
+    return oms.create_owner_permit(item.recommendation_hash, reply, NOW)
+
+
+class PaperOmsTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.connection = oms.connect(os.path.join(self.temp.name, "oms.sqlite3"))
+
+    def tearDown(self):
+        self.connection.close()
+        self.temp.cleanup()
+
+    def intent(self, item=None):
+        item = item or release()
+        return oms.build_intent(item, permit(item), NOW)
+
+    def test_exact_owner_permit_and_whole_share_bracket(self):
+        item = release()
+        with self.assertRaises(oms.OmsError):
+            oms.create_owner_permit(item.recommendation_hash, "yes", NOW)
+        intent = self.intent(item)
+        payload = oms.alpaca_bracket_payload(intent)
+        self.assertEqual(payload["order_class"], "bracket")
+        self.assertEqual(payload["client_order_id"], intent.client_order_id)
+        self.assertFalse(payload["extended_hours"])
+
+    def test_fractional_or_limit_breach_fails_closed(self):
+        for item in (
+                release(quantity="0.5"), release(risk_minor=101),
+                release(notional_minor=5001), release(side="SHORT")):
+            with self.subTest(item=item):
+                with self.assertRaises(oms.OmsError):
+                    self.intent(item)
+
+    def test_submit_unknown_reconciles_by_same_intent(self):
+        intent = self.intent()
+        oms.register_intent(self.connection, intent, NOW)
+        oms.mark_submit_started(self.connection, intent.intent_id, NOW)
+        oms.mark_submission_unknown(self.connection, intent.intent_id, NOW, "TimeoutError")
+        self.assertEqual(oms.get_state(self.connection, intent.intent_id).status,
+                         oms.IntentStatus.SUBMISSION_UNKNOWN)
+        oms.acknowledge(self.connection, intent.intent_id, "broker-1", "new", NOW)
+        state = oms.get_state(self.connection, intent.intent_id)
+        self.assertEqual(state.status, oms.IntentStatus.ACKNOWLEDGED)
+        self.assertEqual(state.broker_order_id, "broker-1")
+
+    def test_partial_fills_are_aggregated_and_execution_ids_deduplicated(self):
+        intent = self.intent(release(quantity="2", notional_minor=5000))
+        oms.register_intent(self.connection, intent, NOW)
+        oms.mark_submit_started(self.connection, intent.intent_id, NOW)
+        oms.acknowledge(self.connection, intent.intent_id, "broker-1", "new", NOW)
+        oms.record_fill(self.connection, intent.intent_id, "exec-1", "0.5", "40", NOW)
+        self.assertEqual(oms.get_state(self.connection, intent.intent_id).status,
+                         oms.IntentStatus.PARTIALLY_FILLED)
+        with self.assertRaises(oms.OmsError):
+            oms.record_fill(self.connection, intent.intent_id, "exec-1", "0.5", "40", NOW)
+        oms.record_fill(self.connection, intent.intent_id, "exec-2", "1.5", "40.2", NOW)
+        state = oms.get_state(self.connection, intent.intent_id)
+        self.assertEqual(state.status, oms.IntentStatus.FILLED)
+        self.assertEqual(state.filled_quantity, "2.0")
+        self.assertEqual(state.average_fill_price, "40.15")
+
+    def test_duplicate_register_tamper_and_invalid_transition_fail(self):
+        intent = self.intent()
+        oms.register_intent(self.connection, intent, NOW)
+        with self.assertRaises(oms.OmsError):
+            oms.register_intent(self.connection, intent, NOW)
+        with self.assertRaises(oms.OmsError):
+            oms.record_fill(self.connection, intent.intent_id, "exec", "1", "40", NOW)
+        self.connection.execute(
+            "UPDATE paper_oms_events SET payload_json = ? WHERE intent_id = ?",
+            ("{}", intent.intent_id),
+        )
+        with self.assertRaises(oms.OmsError):
+            oms.get_state(self.connection, intent.intent_id)
+
+    def test_expired_permit_or_recommendation_fails(self):
+        item = release(expires_at=NOW - datetime.timedelta(seconds=1))
+        with self.assertRaises(oms.OmsError):
+            oms.build_intent(item, permit(item), NOW)
+
+    def test_tampered_permit_and_terminal_state_regression_fail(self):
+        item = release()
+        tampered = permit(item)._replace(expires_at=NOW + datetime.timedelta(minutes=10))
+        with self.assertRaises(oms.OmsError):
+            oms.build_intent(item, tampered, NOW)
+        intent = self.intent()
+        oms.register_intent(self.connection, intent, NOW)
+        oms.mark_submit_started(self.connection, intent.intent_id, NOW)
+        oms.acknowledge(self.connection, intent.intent_id, "broker-1", "filled", NOW)
+        with self.assertRaises(oms.OmsError):
+            oms.reconcile(self.connection, intent.intent_id, "broker-1", "new", NOW)
+
+
+if __name__ == "__main__":
+    unittest.main()
