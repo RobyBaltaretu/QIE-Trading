@@ -11,7 +11,9 @@ import hashlib
 import json
 import math
 import os
+import shutil
 import sqlite3
+import tempfile
 import threading
 from enum import Enum
 from typing import NamedTuple, Optional, Protocol, Tuple, runtime_checkable
@@ -515,6 +517,31 @@ class ReservationBook:
 
 
 SQLITE_STORE_SCHEMA = "qie.reservation-store.sqlite.v1"
+SQLITE_MIGRATION_1 = (
+    "CREATE TABLE IF NOT EXISTS reservation_meta ("
+    "key TEXT PRIMARY KEY, value TEXT NOT NULL)",
+    "CREATE TABLE IF NOT EXISTS reservation_events ("
+    "sequence INTEGER PRIMARY KEY, "
+    "event_type TEXT NOT NULL, "
+    "entity_id TEXT NOT NULL, "
+    "at TEXT NOT NULL, "
+    "payload_type TEXT NOT NULL, "
+    "payload_json TEXT NOT NULL, "
+    "payload_hash TEXT NOT NULL, "
+    "previous_hash TEXT NOT NULL, "
+    "event_hash TEXT NOT NULL UNIQUE)",
+)
+SQLITE_MIGRATION_1_CHECKSUM = hashlib.sha256(
+    "\n".join(SQLITE_MIGRATION_1).encode("utf-8")
+).hexdigest()
+
+
+def _file_sha256(path):
+    digest = hashlib.sha256()
+    with open(path, "rb") as source:
+        for chunk in iter(lambda: source.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
 
 
 def _payload_from_json(payload_type, payload_json):
@@ -579,21 +606,29 @@ class SQLiteReservationStore:
             connection.execute("PRAGMA synchronous=FULL")
             connection.execute("BEGIN IMMEDIATE")
             connection.execute(
-                "CREATE TABLE IF NOT EXISTS reservation_meta ("
-                "key TEXT PRIMARY KEY, value TEXT NOT NULL)"
+                "CREATE TABLE IF NOT EXISTS reservation_migrations ("
+                "version INTEGER PRIMARY KEY, checksum TEXT NOT NULL, applied_at TEXT NOT NULL)"
             )
-            connection.execute(
-                "CREATE TABLE IF NOT EXISTS reservation_events ("
-                "sequence INTEGER PRIMARY KEY, "
-                "event_type TEXT NOT NULL, "
-                "entity_id TEXT NOT NULL, "
-                "at TEXT NOT NULL, "
-                "payload_type TEXT NOT NULL, "
-                "payload_json TEXT NOT NULL, "
-                "payload_hash TEXT NOT NULL, "
-                "previous_hash TEXT NOT NULL, "
-                "event_hash TEXT NOT NULL UNIQUE)"
-            )
+            future = connection.execute(
+                "SELECT MAX(version) FROM reservation_migrations"
+            ).fetchone()[0]
+            if future is not None and future > 1:
+                raise LedgerIntegrityError("reservation store was created by a newer schema")
+            migration = connection.execute(
+                "SELECT checksum FROM reservation_migrations WHERE version=1"
+            ).fetchone()
+            if migration is not None and migration[0] != SQLITE_MIGRATION_1_CHECKSUM:
+                raise LedgerIntegrityError("reservation migration checksum mismatch")
+            for statement in SQLITE_MIGRATION_1:
+                connection.execute(statement)
+            if migration is None:
+                connection.execute(
+                    "INSERT INTO reservation_migrations(version,checksum,applied_at) VALUES(1,?,?)",
+                    (
+                        SQLITE_MIGRATION_1_CHECKSUM,
+                        datetime.datetime.now(datetime.timezone.utc).isoformat(),
+                    ),
+                )
             schema = connection.execute(
                 "SELECT value FROM reservation_meta WHERE key='schema_version'"
             ).fetchone()
@@ -620,7 +655,8 @@ class SQLiteReservationStore:
         finally:
             connection.close()
 
-    def _load_verified(self, connection):
+    @staticmethod
+    def _load_verified(connection):
         head_row = connection.execute(
             "SELECT value FROM reservation_meta WHERE key='chain_head'"
         ).fetchone()
@@ -774,6 +810,175 @@ class SQLiteReservationStore:
             raise
         finally:
             connection.close()
+
+    @staticmethod
+    def _inspect_database_file(path):
+        connection = sqlite3.connect(os.path.abspath(os.fspath(path)), isolation_level=None)
+        connection.row_factory = sqlite3.Row
+        try:
+            connection.execute("BEGIN")
+            sqlite_result = connection.execute("PRAGMA integrity_check").fetchone()[0]
+            if sqlite_result != "ok":
+                raise LedgerIntegrityError("SQLite integrity check failed: %s" % sqlite_result)
+            schema = connection.execute(
+                "SELECT value FROM reservation_meta WHERE key='schema_version'"
+            ).fetchone()
+            migration = connection.execute(
+                "SELECT checksum FROM reservation_migrations WHERE version=1"
+            ).fetchone()
+            if schema is None or schema[0] != SQLITE_STORE_SCHEMA:
+                raise LedgerIntegrityError("backup reservation schema mismatch")
+            if migration is None or migration[0] != SQLITE_MIGRATION_1_CHECKSUM:
+                raise LedgerIntegrityError("backup migration checksum mismatch")
+            events, head = SQLiteReservationStore._load_verified(connection)
+            connection.execute("COMMIT")
+            return {
+                "schema_version": schema[0],
+                "migration_1_checksum": migration[0],
+                "event_count": len(events),
+                "head_hash": head,
+            }
+        except sqlite3.Error as exc:
+            if connection.in_transaction:
+                connection.execute("ROLLBACK")
+            raise StorageUnavailableError("unable to inspect SQLite backup") from exc
+        except Exception:
+            if connection.in_transaction:
+                connection.execute("ROLLBACK")
+            raise
+        finally:
+            connection.close()
+
+    def create_backup(self, directory):
+        """Create and verify a consistent database backup plus JSON manifest."""
+        directory = os.path.abspath(os.fspath(directory))
+        os.makedirs(directory, exist_ok=True)
+        created_at = datetime.datetime.now(datetime.timezone.utc)
+        stem = "qie-reservations-%s" % created_at.strftime("%Y%m%dT%H%M%S%fZ")
+        backup_path = os.path.join(directory, stem + ".sqlite")
+        manifest_path = backup_path + ".manifest.json"
+        file_descriptor, temporary_path = tempfile.mkstemp(
+            prefix=".qie-backup-", suffix=".sqlite.tmp", dir=directory,
+        )
+        os.close(file_descriptor)
+        source = None
+        destination = None
+        backup_created = False
+        manifest_created = False
+        try:
+            self.integrity_check()
+            source = self._connect()
+            destination = sqlite3.connect(temporary_path)
+            source.backup(destination)
+            destination.commit()
+            destination.close()
+            destination = None
+            source.close()
+            source = None
+            os.link(temporary_path, backup_path)
+            backup_created = True
+            os.unlink(temporary_path)
+            inspection = self._inspect_database_file(backup_path)
+            manifest = {
+                "format": "qie.reservation-backup.v1",
+                "created_at": created_at.isoformat(),
+                "database_file": os.path.basename(backup_path),
+                "database_sha256": _file_sha256(backup_path),
+                **inspection,
+            }
+            descriptor, temporary_manifest = tempfile.mkstemp(
+                prefix=".qie-manifest-", suffix=".json.tmp", dir=directory,
+            )
+            try:
+                with os.fdopen(descriptor, "w", encoding="utf-8", newline="\n") as output:
+                    output.write(_canonical_json(manifest) + "\n")
+                    output.flush()
+                    os.fsync(output.fileno())
+                os.link(temporary_manifest, manifest_path)
+                manifest_created = True
+                os.unlink(temporary_manifest)
+            except Exception:
+                if os.path.exists(temporary_manifest):
+                    os.unlink(temporary_manifest)
+                raise
+            self.verify_backup(backup_path, manifest_path)
+            return {
+                "database_path": backup_path,
+                "manifest_path": manifest_path,
+                **manifest,
+            }
+        except Exception:
+            if os.path.exists(temporary_path):
+                os.unlink(temporary_path)
+            if backup_created and os.path.exists(backup_path):
+                os.unlink(backup_path)
+            if manifest_created and os.path.exists(manifest_path):
+                os.unlink(manifest_path)
+            raise
+        finally:
+            if destination is not None:
+                destination.close()
+            if source is not None:
+                source.close()
+
+    @staticmethod
+    def verify_backup(backup_path, manifest_path):
+        backup_path = os.path.abspath(os.fspath(backup_path))
+        manifest_path = os.path.abspath(os.fspath(manifest_path))
+        try:
+            with open(manifest_path, "r", encoding="utf-8") as source:
+                manifest = json.load(source)
+        except (OSError, json.JSONDecodeError) as exc:
+            raise LedgerIntegrityError("reservation backup manifest is unreadable") from exc
+        required = {
+            "format", "created_at", "database_file", "database_sha256",
+            "schema_version", "migration_1_checksum", "event_count", "head_hash",
+        }
+        if set(manifest) != required or manifest["format"] != "qie.reservation-backup.v1":
+            raise LedgerIntegrityError("reservation backup manifest schema mismatch")
+        if manifest["database_file"] != os.path.basename(backup_path):
+            raise LedgerIntegrityError("reservation backup filename mismatch")
+        if _file_sha256(backup_path) != manifest["database_sha256"]:
+            raise LedgerIntegrityError("reservation backup file hash mismatch")
+        inspection = SQLiteReservationStore._inspect_database_file(backup_path)
+        for key in ("schema_version", "migration_1_checksum", "event_count", "head_hash"):
+            if inspection[key] != manifest[key]:
+                raise LedgerIntegrityError("reservation backup %s mismatch" % key)
+        return True
+
+    @classmethod
+    def restore_backup(cls, backup_path, manifest_path, target_path, timeout_seconds=5.0):
+        """Restore a verified backup to a new path; never replace an active DB."""
+        backup_path = os.path.abspath(os.fspath(backup_path))
+        target_path = os.path.abspath(os.fspath(target_path))
+        if os.path.exists(target_path):
+            raise FileExistsError("restore target already exists")
+        cls.verify_backup(backup_path, manifest_path)
+        os.makedirs(os.path.dirname(target_path), exist_ok=True)
+        descriptor, temporary_path = tempfile.mkstemp(
+            prefix=".qie-restore-", suffix=".sqlite.tmp",
+            dir=os.path.dirname(target_path),
+        )
+        os.close(descriptor)
+        target_created = False
+        try:
+            shutil.copyfile(backup_path, temporary_path)
+            os.link(temporary_path, target_path)
+            target_created = True
+            os.unlink(temporary_path)
+            restored = cls(target_path, timeout_seconds=timeout_seconds)
+            restored.integrity_check()
+            return {
+                "database_path": target_path,
+                "head_hash": restored.head_hash(),
+                "event_count": len(restored.events()),
+            }
+        except Exception:
+            if os.path.exists(temporary_path):
+                os.unlink(temporary_path)
+            if target_created and os.path.exists(target_path):
+                os.unlink(target_path)
+            raise
 
     def close(self):
         """Compatibility hook; operations use short-lived connections."""

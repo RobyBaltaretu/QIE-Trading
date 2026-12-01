@@ -25,6 +25,9 @@ QIE uses SQLite with WAL on a local filesystem for the current research phase.
 Writes use short `BEGIN IMMEDIATE` transactions, a finite busy timeout, full
 synchronous durability, an append-only event table, and a chain head committed
 in the same transaction. The implementation is `SQLiteReservationStore`.
+Schema changes are registered with immutable migration checksums. Backups use
+SQLite's consistent backup API plus a SHA-256 manifest and can only be restored
+to a new path.
 
 The database must not be placed on a network share or exposed directly over the
 network. When QIE migrates to a VPS, SQLite remains acceptable for a single
@@ -94,7 +97,8 @@ backend. A hybrid runtime is not selected.
 - schema and transaction design receive a threat-model review;
 - adapter passes the common contract plus backend-specific fault injection;
 - concurrency tests use separate processes and independent connections;
-- crash/restart and backup/restore drills preserve replay protection;
+- crash/restart and backup/restore drills preserve replay protection
+  (automated local round-trip satisfied 2026-12-01);
 - measured evidence is recorded, including failed and stressed cases;
 - paper and live modes remain disabled by default and require separate approval.
 

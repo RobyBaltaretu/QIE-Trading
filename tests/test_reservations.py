@@ -372,6 +372,60 @@ class SQLiteReservationStoreContract(ReservationStoreContractMixin, unittest.Tes
         )
         self.assertTrue(reserve.SQLiteReservationStore(self.database_path).integrity_check())
 
+    def test_backup_restore_preserves_consumed_authorization_replay_state(self):
+        store = self.make_store()
+        store.reserve(portfolio(), request(), NOW)
+        token = store.issue_authorization("r1", "backup-auth", "backup-nonce", NOW).authorization
+        consumed = store.consume_authorization(token, "order-r1", NOW)
+        self.assertEqual(consumed.outcome, reserve.Outcome.CONSUMED_RESEARCH)
+
+        backup = store.create_backup(self.directory.name + "/backups")
+        self.assertTrue(reserve.SQLiteReservationStore.verify_backup(
+            backup["database_path"], backup["manifest_path"],
+        ))
+        restored_path = self.directory.name + "/restored/qie.sqlite"
+        restored_info = reserve.SQLiteReservationStore.restore_backup(
+            backup["database_path"], backup["manifest_path"], restored_path,
+        )
+        restored = reserve.SQLiteReservationStore(restored_path)
+        replay = restored.consume_authorization(token, "order-r1", NOW)
+        self.assertEqual(
+            (replay.outcome, replay.reason),
+            (reserve.Outcome.BLOCK, reserve.Reason.AUTHORIZATION_REPLAY),
+        )
+        self.assertEqual(restored_info["head_hash"], store.head_hash())
+        self.assertEqual(restored_info["event_count"], len(store.events()))
+
+    def test_backup_hash_tampering_and_migration_drift_fail_closed(self):
+        store = self.make_store()
+        store.reserve(portfolio(), request(), NOW)
+        backup = store.create_backup(self.directory.name + "/backups")
+        with open(backup["database_path"], "ab") as output:
+            output.write(b"tamper")
+        with self.assertRaises(reserve.LedgerIntegrityError):
+            reserve.SQLiteReservationStore.verify_backup(
+                backup["database_path"], backup["manifest_path"],
+            )
+
+        connection = sqlite3.connect(self.database_path)
+        try:
+            connection.execute(
+                "UPDATE reservation_migrations SET checksum='invalid' WHERE version=1"
+            )
+            connection.commit()
+        finally:
+            connection.close()
+        with self.assertRaises(reserve.LedgerIntegrityError):
+            reserve.SQLiteReservationStore(self.database_path)
+
+    def test_restore_refuses_to_replace_an_existing_database(self):
+        store = self.make_store()
+        backup = store.create_backup(self.directory.name + "/backups")
+        with self.assertRaises(FileExistsError):
+            reserve.SQLiteReservationStore.restore_backup(
+                backup["database_path"], backup["manifest_path"], self.database_path,
+            )
+
 
 if __name__ == "__main__":
     unittest.main()

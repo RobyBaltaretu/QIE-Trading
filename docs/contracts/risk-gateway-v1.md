@@ -140,3 +140,9 @@ database. It and any future VPS adapter must preserve the `ReservationStore`
 behavior and pass `tests/reservation_store_contract.py`. ADR-0002 records the
 decision and migration gates. SQLite selection does not approve paper trading
 or live trading.
+
+The adapter exposes verified backup and restore operations. A backup contains a
+consistent SQLite snapshot and an exact manifest with database hash, event
+count, schema checksum and ledger head. Restore refuses an existing target and
+never replaces an active database. The operator procedure is in
+`docs/operations/sqlite-reservation-recovery.md`.
