@@ -25,6 +25,28 @@ paste either value into chat, a command argument, Git, logs or Central Brain.
 The encrypted file is outside the repository under `%LOCALAPPDATA%\QIE`.
 Neither the command nor the dashboard prints the credentials.
 
+Validate the paper account with GET requests only (SPY is the default probe):
+
+```powershell
+py -3 qie-paper/operator_cli.py alpaca-validate-readonly --symbol SPY
+```
+
+This command runs in `RESEARCH_ONLY`, with owner execution authorization false.
+It queries only account, clock, open orders, positions and the named assets,
+then prints a redacted evidence hash. It cannot submit or cancel an order.
+
+Capture a historical IEX research bundle after credentials are configured:
+
+```powershell
+py -3 qie-research/operator_cli.py fetch-historical-unverified `
+  --symbol SPY --start 2026-01-01T00:00:00Z --end 2026-11-01T00:00:00Z
+```
+
+Raw pages and manifests are hash-bound under `%LOCALAPPDATA%\QIE\datasets`.
+This command deliberately labels the bundle `RESEARCH_DATASET_ONLY` and
+`certification_eligible=false`; it cannot manufacture empirical availability
+evidence or a quantitative gate pass.
+
 Inspect the fail-closed runtime state:
 
 ```powershell

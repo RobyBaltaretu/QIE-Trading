@@ -22,7 +22,8 @@ def _load(name):
 
 def _modules():
     names = ("config", "secret_store", "runtime", "oms", "reservations",
-             "risk_ledger", "observability", "performance", "dashboard")
+             "risk_ledger", "observability", "performance", "dashboard",
+             "alpaca_client", "snapshots", "read_only_validation")
     return {name: _load(name) for name in names}
 
 
@@ -53,6 +54,8 @@ def main(argv=None):
     commands.add_parser("credentials-set")
     commands.add_parser("credentials-import-environment")
     commands.add_parser("credentials-status")
+    validate = commands.add_parser("alpaca-validate-readonly")
+    validate.add_argument("--symbol", action="append", default=[])
     commands.add_parser("status")
     dashboard_command = commands.add_parser("dashboard")
     dashboard_command.add_argument("--port", type=int, default=49153)
@@ -75,6 +78,22 @@ def main(argv=None):
     if args.command == "credentials-status":
         print(json.dumps({"configured": _credentials_ready(secret_path, modules),
                           "path": secret_path}, sort_keys=True))
+        return 0
+    if args.command == "alpaca-validate-readonly":
+        credentials = modules["secret_store"].load(
+            secret_path, modules["config"].Credentials,
+        )
+        report = modules["read_only_validation"].collect(
+            credentials, tuple(args.symbol or ["SPY"]),
+            modules["config"].research_network_config(True),
+            modules["alpaca_client"].urllib_sender,
+            modules["alpaca_client"], modules["snapshots"],
+            datetime.datetime.now(datetime.timezone.utc), (),
+        )
+        print(json.dumps(
+            modules["read_only_validation"].redacted_dict(report),
+            sort_keys=True, indent=2,
+        ))
         return 0
     item = modules["runtime"].open_runtime(
         runtime_root, modules["oms"], modules["reservations"],
