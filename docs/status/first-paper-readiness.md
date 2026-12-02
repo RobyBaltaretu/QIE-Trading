@@ -11,7 +11,8 @@ made while producing this snapshot.
 |---|---|---|
 | Paper configuration | BLOCKED | Safe defaults are implemented; network and paper mode remain disabled. |
 | Credentials | BLOCKED | No Alpaca paper credentials have been supplied locally. |
-| Historical dataset | PENDING_EVIDENCE | IEX fetch/freeze and a preregistered 100-observation/5-session availability protocol exist; no real bundle or qualifying evidence exists yet. |
+| Operational data inputs | PENDING_EVIDENCE | Alpaca XNYS calendar, conservative point-in-time ECB USD/EUR, deterministic universe selection and scheduled availability collection are implemented; no real local artifacts exist yet. |
+| Historical dataset | PENDING_EVIDENCE | IEX fetch/freeze supports empirically verified availability evidence and records a content-verified readiness event; no real eligible bundle exists yet. |
 | Stream health | PENDING_EVIDENCE | Auth/subscription protocol, supervised reconnect and gap fail-closed rules exist; no authenticated real IEX session has been observed. |
 | Strategy certification | PENDING_EVIDENCE | Backtest, walk-forward, bootstrap and certification gates exist; no strategy has `QUANT_GATE_PASS` on real frozen data. |
 | Recommendation | PENDING_EVIDENCE | Hash-bound `NO_TRADE`/release contract exists; it needs a certified real candidate. |
@@ -49,6 +50,10 @@ outside the repository in a Windows user-scoped DPAPI store; a secret-injected
 environment can be consumed once to populate it without command-line values.
 The live Alpaca host is forbidden. KOGNIT and Ballenas are outside the
 architecture and are not modified or integrated.
+
+Readiness is derived from a hash-chained local evidence registry. The console
+checks artifact bytes and evidence expiry on every status refresh; operator
+flags are no longer hard-coded placeholders.
 
 ## Hard limits for paper v1
 

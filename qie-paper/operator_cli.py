@@ -23,7 +23,8 @@ def _load(name):
 def _modules():
     names = ("config", "secret_store", "runtime", "oms", "reservations",
              "risk_ledger", "observability", "performance", "dashboard",
-             "alpaca_client", "snapshots", "read_only_validation")
+             "alpaca_client", "snapshots", "read_only_validation",
+             "readiness_registry")
     return {name: _load(name) for name in names}
 
 
@@ -35,15 +36,17 @@ def _credentials_ready(secret_path, modules):
     return True
 
 
-def _flags(secret_path, modules):
-    return {
-        "credentials_ready": _credentials_ready(secret_path, modules),
-        "dataset_ready": False,
-        "stream_ready": False,
-        "strategy_certified": False,
-        "preflight_ready": False,
-        "owner_authorized": True,
-    }
+def _flags(secret_path, runtime_root, modules, now):
+    os.makedirs(runtime_root, exist_ok=True)
+    connection = modules["readiness_registry"].connect(
+        os.path.join(runtime_root, "readiness.sqlite3"),
+    )
+    try:
+        return modules["readiness_registry"].external_flags(
+            connection, _credentials_ready(secret_path, modules), True, now,
+        )
+    finally:
+        connection.close()
 
 
 def main(argv=None):
@@ -108,7 +111,10 @@ def main(argv=None):
             print("Paper kill switch activated. It cannot be cleared from this CLI.")
             return 0
         provider = lambda: modules["runtime"].dashboard_state(
-            item, _flags(secret_path, modules), datetime.datetime.now(datetime.timezone.utc),
+            item, _flags(
+                secret_path, runtime_root, modules,
+                datetime.datetime.now(datetime.timezone.utc),
+            ), datetime.datetime.now(datetime.timezone.utc),
             modules["oms"], modules["risk_ledger"],
             modules["observability"], modules["performance"],
         )

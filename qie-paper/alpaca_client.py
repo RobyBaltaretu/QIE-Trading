@@ -78,6 +78,18 @@ def clock_request():
     return PaperRequest("GET", "/v2/clock", (), None, "GET_CLOCK")
 
 
+def calendar_request(start, end):
+    if (not isinstance(start, str) or not isinstance(end, str)
+            or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", start)
+            or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", end)
+            or start > end):
+        raise AlpacaClientError("calendar date range is invalid")
+    return PaperRequest(
+        "GET", "/v2/calendar", (("start", start), ("end", end)),
+        None, "GET_CALENDAR",
+    )
+
+
 def asset_request(symbol):
     symbol = str(symbol).strip().upper()
     if not symbol or not symbol.replace(".", "").isalnum():
@@ -107,6 +119,7 @@ def _validate_request(request):
         ("GET", "/v2/orders:by_client_order_id", "GET_ORDER_BY_CLIENT_ID"),
         ("GET", "/v2/account", "GET_ACCOUNT"),
         ("GET", "/v2/clock", "GET_CLOCK"),
+        ("GET", "/v2/calendar", "GET_CALENDAR"),
         ("GET", "/v2/orders", "GET_ORDERS"),
         ("GET", "/v2/positions", "GET_POSITIONS"),
     }
@@ -127,6 +140,7 @@ def _validate_request(request):
         "GET_ORDER_BY_CLIENT_ID": {"client_order_id"},
         "GET_ORDERS": {"status", "nested"},
         "GET_ORDER_BY_ID": {"nested"},
+        "GET_CALENDAR": {"start", "end"},
     }
     query_keys = {key for key, unused_value in request.query}
     if query_keys != expected_queries.get(request.operation, set()):

@@ -20,6 +20,11 @@ class AlpacaClientTests(unittest.TestCase):
         nested = client.order_by_id_request("broker-order-123")
         self.assertTrue(client.request_url(self.config, nested).endswith(
             "/v2/orders/broker-order-123?nested=true"))
+        calendar = client.calendar_request("2026-12-01", "2026-12-31")
+        self.assertIn("/v2/calendar?", client.request_url(self.config, calendar))
+        self.assertIn("start=2026-12-01", client.request_url(self.config, calendar))
+        with self.assertRaises(client.AlpacaClientError):
+            client.calendar_request("2026-12-31", "2026-12-01")
         with self.assertRaises(client.AlpacaClientError):
             client.request_url(self.config, client.PaperRequest(
                 "POST", "/v2/positions/close", (), {}, "CLOSE_ALL",
