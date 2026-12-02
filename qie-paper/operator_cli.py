@@ -238,6 +238,12 @@ def main(argv=None):
     if args.command == "credentials-set":
         key_id = input("Alpaca Paper key ID: ").strip()
         secret = getpass.getpass("Alpaca Paper secret: ")
+        if not key_id:
+            print("ERROR: el Key ID está vacío. Vuelve a ejecutar el comando y pega el valor PK... completo.")
+            return 2
+        if not secret.strip():
+            print("ERROR: el Secret Key está vacío. El campo no muestra caracteres mientras escribes o pegas.")
+            return 2
         modules["secret_store"].save(secret_path, key_id, secret)
         print("Alpaca Paper credentials stored with Windows DPAPI.")
         return 0
