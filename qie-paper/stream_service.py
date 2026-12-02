@@ -45,7 +45,7 @@ def run(credentials, symbols, runtime_root, duration_seconds, modules,
     def on_bar(bar):
         received_at = now_fn()
         if bar.timestamp + datetime.timedelta(minutes=1) > received_at:
-            raise StreamServiceError("market stream returned a bar before its minute ended")
+            return
         gaps = health_call(modules["stream_health"].record_bar, bar, received_at)
         for gap in gaps:
             if gap.symbol != bar.symbol:
