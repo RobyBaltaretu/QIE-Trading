@@ -20,7 +20,7 @@ def _minute_sequence(timestamp):
 
 def run_market_connection(credentials, symbols, on_bar, stop_requested,
                           socket_factory, protocol_module, supervisor_module,
-                          now_fn):
+                          now_fn, on_state=None, on_gap=None, accept_bar=None):
     if not all(callable(item) for item in (on_bar, stop_requested, socket_factory, now_fn)):
         raise StreamRuntimeError("market stream callbacks are invalid")
     state = supervisor_module.begin_connect(supervisor_module.INITIAL_STATE, now_fn())
@@ -37,23 +37,40 @@ def run_market_connection(credentials, symbols, on_bar, stop_requested,
             raise StreamRuntimeError("IEX sent data before authentication")
         protocol_module.validate_market_control(controls, "authenticated")
         state = supervisor_module.authenticated(state, now_fn())
+        if on_state:
+            on_state("MARKET_AUTHENTICATED", state)
         sock.send(protocol_module.market_subscribe_frame(symbols))
         controls, bars = protocol_module.parse_market_frame(sock.recv())
         if bars:
             raise StreamRuntimeError("IEX sent data before subscription acknowledgement")
         protocol_module.validate_market_control(controls, "subscription", symbols)
         state = supervisor_module.subscribed(state, symbols, now_fn())
+        if on_state:
+            on_state("MARKET_SUBSCRIBED", state)
         while not stop_requested():
-            controls, bars = protocol_module.parse_market_frame(sock.recv())
+            frame = (sock.recv_stream(stop_requested) if hasattr(sock, "recv_stream")
+                     else sock.recv())
+            if frame is None:
+                continue
+            controls, bars = protocol_module.parse_market_frame(frame)
             if controls:
                 protocol_module.validate_market_control(controls, "subscription", symbols)
             for bar in bars:
+                if accept_bar is not None and not accept_bar(bar):
+                    continue
                 state = supervisor_module.on_event(
                     state, bar.symbol, _minute_sequence(bar.timestamp), now_fn(),
                 )
                 if state.open_gaps:
-                    raise StreamRuntimeError("IEX minute gap requires historical repair")
-                on_bar(bar)
+                    if on_gap is None:
+                        raise StreamRuntimeError("IEX minute gap requires historical repair")
+                    on_gap(bar, state.open_gaps)
+                    for symbol, first_sequence, last_sequence in state.open_gaps:
+                        state = supervisor_module.close_gap(
+                            state, symbol, first_sequence, last_sequence,
+                        )
+                else:
+                    on_bar(bar)
                 bars_processed += 1
         return MarketRun(state, bars_processed)
     finally:
@@ -61,18 +78,30 @@ def run_market_connection(credentials, symbols, on_bar, stop_requested,
 
 
 def run_trade_connection(credentials, on_update, stop_requested,
-                         socket_factory, protocol_module):
+                         socket_factory, protocol_module, on_state=None):
     if not all(callable(item) for item in (on_update, stop_requested, socket_factory)):
         raise StreamRuntimeError("trade stream callbacks are invalid")
     sock = socket_factory(protocol_module.TRADING_URL)
     processed = 0
     try:
         sock.send(protocol_module.trading_auth_frame(credentials))
-        protocol_module.validate_trade_control_frame(sock.recv())
+        if protocol_module.validate_trade_control_frame(sock.recv()) != "authorization":
+            raise StreamRuntimeError("trade authorization acknowledgement is missing")
+        if on_state:
+            on_state("TRADE_AUTHENTICATED", None)
         sock.send(protocol_module.trade_updates_listen_frame())
-        protocol_module.validate_trade_control_frame(sock.recv())
+        if protocol_module.validate_trade_control_frame(sock.recv()) != "listening":
+            raise StreamRuntimeError("trade subscription acknowledgement is missing")
+        if on_state:
+            on_state("TRADE_LISTENING", None)
         while not stop_requested():
-            on_update(sock.recv())
+            if hasattr(sock, "recv_stream"):
+                frame = sock.recv_stream(stop_requested)
+                if frame is None:
+                    continue
+            else:
+                frame = sock.recv()
+            on_update(frame)
             processed += 1
         return processed
     finally:
@@ -92,6 +121,8 @@ def supervise(connect_once, stop_requested, sleep, on_failure,
             connect_once()
             failures = 0
         except Exception as exc:
+            if stop_requested():
+                break
             failures += 1
             delay = min(60, 2 ** min(failures, 6))
             on_failure(exc, failures, delay)

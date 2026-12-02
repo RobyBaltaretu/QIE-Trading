@@ -49,6 +49,32 @@ class StreamRuntimeTests(unittest.TestCase):
         self.assertTrue(sock.closed)
         self.assertEqual(sock.sent[1], {"action": "subscribe", "bars": ["SPY"]})
 
+    def test_market_gap_is_repaired_before_connection_continues(self):
+        sock = FakeSocket([
+            '[{"T":"success","msg":"connected"}]',
+            '[{"T":"success","msg":"authenticated"}]',
+            '[{"T":"subscription","bars":["SPY"]}]',
+            '[{"T":"b","S":"SPY","t":"2026-12-01T15:00:00Z",'
+            '"o":100,"h":101,"l":99,"c":100.5,"v":1000,"n":50,"vw":100.2}]',
+            '[{"T":"b","S":"SPY","t":"2026-12-01T15:02:00Z",'
+            '"o":100,"h":101,"l":99,"c":100.5,"v":1000,"n":50,"vw":100.2}]',
+        ])
+        bars, gaps = [], []
+        stops = iter((False, False, True))
+        def repair(bar, pending):
+            bars.append(bar)
+            gaps.extend(pending)
+
+        result = runtime.run_market_connection(
+            config.Credentials("id", "secret"), ("SPY",), bars.append,
+            lambda: next(stops), lambda url: sock, protocol, supervisor, lambda: NOW,
+            on_gap=repair,
+        )
+        self.assertEqual(result.bars_processed, 2)
+        expected = int(datetime.datetime(2026, 12, 1, 15, 1, tzinfo=UTC).timestamp() // 60)
+        self.assertEqual(gaps, [("SPY", expected, expected)])
+        self.assertEqual(result.supervisor_state.open_gaps, ())
+
     def test_trade_connection_never_interprets_payload_itself(self):
         update = '{"stream":"trade_updates","data":{"event":"new"}}'
         sock = FakeSocket([

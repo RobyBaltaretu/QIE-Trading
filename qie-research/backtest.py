@@ -73,6 +73,7 @@ class TradePlan(NamedTuple):
     risk_budget_quote: str
     max_notional_quote: str
     market_snapshot_hash: str
+    entry_limit: object = None
 
 
 class ReplayDataset(NamedTuple):
@@ -308,10 +309,14 @@ def simulate_trade(plan, dataset, costs, assumptions):
     (decision, expiry, stop, target, risk_budget, max_notional, latency,
      minimum_notional, unused_rates) = _validate_plan(plan, dataset, assumptions, costs)
     earliest = decision + datetime.timedelta(seconds=float(latency))
+    entry_limit = (_decimal(plan.entry_limit, "entry limit", Decimal("0"), strict=True)
+                   if plan.entry_limit is not None else None)
     entry_index = None
     for index, bar in enumerate(dataset.bars):
         start = _bar_time(bar, "event_start")
-        if start >= earliest and start < expiry:
+        if (start >= earliest and start < expiry
+                and (entry_limit is None or Decimal(str(bar.open)) <= entry_limit)
+                and (entry_limit is None or _bar_time(bar, "event_end") <= expiry)):
             entry_index = index
             break
     if entry_index is None:
@@ -343,6 +348,12 @@ def simulate_trade(plan, dataset, costs, assumptions):
     exit_at = None
     reason = None
     for bar in dataset.bars[entry_index:]:
+        if entry_limit is not None and _bar_time(bar, "event_end") > expiry:
+            previous = dataset.bars[entry_index + bars_evaluated - 1]
+            exit_price = _decimal(previous.close, "last complete close", Decimal("0"), strict=True)
+            exit_at = _bar_time(previous, "event_end")
+            reason = ReplayReason.EXPIRED
+            break
         bars_evaluated += 1
         open_price = _decimal(bar.open, "open", Decimal("0"), strict=True)
         high = _decimal(bar.high, "high", Decimal("0"), strict=True)

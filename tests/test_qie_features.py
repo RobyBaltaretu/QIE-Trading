@@ -70,6 +70,15 @@ class FeatureTests(unittest.TestCase):
         self.assertEqual(vector.input_prefix_hash, features.canonical_hash(snapshot(25).bars[-21:]))
         self.assertEqual(vector.input_bar_count, 21)
 
+    def test_opening_feature_set_supports_orb_without_future_bars(self):
+        item = snapshot(4)
+        vector = features.compute_opening_features(item)
+        self.assertEqual(vector.feature_set, features.OPENING_FEATURE_SET)
+        self.assertEqual(vector.input_bar_count, 4)
+        self.assertTrue(features.validate_feature_vector(vector))
+        with self.assertRaises(features.FeatureError):
+            features.compute_opening_features(snapshot(5))
+
 
 if __name__ == "__main__":
     unittest.main()

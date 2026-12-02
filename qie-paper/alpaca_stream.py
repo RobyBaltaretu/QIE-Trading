@@ -152,6 +152,36 @@ def validate_trade_control_frame(raw):
     return payload["stream"]
 
 
+class _HeartbeatSocket:
+    def __init__(self, socket, websocket):
+        self._socket = socket
+        self._ws = websocket
+
+    def __getattr__(self, name):
+        return getattr(self._socket, name)
+
+    def recv_stream(self, stop_requested):
+        awaiting_pong = False
+        while not stop_requested():
+            try:
+                opcode, frame = self._socket.recv_data_frame(control_frame=True)
+            except self._ws.WebSocketTimeoutException:
+                if stop_requested():
+                    return None
+                if awaiting_pong:
+                    raise StreamProtocolError("WebSocket heartbeat timed out")
+                self._socket.ping(b"qie")
+                awaiting_pong = True
+                continue
+            if opcode in {self._ws.ABNF.OPCODE_TEXT, self._ws.ABNF.OPCODE_BINARY}:
+                return frame.data
+            if opcode == self._ws.ABNF.OPCODE_CLOSE:
+                raise StreamProtocolError("WebSocket closed")
+            if opcode == self._ws.ABNF.OPCODE_PONG and frame.data == b"qie":
+                awaiting_pong = False
+        return None
+
+
 def open_socket(url, timeout_seconds=10):
     if url not in {MARKET_URL, TRADING_URL}:
         raise StreamProtocolError("WebSocket URL is outside the allowlist")
@@ -161,4 +191,5 @@ def open_socket(url, timeout_seconds=10):
         raise StreamProtocolError(
             "websocket-client is required for real Alpaca streams"
         ) from exc
-    return websocket.create_connection(url, timeout=timeout_seconds)
+    socket = websocket.create_connection(url, timeout=timeout_seconds, redirect_limit=0)
+    return _HeartbeatSocket(socket, websocket)

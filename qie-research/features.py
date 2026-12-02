@@ -10,6 +10,7 @@ from typing import NamedTuple
 
 FEATURE_SCHEMA = "qie.feature-vector.v1"
 FEATURE_SET = "qie.core-intraday.v1"
+OPENING_FEATURE_SET = "qie.opening-intraday.v1"
 
 
 class FeatureError(ValueError):
@@ -161,6 +162,63 @@ def compute_core_features(snapshot):
     )
 
 
+def compute_opening_features(snapshot):
+    _validate_snapshot(snapshot)
+    bars = tuple(snapshot.bars)
+    if len(bars) != 4:
+        raise FeatureError("opening features require exactly four five-minute bars")
+    for bar in bars:
+        if (bar.available_at > snapshot.decision_at
+                or str(bar.symbol).strip().upper() != str(snapshot.symbol).strip().upper()):
+            raise FeatureError("opening feature input is future or mismatched")
+    closes = [_decimal(bar.close, "close") for bar in bars]
+    highs = [_decimal(bar.high, "high") for bar in bars]
+    lows = [_decimal(bar.low, "low") for bar in bars]
+    volumes = [_decimal(bar.volume, "volume") for bar in bars]
+    if any(value <= 0 for value in closes) or any(value < 0 for value in volumes):
+        raise FeatureError("opening prices or volumes are invalid")
+    with localcontext() as context:
+        context.prec = 34
+        returns = [closes[index] / closes[index - 1] - Decimal(1)
+                   for index in range(1, len(closes))]
+        mean_return = sum(returns) / Decimal(len(returns))
+        variance = sum((value - mean_return) ** 2 for value in returns) / Decimal(len(returns))
+        sma = sum(closes) / Decimal(len(closes))
+        ranges = [highs[index] - lows[index] for index in range(len(bars))]
+        total_volume = sum(volumes)
+        if total_volume <= 0:
+            raise FeatureError("opening VWAP requires positive volume")
+        typical = [(highs[index] + lows[index] + closes[index]) / Decimal(3)
+                   for index in range(len(bars))]
+        vwap = sum(typical[index] * volumes[index] for index in range(len(bars))) / total_volume
+        prior_volume = sum(volumes[:-1]) / Decimal(3)
+        values = (
+            FeatureValue("return_1_bps", _format(returns[-1] * Decimal(10_000))),
+            FeatureValue("distance_sma20_bps", _format((closes[-1] / sma - 1) * Decimal(10_000))),
+            FeatureValue("realized_vol20_bps", _format(variance.sqrt() * Decimal(10_000))),
+            FeatureValue("atr14", _format(sum(ranges) / Decimal(len(ranges)))),
+            FeatureValue("distance_vwap20_bps", _format((closes[-1] / vwap - 1) * Decimal(10_000))),
+            FeatureValue("relative_volume20", _format(
+                volumes[-1] / prior_volume if prior_volume > 0 else Decimal(0),
+            )),
+        )
+    prefix_hash = canonical_hash(bars)
+    projection = {
+        "schema_version": FEATURE_SCHEMA, "feature_set": OPENING_FEATURE_SET,
+        "symbol": str(snapshot.symbol).strip().upper(),
+        "decision_at": snapshot.decision_at,
+        "market_snapshot_id": snapshot.snapshot_id,
+        "market_bars_hash": snapshot.bars_hash,
+        "input_prefix_hash": prefix_hash, "input_bar_count": 4,
+        "values": values,
+    }
+    return FeatureVector(
+        FEATURE_SCHEMA, OPENING_FEATURE_SET, projection["symbol"],
+        snapshot.decision_at, snapshot.snapshot_id, snapshot.bars_hash,
+        prefix_hash, 4, values, canonical_hash(projection),
+    )
+
+
 def validate_feature_vector(vector):
     if not isinstance(vector, FeatureVector) or vector.schema_version != FEATURE_SCHEMA:
         raise FeatureError("unsupported feature vector")
@@ -177,6 +235,7 @@ def validate_feature_vector(vector):
     }
     if vector.vector_hash != canonical_hash(projection):
         raise FeatureError("feature vector hash mismatch")
-    if vector.feature_set != FEATURE_SET or vector.input_bar_count != 21:
+    expected = {FEATURE_SET: 21, OPENING_FEATURE_SET: 4}
+    if expected.get(vector.feature_set) != vector.input_bar_count:
         raise FeatureError("feature vector projection is invalid")
     return True

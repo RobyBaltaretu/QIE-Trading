@@ -88,6 +88,7 @@ class PreflightReport(NamedTuple):
     evaluated_at: datetime.datetime
     status: PreflightStatus
     reasons: tuple
+    preview_only: bool
     report_hash: str
 
 
@@ -135,8 +136,8 @@ def _hash(value):
     ).encode("utf-8")).hexdigest()
 
 
-def evaluate_preflight(item, now):
-    if not isinstance(item, PreflightInput):
+def evaluate_preflight(item, now, preview_only=False):
+    if not isinstance(item, PreflightInput) or not isinstance(preview_only, bool):
         raise PreflightError("preflight input is invalid")
     now, expires = _utc(now), _utc(item.expires_at)
     account_at = _utc(item.account.captured_at)
@@ -205,6 +206,7 @@ def evaluate_preflight(item, now):
         "evaluated_at": now,
         "status": status,
         "reasons": tuple(reasons) if reasons else ("ALL_PAPER_PREFLIGHT_CHECKS_PASSED",),
+        "preview_only": preview_only,
     }
     return PreflightReport(*projection.values(), _hash(projection))
 

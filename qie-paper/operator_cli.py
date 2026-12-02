@@ -12,9 +12,9 @@ import os
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 
-def _load(name):
+def _load(name, directory=HERE):
     spec = importlib.util.spec_from_file_location("qie_operator_" + name,
-                                                  os.path.join(HERE, name + ".py"))
+                                                  os.path.join(directory, name + ".py"))
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
@@ -25,8 +25,55 @@ def _modules():
              "risk_ledger", "observability", "performance", "dashboard",
              "alpaca_client", "snapshots", "read_only_validation",
              "readiness_registry", "execution", "bracket_reconciliation",
-             "recovery", "process_lock")
-    return {name: _load(name) for name in names}
+             "recovery", "process_lock", "stream_service", "stream_runtime",
+             "stream_health", "stream_supervisor", "alpaca_stream", "trade_updates",
+             "paper_orchestrator", "recommendation", "broker_preflight", "preflight")
+    modules = {name: _load(name) for name in names}
+    research = os.path.join(os.path.dirname(HERE), "qie-research")
+    modules.update({name: _load(name, research) for name in (
+        "alpaca_minute", "alpaca_fetch", "artifact_io", "sizing", "policy", "ecb_fx",
+    )})
+    return modules
+
+
+def _observe_stream(args, runtime_root, secret_path, modules, now_fn):
+    credentials = modules["secret_store"].load(secret_path, modules["config"].Credentials)
+    os.makedirs(runtime_root, exist_ok=True)
+    lock = modules["process_lock"].ProcessLock(os.path.join(runtime_root, "qie-stream.lock"))
+    with lock:
+        readiness = modules["readiness_registry"].connect(
+            os.path.join(runtime_root, "readiness.sqlite3"),
+        )
+        try:
+            now = now_fn()
+            calendar = modules["readiness_registry"].latest(readiness, now).get("CALENDAR")
+            if not calendar or not calendar["valid"] or calendar["status"] != "VERIFIED":
+                raise ValueError("stream observation requires a verified calendar")
+            payload, digest = modules["artifact_io"].load(calendar["artifact_path"])
+            if digest != calendar["artifact_hash"]:
+                raise ValueError("calendar artifact does not match readiness")
+            sessions = []
+            for row in payload["sessions"]:
+                start = datetime.datetime.fromisoformat(row["open_at"])
+                end = datetime.datetime.fromisoformat(row["close_at"])
+                if start <= now < end:
+                    sessions.append((start, end))
+            if len(sessions) != 1:
+                raise ValueError("stream observation requires one open regular session")
+            start, end = sessions[0]
+            result = modules["stream_service"].run(
+                credentials, args.symbol, runtime_root, args.duration_seconds,
+                modules, start, end, now_fn=now_fn,
+            )
+            artifact = modules["artifact_io"].persist(
+                args.evidence_root or os.path.join(os.path.dirname(runtime_root), "evidence"),
+                "stream-observation", {"symbols": args.symbol, "calendar_hash": digest,
+                                       "status_at_shutdown": result.status, "health": result},
+            )
+        finally:
+            readiness.close()
+    return {"observation_status": result.status, "service_stopped": True,
+            "open_gaps": len(result.open_gaps), "health_head": result.head_hash, **artifact}
 
 
 def _credentials_ready(secret_path, modules):
@@ -37,17 +84,126 @@ def _credentials_ready(secret_path, modules):
     return True
 
 
+def _read_verified_artifact(kind, expected_status, readiness, modules):
+    item = readiness.get(kind)
+    if not item or not item["valid"] or item["status"] != expected_status:
+        raise ValueError("dry-run requires verified %s evidence" % kind)
+    document, digest = modules["artifact_io"].load(item["artifact_path"])
+    if digest != item["artifact_hash"]:
+        raise ValueError("dry-run evidence hash changed for %s" % kind)
+    return document, digest
+
+
+def _run_paper_dry(args, runtime_item, secret_path, now, modules):
+    import sqlite3
+
+    credentials = modules["secret_store"].load(secret_path, modules["config"].Credentials)
+    ledger = modules["risk_ledger"].state(runtime_item.risk, now)
+    if not ledger.execution_allowed or modules["oms"].list_states(runtime_item.oms):
+        raise ValueError("first-order dry-run requires an empty OMS and an unblocked risk ledger")
+    connection = modules["readiness_registry"].connect(
+        os.path.join(runtime_item.root, "readiness.sqlite3"),
+    )
+    try:
+        readiness = modules["readiness_registry"].latest(connection, now)
+    finally:
+        connection.close()
+    fx, unused_hash = _read_verified_artifact("FX", "VERIFIED", readiness, modules)
+    unused_calendar, calendar_hash = _read_verified_artifact("CALENDAR", "VERIFIED", readiness, modules)
+    quant, unused_hash = _read_verified_artifact("QUANT_GATE", "PASS", readiness, modules)
+    with open(args.proposal, encoding="utf-8") as source:
+        request = json.load(source)
+    for field in ("decision_at", "expires_at"):
+        request[field] = datetime.datetime.fromisoformat(request[field])
+    proposal = modules["paper_orchestrator"].Proposal(**request)
+    dataset = readiness.get("DATASET")
+    if (not dataset or not dataset["valid"] or dataset["status"] != "CERTIFICATION_ELIGIBLE"
+            or quant["dataset_hash"] != dataset["artifact_hash"]
+            or quant.get("calendar_hash") != calendar_hash
+            or not any(row["strategy_id"] == proposal.strategy_id
+                       and row["outcome"] == "QUANT_GATE_PASS"
+                       and row["metrics_hash"] == proposal.certification_hash
+                       for row in quant["experiments"])):
+        raise ValueError("proposal does not match the registered quantitative certification")
+    stream_path = os.path.join(runtime_item.root, "stream-health.sqlite3")
+    if not os.path.isfile(stream_path):
+        raise ValueError("dry-run requires an active stream observation")
+    connection = modules["stream_health"].connect(stream_path)
+    try:
+        stream = modules["stream_health"].health(connection, now, 90, (proposal.symbol,))
+    finally:
+        connection.close()
+    if stream.status != "HEALTHY":
+        raise ValueError("dry-run requires a healthy stream for the proposal symbol")
+    rows = []
+    for row in fx["rates"]:
+        rows.append(modules["ecb_fx"].FxRate(**{
+            **row, "event_at": datetime.datetime.fromisoformat(row["event_at"]),
+            "available_at": datetime.datetime.fromisoformat(row["available_at"]),
+        }))
+    selected_fx = modules["ecb_fx"].rate_at(modules["ecb_fx"].FxSnapshot(
+        fx["source_url"], datetime.datetime.fromisoformat(fx["retrieved_at"]),
+        fx["response_hash"], tuple(rows),
+    ), proposal.decision_at)
+    sizing = modules["sizing"]
+    sizing_request = sizing.SizingRequest(
+        sizing.SIZING_SCHEMA, proposal.recommendation_id, sizing.RESEARCH_ONLY,
+        proposal.symbol, proposal.sector, "LONG", proposal.decision_at,
+        proposal.entry_price, proposal.stop_price, 0, ledger.daily_loss_minor,
+        ledger.weekly_loss_minor, ledger.drawdown_minor, 0, 0, 0, 0, False,
+    )
+    reservations = sqlite3.connect(":memory:", isolation_level=None)
+    try:
+        runtime_item.reservations.backup(reservations)
+        prepared = modules["paper_orchestrator"].prepare(
+            proposal, sizing_request, modules["policy"].DEFAULT_POLICY.risk,
+            selected_fx, reservations, modules, now,
+        )
+        result = modules["paper_orchestrator"].dry_run(
+            prepared, credentials, modules["config"].research_network_config(True),
+            modules["preflight"].DataHealth(
+                "IEX", True, len(stream.open_gaps), stream.market_status, 90, calendar_hash,
+            ), (), 0, ledger.kill_switch,
+            "AUTORIZO PAPER QIE %s" % prepared.card.card_hash[:12], reservations,
+            lambda at: modules["risk_ledger"].state(runtime_item.risk, at).execution_allowed,
+            modules["alpaca_client"].urllib_sender, now, modules,
+            clock=lambda: datetime.datetime.now(datetime.timezone.utc),
+        )
+    finally:
+        reservations.close()
+    report = {"scope": "PREVIEW_ONLY", "broker_get_calls": result.get_calls,
+              "broker_post_calls": result.post_calls, "oms_state": result.oms_preview_state,
+              "recommendation_hash": prepared.card.card_hash,
+              "preflight_hash": result.preflight_report.report_hash,
+              "payload_hash": result.preview.payload_hash}
+    artifact = modules["artifact_io"].persist(
+        args.evidence_root or os.path.join(os.path.dirname(runtime_item.root), "evidence"),
+        "paper-dry-run", report,
+    )
+    return {**report, **artifact}
+
+
 def _flags(secret_path, runtime_root, modules, now):
     os.makedirs(runtime_root, exist_ok=True)
     connection = modules["readiness_registry"].connect(
         os.path.join(runtime_root, "readiness.sqlite3"),
     )
     try:
-        return modules["readiness_registry"].external_flags(
+        flags = modules["readiness_registry"].external_flags(
             connection, _credentials_ready(secret_path, modules), True, now,
         )
     finally:
         connection.close()
+    stream_path = os.path.join(runtime_root, "stream-health.sqlite3")
+    if os.path.isfile(stream_path):
+        stream = modules["stream_health"].connect(stream_path)
+        try:
+            flags["stream_ready"] = modules["stream_health"].health(stream, now).status == "HEALTHY"
+        except modules["stream_health"].StreamHealthError:
+            flags["stream_ready"] = False
+        finally:
+            stream.close()
+    return flags
 
 
 def main(argv=None):
@@ -60,6 +216,13 @@ def main(argv=None):
     commands.add_parser("credentials-status")
     validate = commands.add_parser("alpaca-validate-readonly")
     validate.add_argument("--symbol", action="append", default=[])
+    stream = commands.add_parser("stream-observe")
+    stream.add_argument("--symbol", action="append", required=True)
+    stream.add_argument("--duration-seconds", type=int, default=180)
+    stream.add_argument("--evidence-root")
+    dry = commands.add_parser("paper-dry-run")
+    dry.add_argument("--proposal", required=True)
+    dry.add_argument("--evidence-root")
     commands.add_parser("status")
     dashboard_command = commands.add_parser("dashboard")
     dashboard_command.add_argument("--port", type=int, default=49153)
@@ -86,6 +249,12 @@ def main(argv=None):
         print(json.dumps({"configured": _credentials_ready(secret_path, modules),
                           "path": secret_path}, sort_keys=True))
         return 0
+    if args.command == "stream-observe":
+        print(json.dumps(_observe_stream(
+            args, runtime_root, secret_path, modules,
+            lambda: datetime.datetime.now(datetime.timezone.utc),
+        ), sort_keys=True, indent=2))
+        return 0
     if args.command == "alpaca-validate-readonly":
         credentials = modules["secret_store"].load(
             secret_path, modules["config"].Credentials,
@@ -109,6 +278,11 @@ def main(argv=None):
     try:
         now = datetime.datetime.now(datetime.timezone.utc)
         lock_path = os.path.join(runtime_root, "qie-paper.lock")
+        if args.command == "paper-dry-run":
+            with modules["process_lock"].ProcessLock(lock_path):
+                result = _run_paper_dry(args, item, secret_path, now, modules)
+            print(json.dumps(result, sort_keys=True, indent=2))
+            return 0
         if args.command == "kill-switch":
             with modules["process_lock"].ProcessLock(lock_path):
                 modules["risk_ledger"].activate_kill_switch(

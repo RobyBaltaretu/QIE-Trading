@@ -1,9 +1,51 @@
 #!/usr/bin/env python3
 """Transactional composition of QIE preflight, OMS and Alpaca paper client."""
 
+import hashlib
+import json
+from typing import NamedTuple
+
 
 class ExecutionError(RuntimeError):
     pass
+
+
+class SubmissionPreview(NamedTuple):
+    intent: object
+    method: str
+    url: str
+    payload: dict
+    payload_hash: str
+    network_calls: int
+    post_calls: int
+
+
+def preview_submission(release, permit, preflight_report, config,
+                       oms_module, client_module, preflight_module,
+                       reservation_validator, risk_validator, now):
+    """Validate the executable path and materialize the POST without sending it."""
+    try:
+        preflight_module.validate_report(preflight_report)
+    except Exception as exc:
+        raise ExecutionError("paper preflight integrity validation failed") from exc
+    if (getattr(preflight_report.status, "value", preflight_report.status) != "READY"
+            or preflight_report.recommendation_hash != release.recommendation_hash):
+        raise ExecutionError("paper preflight is not ready for this recommendation")
+    intent = oms_module.build_intent(release, permit, now)
+    if not callable(risk_validator) or risk_validator(now) is not True:
+        raise ExecutionError("paper loss ledger or kill switch blocks preview")
+    if (not callable(reservation_validator)
+            or reservation_validator(release, intent, now) is not True):
+        raise ExecutionError("durable paper risk reservation is not active")
+    request = client_module.order_submit_request(oms_module.alpaca_bracket_payload(intent))
+    payload = request.body
+    payload_hash = hashlib.sha256(json.dumps(
+        payload, sort_keys=True, separators=(",", ":"), allow_nan=False,
+    ).encode()).hexdigest()
+    return SubmissionPreview(
+        intent, request.method, client_module.request_url(config, request),
+        payload, payload_hash, 0, 0,
+    )
 
 
 def submit_once(release, permit, preflight_report, config, credentials,
@@ -16,6 +58,13 @@ def submit_once(release, permit, preflight_report, config, credentials,
     if (getattr(preflight_report, "status", None) != "READY"
             and getattr(getattr(preflight_report, "status", None), "value", None) != "READY"):
         raise ExecutionError("paper preflight is not ready")
+    if (preflight_report.preview_only or
+            not 0 <= (now - preflight_report.evaluated_at).total_seconds() <= 10):
+        raise ExecutionError("submission requires a fresh execution preflight")
+    if (config.mode != "PAPER" or not config.network_enabled
+            or not config.owner_paper_authorized or not config.live_trading_forbidden
+            or config.trading_base_url != "https://paper-api.alpaca.markets"):
+        raise ExecutionError("paper execution config is not enabled")
     if preflight_report.recommendation_hash != release.recommendation_hash:
         raise ExecutionError("preflight does not match recommendation")
     intent = oms_module.build_intent(release, permit, now)

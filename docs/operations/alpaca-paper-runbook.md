@@ -12,6 +12,45 @@
 - A timeout after POST is `SUBMISSION_UNKNOWN`; never submit again. Query by
   `client_order_id` until reconciled or invoke the kill-switch runbook.
 
+## Capture and dry-run
+
+Run the commands from the QIE repository root with its Python environment.
+Install `requirements-paper.txt` in the QIE environment to enable WebSockets.
+Use `qie-paper/operator_cli.py credentials-set` to enter Paper keys in the
+local terminal and `credentials-status` to verify that DPAPI can read them.
+
+1. Run `qie-paper/operator_cli.py alpaca-validate-readonly --symbol SPY`.
+2. Use `qie-research/operator_cli.py fetch-calendar` for the evaluation period,
+   `fetch-ecb-fx` for FX, and the `availability-observe` /
+   `availability-status --finalize` commands during regular sessions.
+3. Use `qie-paper/operator_cli.py stream-observe --symbol SPY --duration-seconds 180`
+   during a verified regular session. The command stores the observation and the
+   SQLite event ledger. The dashboard reads current health while the service
+   runs. A completed observation has no active stream.
+4. Freeze the eligible bundle with `fetch-historical-certified`. Generate the
+   batch with `pipeline-generate-batch` using the bundle, registered calendar,
+   universe metrics and catalyst evidence. Include a UTC `available_at` and a
+   source hash for each universe and catalyst row, including a reported absence
+   of a catalyst. An unobserved catalyst is unknown. Run `quant-evaluate-batch`
+   on the content-addressed output.
+
+The local integration check is
+`python -m unittest discover -s tests -p test_qie_paper_orchestrator.py -v`.
+It verifies five simulated broker GET calls and an isolated OMS entry in
+`PREPARED` with zero POST calls. A preview preflight cannot authorize a
+submission. For the authenticated dry-run, use
+`qie-paper/operator_cli.py paper-dry-run --proposal <proposal.json>` while
+observing the proposal symbol. Supply the fields of `paper_orchestrator.Proposal`
+with ISO-8601 timestamps and the matching registered strategy metrics hash.
+The command persists the preflight and payload hashes and uses copies of the
+reservation and OMS state for the simulated steps.
+
+The batch uses complete calendar sessions, one eligible candidate per strategy
+per session and two frozen parameter neighbors. The limit replay models fills
+from eligible bar opens and uses only completed bars at simulation expiry.
+Queue position, intrabar fills and the difference between simulation expiry
+and broker bracket lifetime remain execution-model validation items.
+
 ## Before a release
 
 1. Verify the certified strategy/version and immutable recommendation hash.
@@ -19,7 +58,8 @@
 3. Verify IEX stream health, zero gaps and fresh calendar/data snapshots.
 4. Verify local/broker positions match, no open orders and no unknown submit.
 5. Verify the durable risk reservation, EUR 1 risk and EUR 50 symbol cap.
-6. Obtain the exact short-lived owner reply printed for that recommendation.
+6. Obtain the exact short-lived owner reply for that recommendation and rerun
+   the execution preflight immediately before submission.
 
 ## Submit and reconcile
 
