@@ -116,6 +116,39 @@ def request_url(request):
     return DATA_BASE_URL + HISTORICAL_PATH + "?" + urllib.parse.urlencode(query)
 
 
+def parse_request_url(url):
+    try:
+        parsed = urllib.parse.urlparse(url)
+        query = urllib.parse.parse_qs(parsed.query, strict_parsing=True)
+    except ValueError as exc:
+        raise AlpacaAdapterError("historical request URL is invalid") from exc
+    allowed = {"symbols", "timeframe", "start", "end", "limit",
+               "adjustment", "feed", "sort", "page_token"}
+    if (parsed.scheme != "https" or parsed.hostname != "data.alpaca.markets"
+            or parsed.port is not None or parsed.path != HISTORICAL_PATH
+            or set(query) - allowed or any(len(values) != 1 for values in query.values())):
+        raise AlpacaAdapterError("historical request URL is outside the contract")
+    required = allowed - {"page_token"}
+    if set(query) - {"page_token"} != required:
+        raise AlpacaAdapterError("historical request URL fields are incomplete")
+    if (query["timeframe"][0] != "5Min" or query["feed"][0] != "iex"
+            or query["adjustment"][0] != "raw" or query["sort"][0] != "asc"):
+        raise AlpacaAdapterError("historical request URL policy was altered")
+    try:
+        start = datetime.datetime.fromisoformat(query["start"][0].replace("Z", "+00:00"))
+        end = datetime.datetime.fromisoformat(query["end"][0].replace("Z", "+00:00"))
+        limit = int(query["limit"][0])
+    except (ValueError, KeyError) as exc:
+        raise AlpacaAdapterError("historical request URL values are invalid") from exc
+    request = build_historical_request(
+        tuple(query["symbols"][0].split(",")), start, end,
+        query.get("page_token", [None])[0], limit,
+    )
+    if request_url(request) != url:
+        raise AlpacaAdapterError("historical request URL is not canonical")
+    return request
+
+
 def request_fingerprint(request):
     return hashlib.sha256(request_url(request).encode("utf-8")).hexdigest()
 

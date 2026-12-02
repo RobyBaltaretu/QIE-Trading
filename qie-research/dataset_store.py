@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Atomic local storage and verification of raw Alpaca research bundles."""
 
+import datetime
 import hashlib
 import json
 import os
@@ -54,6 +55,10 @@ def persist_bundle(root, dataset, fetched_pages, dataset_module):
             "format": "qie.dataset-bundle.v1",
             "dataset_id": dataset.dataset_id,
             "dataset_manifest_hash": dataset.manifest_hash,
+            "created_at": dataset.created_at.isoformat(),
+            "provider": dataset.provider,
+            "feed": dataset.feed,
+            "symbols": list(dataset.symbols),
             "bars_hash": dataset.bars_hash,
             "source_page_hashes": list(dataset.source_page_hashes),
             "availability_model": {
@@ -64,6 +69,9 @@ def persist_bundle(root, dataset, fetched_pages, dataset_module):
                 "evidence_hash": dataset.availability_model.evidence_hash,
             },
             "certification_eligible": dataset.certification_eligible,
+            "license_label": dataset.license_label,
+            "exclusions": [{field: getattr(item, field) for field in item._fields}
+                           for item in dataset.exclusions],
             "pages": page_entries,
         }
         manifest_bytes = _canonical(manifest)
@@ -112,3 +120,44 @@ def verify_bundle(directory):
     if observed != manifest.get("source_page_hashes"):
         raise DatasetStoreError("dataset page ordering mismatch")
     return {"manifest": manifest, "manifest_hash": _sha256(manifest_bytes)}
+
+
+def load_bundle(directory, adapter_module, dataset_module):
+    verified = verify_bundle(directory)
+    manifest = verified["manifest"]
+    required = {"created_at", "provider", "feed", "symbols", "license_label",
+                "exclusions", "availability_model"}
+    if not required.issubset(manifest):
+        raise DatasetStoreError("dataset bundle lacks reconstructable provenance")
+    if manifest["provider"] != "ALPACA" or manifest["feed"] != "IEX":
+        raise DatasetStoreError("dataset provider or feed is invalid")
+    parsed_pages = []
+    for page in manifest["pages"]:
+        try:
+            retrieved_at = datetime.datetime.fromisoformat(page["retrieved_at"])
+            with open(os.path.join(directory, page["file"]), "rb") as source:
+                raw = source.read()
+            request = adapter_module.parse_request_url(page["request_url"])
+            parsed_pages.append(adapter_module.parse_bars_page(raw, request, retrieved_at))
+        except (OSError, ValueError) as exc:
+            raise DatasetStoreError("dataset page cannot be reconstructed") from exc
+    model_raw = manifest["availability_model"]
+    try:
+        model = dataset_module.AvailabilityModel(
+            model_raw["version"], model_raw["delay_seconds"], model_raw["basis"],
+            model_raw["empirically_verified"], model_raw["evidence_hash"],
+        )
+        exclusions = tuple(dataset_module.SessionExclusion(**item)
+                           for item in manifest["exclusions"])
+        created_at = datetime.datetime.fromisoformat(manifest["created_at"])
+    except (KeyError, TypeError, ValueError) as exc:
+        raise DatasetStoreError("dataset manifest reconstruction fields are invalid") from exc
+    rebuilt = dataset_module.build_dataset(
+        tuple(parsed_pages), model, exclusions, created_at, manifest["license_label"],
+    )
+    if (rebuilt.dataset_id != manifest["dataset_id"]
+            or rebuilt.manifest_hash != manifest["dataset_manifest_hash"]
+            or rebuilt.bars_hash != manifest["bars_hash"]
+            or list(rebuilt.symbols) != manifest["symbols"]):
+        raise DatasetStoreError("reconstructed dataset does not match manifest")
+    return rebuilt

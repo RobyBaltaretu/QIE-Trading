@@ -51,6 +51,9 @@ class AlpacaFetchStoreTests(unittest.TestCase):
             result = store.persist_bundle(temporary, frozen, pages, dataset)
             verified = store.verify_bundle(result["directory"])
             self.assertEqual(verified["manifest"]["bars_hash"], frozen.bars_hash)
+            self.assertEqual(store.load_bundle(
+                result["directory"], adapter, dataset,
+            ), frozen)
             raw_path = os.path.join(result["directory"], "page-0001.json")
             with open(raw_path, "ab") as output:
                 output.write(b"tamper")
