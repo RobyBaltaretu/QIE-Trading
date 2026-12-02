@@ -25,6 +25,20 @@ paste either value into chat, a command argument, Git, logs or Central Brain.
 The encrypted file is outside the repository under `%LOCALAPPDATA%\QIE`.
 Neither the command nor the dashboard prints the credentials.
 
+Recovery and safety commands:
+
+```powershell
+py -3 qie-paper/operator_cli.py recover
+py -3 qie-paper/operator_cli.py cancel-unfilled --intent-id INTENT_ID
+py -3 qie-paper/operator_cli.py kill-switch --reason "operator safety stop"
+```
+
+`recover` performs GET-only reconciliation of unknown submissions and nested
+brackets. `cancel-unfilled` can cancel only an exact OMS-owned entry that is
+acknowledged and has zero fills. A process lock prevents concurrent dashboard,
+recovery, cancellation or kill-switch mutation. Broker clock drift over five
+seconds blocks snapshot parsing and therefore preflight.
+
 Validate the paper account with GET requests only (SPY is the default probe):
 
 ```powershell

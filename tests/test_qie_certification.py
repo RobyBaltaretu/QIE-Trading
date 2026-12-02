@@ -45,6 +45,14 @@ def evidence(**overrides):
 
 
 class CertificationGates(unittest.TestCase):
+    def test_failed_development_fold_rejects_without_consuming_holdout(self):
+        failed = metric("fold-1", net_expectancy_r="-0.01", ci_lower_r="-0.10")
+        result = cert.evaluate_strategy(evidence(
+            folds=(failed,), holdout=None, holdout_evaluations=0,
+        ))
+        self.assertEqual(result.outcome, cert.GateOutcome.REJECT)
+        self.assertIn(cert.GateReason.EXPECTANCY_NOT_POSITIVE, result.reasons)
+
     def test_structurally_sufficient_synthetic_evidence_only_passes_quant_gate(self):
         result = cert.evaluate_strategy(evidence())
         self.assertEqual(result.outcome, cert.GateOutcome.QUANT_GATE_PASS)

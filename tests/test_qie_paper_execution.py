@@ -186,6 +186,7 @@ class ExecutionTests(unittest.TestCase):
                  "limit_price": None, "stop_price": "39.2"},
             ]
             payload = {"id": "broker-entry-1", "client_order_id": state.intent.client_order_id,
+                       "status": "new",
                        "symbol": "TEST", "side": "buy", "order_class": "bracket",
                        "group_id": "group-1", "group_role": "entry", "legs": legs}
             return client.HttpResponse(200, json.dumps(payload).encode(), {})
@@ -195,6 +196,35 @@ class ExecutionTests(unittest.TestCase):
         )
         self.assertEqual(reconciled.group_id, "group-1")
         self.assertEqual(reconciled.bracket_status, "ENTRY_PENDING")
+
+    def test_only_exact_unfilled_qie_entry_can_be_canceled(self):
+        item = release()
+        def submit(method, url, headers, body, timeout):
+            payload = json.loads(body)
+            return client.HttpResponse(200, json.dumps({
+                "id": "broker-cancel-1", "status": "new",
+                "client_order_id": payload["client_order_id"],
+            }).encode(), {})
+        state = execution.submit_once(
+            item, permit(item), report(item), self.config, self.credentials,
+            oms, client, preflight, self.reservation_validator,
+            self.risk_validator, self.connection, submit, NOW,
+        )
+        def cancel(method, url, unused_headers, body, unused_timeout):
+            self.assertEqual(method, "DELETE")
+            self.assertTrue(url.endswith("/v2/orders/broker-cancel-1"))
+            self.assertIsNone(body)
+            return client.HttpResponse(204, b"", {})
+        canceled = execution.cancel_unfilled_entry(
+            state.intent.intent_id, self.config, self.credentials, oms, client,
+            self.connection, cancel, NOW,
+        )
+        self.assertEqual(canceled.status, oms.IntentStatus.CANCELED)
+        with self.assertRaises(execution.ExecutionError):
+            execution.cancel_unfilled_entry(
+                state.intent.intent_id, self.config, self.credentials, oms, client,
+                self.connection, cancel, NOW,
+            )
 
 
 if __name__ == "__main__":

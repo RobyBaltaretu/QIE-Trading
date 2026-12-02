@@ -40,7 +40,8 @@ class BrokerPreflightTests(unittest.TestCase):
             payload = {"symbol": "TEST", "status": "active", "tradable": True,
                        "fractionable": True, "class": "us_equity"}
         elif url.endswith("/v2/clock"):
-            payload = {"is_open": True, "next_close": "2026-12-01T21:00:00Z"}
+            payload = {"is_open": True, "timestamp": "2026-12-01T15:00:00Z",
+                       "next_close": "2026-12-01T21:00:00Z"}
         else:
             payload = []
         return client.HttpResponse(200, json.dumps(payload).encode("utf-8"), {})

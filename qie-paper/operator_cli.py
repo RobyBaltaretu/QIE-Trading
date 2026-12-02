@@ -24,7 +24,8 @@ def _modules():
     names = ("config", "secret_store", "runtime", "oms", "reservations",
              "risk_ledger", "observability", "performance", "dashboard",
              "alpaca_client", "snapshots", "read_only_validation",
-             "readiness_registry")
+             "readiness_registry", "execution", "bracket_reconciliation",
+             "recovery", "process_lock")
     return {name: _load(name) for name in names}
 
 
@@ -64,6 +65,9 @@ def main(argv=None):
     dashboard_command.add_argument("--port", type=int, default=49153)
     kill = commands.add_parser("kill-switch")
     kill.add_argument("--reason", required=True)
+    commands.add_parser("recover")
+    cancel = commands.add_parser("cancel-unfilled")
+    cancel.add_argument("--intent-id", required=True)
     args = parser.parse_args(argv)
     modules = _modules()
     secret_path = args.secret_path or modules["secret_store"].default_path()
@@ -104,11 +108,39 @@ def main(argv=None):
     )
     try:
         now = datetime.datetime.now(datetime.timezone.utc)
+        lock_path = os.path.join(runtime_root, "qie-paper.lock")
         if args.command == "kill-switch":
-            modules["risk_ledger"].activate_kill_switch(
-                item.risk, args.reason, now,
-            )
+            with modules["process_lock"].ProcessLock(lock_path):
+                modules["risk_ledger"].activate_kill_switch(
+                    item.risk, args.reason, now,
+                )
             print("Paper kill switch activated. It cannot be cleared from this CLI.")
+            return 0
+        if args.command == "recover":
+            credentials = modules["secret_store"].load(
+                secret_path, modules["config"].Credentials,
+            )
+            with modules["process_lock"].ProcessLock(lock_path):
+                results = modules["recovery"].reconcile_all(
+                    item.oms, modules["config"].research_network_config(True),
+                    credentials, modules["alpaca_client"].urllib_sender, now,
+                    modules,
+                )
+            print(json.dumps([result._asdict() for result in results],
+                             sort_keys=True, indent=2))
+            return 0
+        if args.command == "cancel-unfilled":
+            credentials = modules["secret_store"].load(
+                secret_path, modules["config"].Credentials,
+            )
+            with modules["process_lock"].ProcessLock(lock_path):
+                state = modules["execution"].cancel_unfilled_entry(
+                    args.intent_id, modules["config"].execution_config(True, True),
+                    credentials, modules["oms"], modules["alpaca_client"],
+                    item.oms, modules["alpaca_client"].urllib_sender, now,
+                )
+            print(json.dumps({"intent_id": state.intent.intent_id,
+                              "status": state.status.value}, sort_keys=True))
             return 0
         provider = lambda: modules["runtime"].dashboard_state(
             item, _flags(
@@ -122,7 +154,8 @@ def main(argv=None):
             print(json.dumps(provider(), sort_keys=True, indent=2))
             return 0
         print("QIE Paper Console: http://127.0.0.1:%d" % args.port)
-        modules["dashboard"].serve(provider, port=args.port)
+        with modules["process_lock"].ProcessLock(lock_path):
+            modules["dashboard"].serve(provider, port=args.port)
         return 0
     finally:
         modules["runtime"].close_runtime(item)

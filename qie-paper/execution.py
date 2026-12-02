@@ -76,7 +76,33 @@ def reconcile_bracket(intent_id, config, credentials, oms_module, client_module,
     request = client_module.order_by_id_request(state.broker_order_id)
     response = client_module.execute(config, credentials, request, sender)
     try:
+        payload = response.payload
+        if (not isinstance(payload, dict) or payload.get("id") != state.broker_order_id
+                or payload.get("client_order_id") != state.intent.client_order_id
+                or not payload.get("status")):
+            raise ExecutionError("nested order response does not match OMS entry")
+        oms_module.reconcile(
+            connection, intent_id, payload["id"], payload["status"], now,
+        )
         snapshot = bracket_module.parse(response.payload)
         return bracket_module.apply(connection, snapshot, oms_module, now)
     except Exception as exc:
         raise ExecutionError("Alpaca bracket reconciliation failed closed") from exc
+
+
+def cancel_unfilled_entry(intent_id, config, credentials, oms_module,
+                          client_module, connection, sender, now):
+    state = oms_module.get_state(connection, intent_id)
+    if (state.broker_order_id is None or state.status.value != "ACKNOWLEDGED"
+            or state.filled_quantity != "0"):
+        raise ExecutionError("only an acknowledged, unfilled QIE entry may be canceled")
+    response = client_module.execute(
+        config, credentials,
+        client_module.cancel_order_request(state.broker_order_id), sender,
+    )
+    if response.status_code not in {200, 202, 204}:
+        raise ExecutionError("paper cancellation was not acknowledged")
+    oms_module.reconcile(
+        connection, intent_id, state.broker_order_id, "canceled", now,
+    )
+    return oms_module.get_state(connection, intent_id)

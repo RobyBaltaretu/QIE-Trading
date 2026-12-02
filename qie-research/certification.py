@@ -203,6 +203,19 @@ def evaluate_strategy(evidence, spec=DEFAULT_SPEC):
         )
     for metric in evidence.folds:
         _validate_metric(metric)
+    fold_failures = []
+    for metric in evidence.folds:
+        fold_failures.extend(_metric_failures(metric, spec))
+    fold_failures = tuple(dict.fromkeys(fold_failures))
+    if fold_failures:
+        parsed_folds = [_validate_metric(metric) for metric in evidence.folds]
+        return GateDecision(
+            GateOutcome.REJECT, fold_failures, evidence.strategy_id,
+            sum(metric.effective_trades for metric in evidence.folds),
+            min(values[1] for values in parsed_folds),
+            min(values[3] for values in parsed_folds),
+            max(values[4] for values in parsed_folds), False, False, False,
+        )
     if evidence.holdout is None:
         return GateDecision(
             GateOutcome.INSUFFICIENT_EVIDENCE, (GateReason.HOLDOUT_NOT_EVALUATED,),

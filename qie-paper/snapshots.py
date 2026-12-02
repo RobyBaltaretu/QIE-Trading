@@ -115,9 +115,13 @@ def parse_asset(payload, captured_at, source_hash):
 def parse_clock(payload, captured_at, source_hash):
     captured_at = _utc(captured_at)
     next_close = _timestamp(payload.get("next_close")) if isinstance(payload, dict) else None
+    broker_time = _timestamp(payload.get("timestamp")) if isinstance(payload, dict) else None
     if (not isinstance(payload, dict) or captured_at is None or next_close is None
+            or broker_time is None
             or not _is_hash(source_hash) or not isinstance(payload.get("is_open"), bool)):
         raise SnapshotError("Alpaca clock response is invalid")
+    if abs((captured_at - broker_time).total_seconds()) > 5:
+        raise SnapshotError("local clock differs from Alpaca by more than five seconds")
     return ClockSnapshot(payload["is_open"], captured_at, next_close, source_hash)
 
 

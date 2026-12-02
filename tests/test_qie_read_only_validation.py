@@ -23,7 +23,8 @@ class ReadOnlyValidationTests(unittest.TestCase):
                            "account_blocked": False, "trade_suspended_by_user": False,
                            "buying_power": "100000"}
             elif url.endswith("/v2/clock"):
-                payload = {"is_open": True, "next_close": "2026-12-01T21:00:00Z"}
+                payload = {"is_open": True, "timestamp": "2026-12-01T15:00:00Z",
+                           "next_close": "2026-12-01T21:00:00Z"}
             elif "/v2/assets/" in url:
                 symbol = url.rsplit("/", 1)[1]
                 payload = {"symbol": symbol, "status": "active", "tradable": True,

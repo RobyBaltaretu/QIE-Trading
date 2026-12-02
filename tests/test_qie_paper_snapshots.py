@@ -22,9 +22,15 @@ class SnapshotTests(unittest.TestCase):
         }, NOW, "b" * 64)
         self.assertTrue(asset.tradable)
         clock = snapshots.parse_clock({
-            "is_open": True, "next_close": "2026-12-01T21:00:00Z",
+            "is_open": True, "timestamp": "2026-12-01T15:00:00Z",
+            "next_close": "2026-12-01T21:00:00Z",
         }, NOW, "c" * 64)
         self.assertTrue(clock.is_open)
+        with self.assertRaises(snapshots.SnapshotError):
+            snapshots.parse_clock({
+                "is_open": True, "timestamp": "2026-12-01T14:59:54Z",
+                "next_close": "2026-12-01T21:00:00Z",
+            }, NOW, "c" * 64)
         inventory = snapshots.parse_inventory([], [{"symbol": "TEST", "qty": "1"}], (("TEST", "1"),))
         self.assertTrue(inventory.positions_match)
 

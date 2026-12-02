@@ -63,6 +63,47 @@ def _readiness_connection(modules, runtime_root):
     )
 
 
+def _trade_outcomes(rows, strategy_id, regime, bootstrap_module):
+    result = []
+    if not isinstance(rows, list):
+        raise ValueError("outcomes must be a JSON array")
+    for row in rows:
+        if not isinstance(row, dict) or set(row) != {
+                "session_id", "available_at", "net_r", "evidence_hash"}:
+            raise ValueError("outcome JSON shape is invalid")
+        result.append(bootstrap_module.TradeOutcome(
+            str(row["session_id"]), _timestamp(row["available_at"]), strategy_id,
+            regime, str(row["net_r"]), str(row["evidence_hash"]),
+        ))
+    return tuple(result)
+
+
+def _evaluation_series(raw, modules):
+    required = {"experiment_id", "strategy_id", "strategy_version",
+                "hypothesis_index", "sessions", "regime", "outcomes",
+                "neighboring_variants"}
+    if not isinstance(raw, dict) or set(raw) != required:
+        raise ValueError("experiment JSON shape is invalid")
+    strategy_id, regime = str(raw["strategy_id"]), str(raw["regime"])
+    outcomes = _trade_outcomes(raw["outcomes"], strategy_id, regime, modules["bootstrap"])
+    variants = []
+    for item in raw["neighboring_variants"]:
+        if not isinstance(item, dict) or set(item) != {"variant_id", "config_hash", "outcomes"}:
+            raise ValueError("variant JSON shape is invalid")
+        variants.append(modules["quant_metrics"].VariantSeries(
+            str(item["variant_id"]), str(item["config_hash"]),
+            _trade_outcomes(item["outcomes"], strategy_id, regime, modules["bootstrap"]),
+        ))
+    try:
+        sessions = tuple(datetime.date.fromisoformat(value) for value in raw["sessions"])
+    except (TypeError, ValueError) as exc:
+        raise ValueError("experiment sessions are invalid") from exc
+    series = modules["quant_metrics"].EvaluationSeries(
+        strategy_id, regime, outcomes, tuple(variants),
+    )
+    return raw, sessions, series
+
+
 def fetch_unverified(symbols, start, end, availability_delay_seconds,
                      dataset_root, secret_path, sender, clock, modules):
     credentials = modules["secret_store"].load(
@@ -155,6 +196,9 @@ def main(argv=None):
     availability_status = commands.add_parser("availability-status")
     availability_status.add_argument("--evidence-root")
     availability_status.add_argument("--finalize", action="store_true")
+    quant = commands.add_parser("quant-evaluate-batch")
+    quant.add_argument("--input", required=True)
+    quant.add_argument("--evidence-root")
     parser.add_argument("--runtime-root")
     args = parser.parse_args(argv)
     modules = {
@@ -162,6 +206,8 @@ def main(argv=None):
             "alpaca_adapter", "alpaca_fetch", "alpaca_dataset", "dataset_store",
             "availability_probe", "availability_collector", "availability_store",
             "artifact_io", "ecb_fx", "alpaca_calendar", "market_clock",
+            "bootstrap", "certification", "validation", "experiment_registry",
+            "quant_metrics", "quant_orchestrator", "code_provenance", "policy",
         )
     }
     modules.update({
@@ -298,6 +344,91 @@ def main(argv=None):
                   "dataset_id": dataset.dataset_id, "bar_count": len(dataset.bars),
                   "directory": stored["directory"],
                   "manifest_hash": stored["manifest_hash"]}
+    elif args.command == "quant-evaluate-batch":
+        try:
+            with open(args.input, encoding="utf-8") as source:
+                batch = json.load(source)
+        except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+            raise ValueError("quant batch input is unreadable") from exc
+        if not isinstance(batch, dict) or set(batch) != {"experiments"}:
+            raise ValueError("quant batch JSON shape is invalid")
+        expected_strategies = {
+            "ORB_LONG_V1", "VWAP_PULLBACK_LONG_V1", "MEAN_REVERSION_LONG_V1",
+        }
+        observed_strategies = [
+            item.get("strategy_id") for item in batch["experiments"]
+            if isinstance(item, dict)
+        ]
+        if (len(observed_strategies) != 3
+                or set(observed_strategies) != expected_strategies):
+            raise ValueError("quant batch must contain each MVP strategy exactly once")
+        readiness = _readiness_connection(modules, runtime_root)
+        try:
+            current = modules["readiness_registry"].latest(readiness, now_fn())
+            dataset_item = current.get("DATASET")
+            if (not dataset_item or not dataset_item["valid"]
+                    or dataset_item["status"] != "CERTIFICATION_ELIGIBLE"):
+                raise ValueError("no certification-eligible dataset is registered")
+            data_hash = dataset_item["artifact_hash"]
+            code_snapshot = modules["code_provenance"].snapshot(ROOT)
+            code_artifact = modules["artifact_io"].persist(
+                evidence_root, "code", code_snapshot,
+            )
+            config_artifact = modules["artifact_io"].persist(evidence_root, "quant-config", {
+                "policy": modules["policy"].DEFAULT_POLICY,
+                "walk_forward": modules["validation"].DEFAULT_SPEC,
+                "bootstrap": modules["bootstrap"].DEFAULT_SPEC,
+                "certification": modules["certification"].DEFAULT_SPEC,
+            })
+            os.makedirs(runtime_root, exist_ok=True)
+            experiments = modules["experiment_registry"].connect(
+                os.path.join(runtime_root, "experiments.sqlite3"),
+            )
+            reports = []
+            try:
+                for raw_experiment in batch["experiments"]:
+                    raw, sessions, series = _evaluation_series(raw_experiment, modules)
+                    spec = modules["quant_orchestrator"].QuantRunSpec(
+                        str(raw["experiment_id"]), str(raw["strategy_id"]),
+                        str(raw["strategy_version"]), raw["hypothesis_index"],
+                        sessions, data_hash, code_snapshot.code_hash,
+                        config_artifact["content_hash"],
+                    )
+                    run = modules["quant_orchestrator"].run(
+                        spec, series, experiments, now_fn(), modules,
+                    )
+                    reports.append({
+                        "experiment_id": spec.experiment_id,
+                        "strategy_id": spec.strategy_id,
+                        "outcome": run.decision.outcome.value,
+                        "reasons": [reason.value for reason in run.decision.reasons],
+                        "holdout_evaluated": run.holdout_evaluated,
+                        "metrics_hash": run.final_metrics_hash,
+                    })
+            finally:
+                experiments.close()
+            if not reports:
+                raise ValueError("quant batch contains no experiments")
+            outcomes = {item["outcome"] for item in reports}
+            overall = ("PASS" if "QUANT_GATE_PASS" in outcomes else
+                       "INSUFFICIENT_EVIDENCE" if "INSUFFICIENT_EVIDENCE" in outcomes
+                       else "REJECT")
+            report_artifact = modules["artifact_io"].persist(evidence_root, "quant-report", {
+                "overall": overall, "dataset_hash": data_hash,
+                "code_hash": code_snapshot.code_hash,
+                "code_artifact_hash": code_artifact["content_hash"],
+                "config_hash": config_artifact["content_hash"],
+                "experiments": reports,
+            })
+            modules["readiness_registry"].record(
+                readiness, "QUANT_GATE", overall,
+                report_artifact["content_hash"], report_artifact["path"],
+                now_fn(), {"experiments": len(reports)},
+            )
+            result = {"status": overall, "experiments": reports,
+                      "report": report_artifact["path"]}
+        finally:
+            readiness.close()
     else:
         result = fetch_unverified(
             tuple(args.symbol), _timestamp(args.start), _timestamp(args.end),
