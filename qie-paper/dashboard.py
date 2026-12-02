@@ -35,13 +35,18 @@ refresh();setInterval(refresh,5000)</script></main></body></html>"""
 
 
 FORBIDDEN_KEYS = ("secret", "password", "api_key", "credential", "authorization", "token")
+# These are boolean readiness gates, not credential material. They are safe to
+# render because the dashboard never includes the underlying secret values.
+SAFE_STATUS_KEYS = {"credentials_ready", "owner_authorized", "paper_authorized"}
 
 
 def _safe(value, path="root"):
     if isinstance(value, dict):
         result = {}
         for key, child in value.items():
-            if any(part in str(key).lower() for part in FORBIDDEN_KEYS):
+            key_text = str(key).lower()
+            if key_text not in SAFE_STATUS_KEYS and any(
+                    part in key_text for part in FORBIDDEN_KEYS):
                 raise ValueError("secret-like dashboard field at %s.%s" % (path, key))
             result[str(key)] = _safe(child, "%s.%s" % (path, key))
         return result

@@ -225,7 +225,7 @@ def main(argv=None):
     dry.add_argument("--evidence-root")
     commands.add_parser("status")
     dashboard_command = commands.add_parser("dashboard")
-    dashboard_command.add_argument("--port", type=int, default=49153)
+    dashboard_command.add_argument("--port", type=int, default=8765)
     kill = commands.add_parser("kill-switch")
     kill.add_argument("--reason", required=True)
     commands.add_parser("recover")
