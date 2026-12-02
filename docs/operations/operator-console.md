@@ -34,13 +34,16 @@ records the absent/present response hashes in the local SQLite store, and can
 be left running across sessions:
 
 ```powershell
-py -3 qie-research/operator_cli.py availability-watch --symbol SPY --bars 100
+py -3 qie-research/operator_cli.py availability-watch --symbol SPY --symbol AAPL --symbol MSFT --symbol NVDA --symbol QQQ --bars 4
 py -3 qie-research/operator_cli.py availability-status --finalize
 ```
 
-The watcher performs GET requests only. It never submits, cancels, or changes
-paper orders. Stop it with Ctrl+C; observations already committed remain
-durable and can be resumed with a later invocation.
+The watcher performs GET requests only. It polls the requested symbols in
+parallel for each bar boundary, so five symbols times four bars records 20
+observations in roughly one bar window. Repeat across five sessions to reach
+the policy minimum of 100 observations and five distinct session dates. It
+never submits, cancels, or changes paper orders. Stop it with Ctrl+C;
+observations already committed remain durable and can be resumed later.
 
 Recovery and safety commands:
 

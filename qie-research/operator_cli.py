@@ -2,6 +2,7 @@
 """Local QIE research data operator; never certifies unverified data."""
 
 import argparse
+import concurrent.futures
 import datetime
 import hashlib
 import importlib.util
@@ -197,7 +198,7 @@ def main(argv=None):
         "availability-watch",
         help="collect bounded first-availability observations during a live session",
     )
-    watch.add_argument("--symbol", required=True)
+    watch.add_argument("--symbol", action="append", required=True)
     watch.add_argument("--bars", type=int, default=1)
     watch.add_argument("--secret-path")
     watch.add_argument("--evidence-root")
@@ -300,6 +301,11 @@ def main(argv=None):
     elif args.command == "availability-watch":
         if args.bars < 1 or args.bars > 1000:
             raise ValueError("--bars must be between 1 and 1000")
+        symbols = tuple(dict.fromkeys(symbol.strip().upper() for symbol in args.symbol))
+        if (not symbols or len(symbols) > 25
+                or any(not symbol or not symbol.replace(".", "").isalnum()
+                       for symbol in symbols)):
+            raise ValueError("--symbol values are invalid or exceed 25 symbols")
         credentials = modules["secret_store"].load(
             secret_path, modules["config"].Credentials,
         )
@@ -315,19 +321,26 @@ def main(argv=None):
                 now = now_fn()
                 if event_start > now:
                     time.sleep((event_start - now).total_seconds())
-                item = modules["availability_collector"].observe(
-                    args.symbol.strip().upper(), event_start, credentials,
-                    modules["alpaca_fetch"].urllib_sender, now_fn, time.sleep,
-                    modules["alpaca_adapter"], modules["alpaca_fetch"],
-                    modules["availability_probe"],
-                )
-                modules["availability_store"].add(
-                    connection, item, modules["availability_probe"],
-                )
-                recorded.append(item.event_start.isoformat())
+                def collect(symbol):
+                    return modules["availability_collector"].observe(
+                        symbol, event_start, credentials,
+                        modules["alpaca_fetch"].urllib_sender, now_fn, time.sleep,
+                        modules["alpaca_adapter"], modules["alpaca_fetch"],
+                        modules["availability_probe"],
+                    )
+                # All symbols share the same bar boundary, so polling them in
+                # parallel reduces wall-clock time without weakening evidence.
+                with concurrent.futures.ThreadPoolExecutor(
+                        max_workers=len(symbols), thread_name_prefix="qie-availability") as pool:
+                    items = list(pool.map(collect, symbols))
+                for item in items:
+                    modules["availability_store"].add(
+                        connection, item, modules["availability_probe"],
+                    )
+                    recorded.append(item.event_start.isoformat() + ":" + item.symbol)
         finally:
             connection.close()
-        result = {"status": "OBSERVATIONS_RECORDED", "symbol": args.symbol.strip().upper(),
+        result = {"status": "OBSERVATIONS_RECORDED", "symbols": list(symbols),
                   "observation_count": len(recorded), "event_starts": recorded,
                   "store_path": store_path}
     elif args.command == "availability-status":
