@@ -1,6 +1,6 @@
 # QIE first paper readiness
 
-Snapshot date: 2026-12-01
+Snapshot date: 2026-12-02
 
 Overall status: `BLOCKED`, fail closed. No real broker request or order was
 made while producing this snapshot.
@@ -10,14 +10,14 @@ made while producing this snapshot.
 | Component | Status | Evidence or blocker |
 |---|---|---|
 | Paper configuration | BLOCKED | Safe defaults are implemented; network and paper mode remain disabled. |
-| Credentials | BLOCKED | No Alpaca paper credentials have been supplied locally. |
-| Operational data inputs | PENDING_EVIDENCE | Alpaca XNYS calendar, conservative point-in-time ECB USD/EUR, deterministic universe selection and scheduled availability collection are implemented; no real local artifacts exist yet. |
-| Historical dataset | PENDING_EVIDENCE | IEX fetch/freeze supports empirically verified availability evidence and records a content-verified readiness event; no real eligible bundle exists yet. |
-| Stream health | PENDING_EVIDENCE | Auth/subscription protocol, supervised reconnect and gap fail-closed rules exist; no authenticated real IEX session has been observed. |
+| Credentials | VERIFIED_READ_ONLY | Paper credentials are installed in the local DPAPI store and read-only account/asset/clock/orders/positions validation passed; secrets are not in the repository or Brain. |
+| Operational data inputs | PARTIAL_EVIDENCE | Real Alpaca XNYS calendar and ECB USD/EUR artifacts exist. Universe/catalyst evidence and prospective availability observations remain pending. |
+| Historical dataset | RESEARCH_ONLY | A real six-page AAPL/SPY IEX bundle (10,571 bars) is integrity-verified, but is not certification eligible until empirical availability evidence is verified. |
+| Stream health | OBSERVED_HEALTHY | Authenticated real AAPL IEX observation completed with HEALTHY status and zero open gaps; readiness remains false outside an active stream run. |
 | Strategy certification | PENDING_EVIDENCE | Backtest, walk-forward, bootstrap and certification gates exist; no strategy has `QUANT_GATE_PASS` on real frozen data. |
 | Recommendation | PENDING_EVIDENCE | Hash-bound `NO_TRADE`/release contract exists; it needs a certified real candidate. |
 | Risk reservation | READY_MECHANICALLY | SQLite/WAL, exact release/intent binding and EUR limits pass tests. |
-| Broker preflight | PENDING_EVIDENCE | Five allowlisted GET requests and strict parsers exist; real account state has not been read. |
+| Broker preflight | PARTIAL_EVIDENCE | Five allowlisted GET parsers and real account validation exist; final preflight remains blocked by dataset, quant gate and active-stream requirements. |
 | OMS and reconciliation | READY_MECHANICALLY | Idempotent intent, unknown-submit recovery, nested bracket verification, group-bound exit legs and entry/exit fill handling pass tests. |
 | Observability/performance | READY_MECHANICALLY | Append-only hash chains and the 60-session counter pass tests. |
 | Owner paper authorization | APPROVED_CONDITIONALLY | Central Brain ADR-009 is approved v2. Each future recommendation still needs its exact short-lived permit. |
