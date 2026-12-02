@@ -23,6 +23,7 @@ def _load(name, directory=HERE):
 def _modules():
     names = ("config", "secret_store", "runtime", "oms", "reservations",
              "risk_ledger", "observability", "performance", "dashboard",
+             "dashboard_reads",
              "alpaca_client", "snapshots", "read_only_validation",
              "readiness_registry", "execution", "bracket_reconciliation",
              "recovery", "process_lock", "stream_service", "stream_runtime",
@@ -358,6 +359,10 @@ def main(argv=None):
             modules["dashboard"].serve(
                 provider, port=args.port,
                 evidence_provider=lambda: _dashboard_evidence(runtime_root, modules),
+                bars_provider=lambda symbol: modules["dashboard_reads"].bars(
+                    runtime_root, symbol, modules["stream_health"]),
+                audit_provider=lambda before: modules["dashboard_reads"].audit(
+                    runtime_root, modules["observability"], before),
             )
         return 0
     finally:

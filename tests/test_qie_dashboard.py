@@ -1,6 +1,7 @@
 import json
 import threading
 import urllib.request
+import urllib.error
 import unittest
 from http.server import HTTPServer
 
@@ -20,8 +21,13 @@ class DashboardTests(unittest.TestCase):
                  "risk": {}, "oms": {}, "data": {}, "blockers": ["credentials"]}
         evidence = {"source": "readiness_registry", "items": [
             {"kind": "DATASET", "status": "RESEARCH_ONLY", "valid": False}]}
+        bars = {"symbol": "SPY", "source": "local_stream_ledger",
+                "verified": True, "bars": []}
+        audit = {"source": "local_paper_audit", "verified": True,
+                 "events": [], "next_before": None}
         server = HTTPServer(("127.0.0.1", 0), dashboard.handler(
-            lambda: state, lambda: evidence))
+            lambda: state, lambda: evidence, lambda unused_symbol: bars,
+            lambda unused_before: audit))
         thread = threading.Thread(target=server.serve_forever, daemon=True)
         thread.start()
         try:
@@ -34,6 +40,17 @@ class DashboardTests(unittest.TestCase):
                     "http://127.0.0.1:%d/api/evidence" % server.server_port) as entry:
                 self.assertEqual(json.loads(entry.read()), evidence)
                 self.assertEqual(entry.headers["Cache-Control"], "no-store")
+            with urllib.request.urlopen(
+                    "http://127.0.0.1:%d/api/bars?symbol=SPY" % server.server_port) as entry:
+                self.assertEqual(json.loads(entry.read()), bars)
+            with urllib.request.urlopen(
+                    "http://127.0.0.1:%d/api/audit" % server.server_port) as entry:
+                self.assertEqual(json.loads(entry.read()), audit)
+            with self.assertRaises(urllib.error.HTTPError) as invalid:
+                urllib.request.urlopen(
+                    "http://127.0.0.1:%d/api/bars?bad=SPY" % server.server_port)
+            self.assertEqual(invalid.exception.code, 400)
+            invalid.exception.close()
             with urllib.request.urlopen(
                     "http://127.0.0.1:%d/" % server.server_port) as page:
                 self.assertIn(b"QIE", page.read())

@@ -3,7 +3,9 @@
 
 import json
 import os
+import sqlite3
 from http.server import BaseHTTPRequestHandler, HTTPServer
+from urllib.parse import parse_qs, urlsplit
 
 
 FRONTEND_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'qie-frontend', 'dist'))
@@ -50,7 +52,8 @@ def _safe(value, path="root"):
     raise ValueError("unsupported dashboard value")
 
 
-def handler(state_provider, evidence_provider=None):
+def handler(state_provider, evidence_provider=None, bars_provider=None,
+            audit_provider=None):
     if not callable(state_provider):
         raise ValueError("dashboard state provider is required")
 
@@ -84,6 +87,35 @@ def handler(state_provider, evidence_provider=None):
             elif self.path == "/api/evidence" and evidence_provider is not None:
                 payload = json.dumps(_safe(evidence_provider()), sort_keys=True).encode("utf-8")
                 self._send(200, "application/json", payload)
+            elif self.path.startswith("/api/bars?") and bars_provider is not None:
+                query = parse_qs(urlsplit(self.path).query)
+                if set(query) != {"symbol"} or len(query["symbol"]) != 1:
+                    self._send(400, "application/json", b'{"error":"invalid_query"}')
+                    return
+                try:
+                    payload = json.dumps(_safe(bars_provider(query["symbol"][0]))).encode("utf-8")
+                except (ValueError, sqlite3.DatabaseError, OSError) as exc:
+                    status = 400 if isinstance(exc, ValueError) and str(exc) == "invalid bar request" else 503
+                    self._send(status, "application/json", b'{"error":"bars_unavailable"}' if status == 503 else b'{"error":"invalid_query"}')
+                    return
+                self._send(200, "application/json", payload)
+            elif (self.path == "/api/audit" or self.path.startswith("/api/audit?")) and audit_provider is not None:
+                query = parse_qs(urlsplit(self.path).query)
+                if set(query) - {"before"} or len(query.get("before", [])) > 1:
+                    self._send(400, "application/json", b'{"error":"invalid_query"}')
+                    return
+                try:
+                    before = int(query["before"][0]) if "before" in query else None
+                except ValueError:
+                    self._send(400, "application/json", b'{"error":"invalid_query"}')
+                    return
+                try:
+                    payload = json.dumps(_safe(audit_provider(before))).encode("utf-8")
+                except (ValueError, sqlite3.DatabaseError, OSError) as exc:
+                    status = 400 if isinstance(exc, ValueError) and str(exc) == "invalid audit request" else 503
+                    self._send(status, "application/json", b'{"error":"audit_unavailable"}' if status == 503 else b'{"error":"invalid_query"}')
+                    return
+                self._send(200, "application/json", payload)
             else:
                 self._send(404, "application/json", b'{"error":"not_found"}')
 
@@ -108,8 +140,11 @@ def handler(state_provider, evidence_provider=None):
     return DashboardHandler
 
 
-def serve(state_provider, host="127.0.0.1", port=8765, evidence_provider=None):
+def serve(state_provider, host="127.0.0.1", port=8765, evidence_provider=None,
+          bars_provider=None, audit_provider=None):
     if host not in {"127.0.0.1", "::1", "localhost"}:
         raise ValueError("QIE dashboard may bind only to loopback")
-    server = HTTPServer((host, port), handler(state_provider, evidence_provider))
+    server = HTTPServer((host, port), handler(
+        state_provider, evidence_provider, bars_provider, audit_provider,
+    ))
     server.serve_forever()
