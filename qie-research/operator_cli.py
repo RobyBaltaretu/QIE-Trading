@@ -193,6 +193,14 @@ def main(argv=None):
     observe.add_argument("--event-start", required=True)
     observe.add_argument("--secret-path")
     observe.add_argument("--evidence-root")
+    watch = commands.add_parser(
+        "availability-watch",
+        help="collect bounded first-availability observations during a live session",
+    )
+    watch.add_argument("--symbol", required=True)
+    watch.add_argument("--bars", type=int, default=1)
+    watch.add_argument("--secret-path")
+    watch.add_argument("--evidence-root")
     availability_status = commands.add_parser("availability-status")
     availability_status.add_argument("--evidence-root")
     availability_status.add_argument("--finalize", action="store_true")
@@ -289,6 +297,39 @@ def main(argv=None):
             connection.close()
         result = {"status": "OBSERVATION_RECORDED", "symbol": item.symbol,
                   "event_start": item.event_start.isoformat()}
+    elif args.command == "availability-watch":
+        if args.bars < 1 or args.bars > 1000:
+            raise ValueError("--bars must be between 1 and 1000")
+        credentials = modules["secret_store"].load(
+            secret_path, modules["config"].Credentials,
+        )
+        os.makedirs(evidence_root, exist_ok=True)
+        store_path = os.path.join(evidence_root, "availability-observations.sqlite3")
+        connection = modules["availability_store"].connect(store_path)
+        recorded = []
+        try:
+            for _ in range(args.bars):
+                event_start = modules["availability_collector"].next_five_minute_event_start(
+                    now_fn(),
+                )
+                now = now_fn()
+                if event_start > now:
+                    time.sleep((event_start - now).total_seconds())
+                item = modules["availability_collector"].observe(
+                    args.symbol.strip().upper(), event_start, credentials,
+                    modules["alpaca_fetch"].urllib_sender, now_fn, time.sleep,
+                    modules["alpaca_adapter"], modules["alpaca_fetch"],
+                    modules["availability_probe"],
+                )
+                modules["availability_store"].add(
+                    connection, item, modules["availability_probe"],
+                )
+                recorded.append(item.event_start.isoformat())
+        finally:
+            connection.close()
+        result = {"status": "OBSERVATIONS_RECORDED", "symbol": args.symbol.strip().upper(),
+                  "observation_count": len(recorded), "event_starts": recorded,
+                  "store_path": store_path}
     elif args.command == "availability-status":
         os.makedirs(evidence_root, exist_ok=True)
         connection = modules["availability_store"].connect(

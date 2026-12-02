@@ -8,6 +8,20 @@ class AvailabilityCollectorError(RuntimeError):
     pass
 
 
+def next_five_minute_event_start(now):
+    """Return the next UTC five-minute bar start after ``now``.
+
+    The watcher uses this only to schedule a future observation; the
+    collector still enforces the bounded first-availability contract.
+    """
+    now = _utc(now)
+    if now is None:
+        raise AvailabilityCollectorError("watcher clock must be timezone-aware")
+    minute = (now.minute // 5) * 5
+    current = now.replace(minute=minute, second=0, microsecond=0)
+    return current + datetime.timedelta(minutes=5)
+
+
 def _utc(value):
     if (not isinstance(value, datetime.datetime) or value.tzinfo is None
             or value.utcoffset() is None):

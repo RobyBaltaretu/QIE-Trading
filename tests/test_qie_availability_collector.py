@@ -25,6 +25,13 @@ class FakeClock:
 
 
 class AvailabilityCollectorTests(unittest.TestCase):
+    def test_next_five_minute_event_start_is_strictly_future(self):
+        value = datetime.datetime(2026, 12, 1, 14, 34, 59, tzinfo=UTC)
+        self.assertEqual(
+            collector.next_five_minute_event_start(value),
+            datetime.datetime(2026, 12, 1, 14, 35, tzinfo=UTC),
+        )
+
     def test_absent_then_present_produces_bounded_observation(self):
         start = datetime.datetime(2026, 12, 1, 14, 30, tzinfo=UTC)
         clock = FakeClock(start + datetime.timedelta(minutes=4, seconds=59))

@@ -25,6 +25,23 @@ paste either value into chat, a command argument, Git, logs or Central Brain.
 The encrypted file is outside the repository under `%LOCALAPPDATA%\QIE`.
 Neither the command nor the dashboard prints the credentials.
 
+## Empirical bar-availability collection
+
+Availability evidence must be collected prospectively while the market is
+open; a historical bar that is already present cannot prove its first
+availability time. The watcher schedules the next completed five-minute bar,
+records the absent/present response hashes in the local SQLite store, and can
+be left running across sessions:
+
+```powershell
+py -3 qie-research/operator_cli.py availability-watch --symbol SPY --bars 100
+py -3 qie-research/operator_cli.py availability-status --finalize
+```
+
+The watcher performs GET requests only. It never submits, cancels, or changes
+paper orders. Stop it with Ctrl+C; observations already committed remain
+durable and can be resumed with a later invocation.
+
 Recovery and safety commands:
 
 ```powershell
