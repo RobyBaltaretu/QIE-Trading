@@ -47,8 +47,12 @@ def parse_snapshot(payload, response_hash, retrieved_at, market_clock_module):
         raise AlpacaCalendarError("calendar response hash is invalid") from exc
     sessions = []
     seen = set()
+    allowed_fields = {"date", "open", "close", "session_open", "session_close",
+                      "settlement_date"}
     for row in payload:
-        if not isinstance(row, dict) or set(row) != {"date", "open", "close"}:
+        if (not isinstance(row, dict)
+                or not {"date", "open", "close"}.issubset(row)
+                or not set(row).issubset(allowed_fields)):
             raise AlpacaCalendarError("calendar row shape is invalid")
         try:
             day = datetime.date.fromisoformat(row["date"])

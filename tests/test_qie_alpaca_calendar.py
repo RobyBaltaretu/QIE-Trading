@@ -32,6 +32,14 @@ class AlpacaCalendarTests(unittest.TestCase):
             adapter.parse_snapshot([{**row, "extra": 1}], digest,
                                    datetime.datetime(2026, 11, 1, tzinfo=UTC), clock)
 
+    def test_current_api_optional_session_fields_are_accepted(self):
+        snapshot = adapter.parse_snapshot([{
+            "date": "2026-12-02", "open": "09:30", "close": "16:00",
+            "session_open": "0400", "session_close": "2000",
+            "settlement_date": "2026-12-03",
+        }], "a" * 64, datetime.datetime(2026, 12, 2, tzinfo=UTC), clock)
+        self.assertEqual(snapshot.sessions[0].session_date, "2026-12-02")
+
 
 if __name__ == "__main__":
     unittest.main()
