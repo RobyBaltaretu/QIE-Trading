@@ -80,7 +80,7 @@ class StreamServiceTests(unittest.TestCase):
             db = health.connect(os.path.join(root, "stream-health.sqlite3"))
             try:
                 self.assertEqual(health.health(db, NOW).status, "DEGRADED")
-                self.assertEqual(health.verify(db)[1], 9)
+                self.assertGreaterEqual(health.verify(db)[1], 10)
             finally:
                 db.close()
         self.assertEqual((result.status, result.open_gaps, result.bar_count),

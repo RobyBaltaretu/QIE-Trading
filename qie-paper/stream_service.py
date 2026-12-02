@@ -29,6 +29,7 @@ def run(credentials, symbols, runtime_root, duration_seconds, modules,
     stop = threading.Event()
     sleep = sleep or stop.wait
     fatal_errors = []
+    pending_bars = {}
 
     def health_call(function, *args):
         connection = modules["stream_health"].connect(health_path)
@@ -42,26 +43,36 @@ def run(credentials, symbols, runtime_root, duration_seconds, modules,
                     event_type, now_fn(),
                     {"symbols": symbols} if event_type == "MARKET_SUBSCRIBED" else {})
 
-    def on_bar(bar):
-        if not session_open <= bar.timestamp < session_close:
-            return
-        received_at = now_fn()
-        if bar.timestamp + datetime.timedelta(minutes=1) > received_at:
-            return
+    def persist_bar(bar, received_at):
         gaps = health_call(modules["stream_health"].record_bar, bar, received_at)
         for gap in gaps:
             if gap.symbol != bar.symbol:
                 continue
             repaired = []
             for first in range(gap.first_minute, gap.last_minute + 1, 30):
-                if stop.is_set():
-                    raise StreamServiceError("gap repair interrupted")
                 repaired.extend(modules["alpaca_minute"].fetch_gap(
                     gap.symbol, first, min(first + 29, gap.last_minute), credentials,
                     historical_sender, now_fn, modules["alpaca_stream"],
                     modules["alpaca_fetch"],
                 ))
             health_call(modules["stream_health"].repair_gap, gap, repaired, now_fn())
+
+    def on_bar(bar):
+        health_call(modules["stream_health"].record_component,
+                    "MARKET_BAR_RECEIVED", now_fn(),
+                    {"symbol": bar.symbol, "timestamp": bar.timestamp.isoformat()})
+        if not session_open <= bar.timestamp < session_close:
+            return
+        received_at = now_fn()
+        previous = pending_bars.get(bar.symbol)
+        if previous is not None and previous.timestamp != bar.timestamp:
+            if previous.timestamp + datetime.timedelta(minutes=1) <= received_at:
+                persist_bar(previous, received_at)
+                pending_bars.pop(bar.symbol, None)
+        if bar.timestamp + datetime.timedelta(minutes=1) <= received_at:
+            persist_bar(bar, received_at)
+        else:
+            pending_bars[bar.symbol] = bar
 
     def on_trade(raw):
         update = modules["trade_updates"].parse(raw)
@@ -121,6 +132,10 @@ def run(credentials, symbols, runtime_root, duration_seconds, modules,
         if any(thread.is_alive() for thread in threads):
             raise StreamServiceError("stream threads did not stop safely")
         observed_at = now_fn()
+        for symbol, pending in tuple(pending_bars.items()):
+            if pending.timestamp + datetime.timedelta(minutes=1) <= observed_at:
+                persist_bar(pending, observed_at)
+                pending_bars.pop(symbol, None)
         result = health_call(modules["stream_health"].health, observed_at, 90, symbols)
         for component in ("MARKET", "TRADE"):
             health_call(modules["stream_health"].record_component,

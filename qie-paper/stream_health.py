@@ -84,7 +84,7 @@ def _append(connection, event_type, observed_at, payload):
 
 
 def record_component(connection, event_type, observed_at, details=None):
-    allowed = {"MARKET_AUTHENTICATED", "MARKET_SUBSCRIBED",
+    allowed = {"MARKET_AUTHENTICATED", "MARKET_SUBSCRIBED", "MARKET_BAR_RECEIVED",
                "TRADE_AUTHENTICATED", "TRADE_LISTENING", "MARKET_FAILURE",
                "TRADE_FAILURE", "MARKET_STOPPED", "TRADE_STOPPED"}
     if event_type not in allowed:
