@@ -2,7 +2,11 @@
 """Local-only, secret-free QIE paper operator dashboard."""
 
 import json
+import os
 from http.server import BaseHTTPRequestHandler, HTTPServer
+
+
+FRONTEND_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'qie-frontend', 'dist'))
 
 
 HTML = """<!doctype html><html lang='es'><head><meta charset='utf-8'>
@@ -46,26 +50,53 @@ def _safe(value, path="root"):
     raise ValueError("unsupported dashboard value")
 
 
-def handler(state_provider):
+def handler(state_provider, evidence_provider=None):
     if not callable(state_provider):
         raise ValueError("dashboard state provider is required")
 
     class DashboardHandler(BaseHTTPRequestHandler):
         def do_GET(self):
-            if self.path == "/":
-                self._send(200, "text/html; charset=utf-8", HTML)
+            if self.path in {"/", "/app", "/app/"}:
+                index = os.path.join(FRONTEND_DIR, "index.html")
+                if os.path.isfile(index):
+                    with open(index, "rb") as source:
+                        self._send(200, "text/html; charset=utf-8", source.read())
+                else:
+                    self._send(200, "text/html; charset=utf-8", HTML, legacy=True)
+            elif self.path.startswith("/app/assets/"):
+                name = self.path[len("/app/assets/"):]
+                if (not name or "/" in name or "\\" in name or ".." in name
+                        or not name.startswith("index-")
+                        or not name.endswith((".js", ".css"))):
+                    self._send(404, "application/json", b'{"error":"not_found"}')
+                    return
+                asset = os.path.join(FRONTEND_DIR, "assets", name)
+                if not os.path.isfile(asset):
+                    self._send(404, "application/json", b'{"error":"not_found"}')
+                    return
+                with open(asset, "rb") as source:
+                    content = source.read()
+                kind = "text/javascript; charset=utf-8" if name.endswith(".js") else "text/css; charset=utf-8"
+                self._send(200, kind, content)
             elif self.path == "/api/status":
                 payload = json.dumps(_safe(state_provider()), sort_keys=True).encode("utf-8")
+                self._send(200, "application/json", payload)
+            elif self.path == "/api/evidence" and evidence_provider is not None:
+                payload = json.dumps(_safe(evidence_provider()), sort_keys=True).encode("utf-8")
                 self._send(200, "application/json", payload)
             else:
                 self._send(404, "application/json", b'{"error":"not_found"}')
 
-        def _send(self, status, content_type, body):
+        def _send(self, status, content_type, body, legacy=False):
             self.send_response(status)
             self.send_header("Content-Type", content_type)
             self.send_header("Content-Length", str(len(body)))
             self.send_header("Cache-Control", "no-store")
-            self.send_header("Content-Security-Policy", "default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'")
+            csp = ("default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; "
+                   "object-src 'none'; base-uri 'none'; frame-ancestors 'none'")
+            if legacy:
+                csp = "default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'"
+            self.send_header("Content-Security-Policy", csp)
             self.send_header("X-Content-Type-Options", "nosniff")
             self.send_header("Referrer-Policy", "no-referrer")
             self.end_headers()
@@ -77,8 +108,8 @@ def handler(state_provider):
     return DashboardHandler
 
 
-def serve(state_provider, host="127.0.0.1", port=8765):
+def serve(state_provider, host="127.0.0.1", port=8765, evidence_provider=None):
     if host not in {"127.0.0.1", "::1", "localhost"}:
         raise ValueError("QIE dashboard may bind only to loopback")
-    server = HTTPServer((host, port), handler(state_provider))
+    server = HTTPServer((host, port), handler(state_provider, evidence_provider))
     server.serve_forever()

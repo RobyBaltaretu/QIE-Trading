@@ -206,6 +206,26 @@ def _flags(secret_path, runtime_root, modules, now):
     return flags
 
 
+def _dashboard_evidence(runtime_root, modules):
+    """Publish verified readiness metadata without local paths or artifact contents."""
+    path = os.path.join(runtime_root, "readiness.sqlite3")
+    if not os.path.isfile(path):
+        return {"source": "readiness_registry", "items": []}
+    connection = modules["readiness_registry"].connect(path)
+    try:
+        items = modules["readiness_registry"].latest(
+            connection, datetime.datetime.now(datetime.timezone.utc),
+        )
+        return {"source": "readiness_registry", "items": [
+            {"kind": kind, "status": item["status"], "valid": item["valid"],
+             "observed_at": item["observed_at"], "expires_at": item["expires_at"],
+             "artifact_hash": item["artifact_hash"]}
+            for kind, item in sorted(items.items())
+        ]}
+    finally:
+        connection.close()
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description="QIE local paper operator")
     parser.add_argument("--runtime-root")
@@ -335,7 +355,10 @@ def main(argv=None):
             return 0
         print("QIE Paper Console: http://127.0.0.1:%d" % args.port)
         with modules["process_lock"].ProcessLock(lock_path):
-            modules["dashboard"].serve(provider, port=args.port)
+            modules["dashboard"].serve(
+                provider, port=args.port,
+                evidence_provider=lambda: _dashboard_evidence(runtime_root, modules),
+            )
         return 0
     finally:
         modules["runtime"].close_runtime(item)

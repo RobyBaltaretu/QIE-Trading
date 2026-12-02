@@ -18,7 +18,10 @@ class DashboardTests(unittest.TestCase):
     def test_local_status_endpoint(self):
         state = {"mode": "RESEARCH_ONLY", "readiness": "BLOCKED",
                  "risk": {}, "oms": {}, "data": {}, "blockers": ["credentials"]}
-        server = HTTPServer(("127.0.0.1", 0), dashboard.handler(lambda: state))
+        evidence = {"source": "readiness_registry", "items": [
+            {"kind": "DATASET", "status": "RESEARCH_ONLY", "valid": False}]}
+        server = HTTPServer(("127.0.0.1", 0), dashboard.handler(
+            lambda: state, lambda: evidence))
         thread = threading.Thread(target=server.serve_forever, daemon=True)
         thread.start()
         try:
@@ -27,6 +30,14 @@ class DashboardTests(unittest.TestCase):
                 payload = json.loads(response.read())
             self.assertEqual(payload["readiness"], "BLOCKED")
             self.assertEqual(response.headers["Cache-Control"], "no-store")
+            with urllib.request.urlopen(
+                    "http://127.0.0.1:%d/api/evidence" % server.server_port) as entry:
+                self.assertEqual(json.loads(entry.read()), evidence)
+                self.assertEqual(entry.headers["Cache-Control"], "no-store")
+            with urllib.request.urlopen(
+                    "http://127.0.0.1:%d/" % server.server_port) as page:
+                self.assertIn(b"QIE", page.read())
+                self.assertIn("script-src 'self'", page.headers["Content-Security-Policy"])
         finally:
             server.shutdown()
             server.server_close()
