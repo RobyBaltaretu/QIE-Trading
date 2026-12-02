@@ -43,6 +43,8 @@ def run(credentials, symbols, runtime_root, duration_seconds, modules,
                     {"symbols": symbols} if event_type == "MARKET_SUBSCRIBED" else {})
 
     def on_bar(bar):
+        if not session_open <= bar.timestamp < session_close:
+            return
         received_at = now_fn()
         if bar.timestamp + datetime.timedelta(minutes=1) > received_at:
             return
@@ -76,6 +78,7 @@ def run(credentials, symbols, runtime_root, duration_seconds, modules,
     def failure(component, exc, count, delay):
         health_call(modules["stream_health"].record_component,
                     component + "_FAILURE", now_fn(), {"class": exc.__class__.__name__,
+                                                      "message": str(exc),
                                                       "count": count, "delay": delay})
 
     def market_loop():
@@ -85,7 +88,6 @@ def run(credentials, symbols, runtime_root, duration_seconds, modules,
                     credentials, symbols, on_bar, stop.is_set, socket_factory,
                     modules["alpaca_stream"], modules["stream_supervisor"], now_fn,
                     on_state, lambda bar, gaps: on_bar(bar),
-                    lambda bar: session_open <= bar.timestamp < session_close,
                 ), stop.is_set, sleep,
                 lambda *args: failure("MARKET", *args), maximum_failures=5,
             )
