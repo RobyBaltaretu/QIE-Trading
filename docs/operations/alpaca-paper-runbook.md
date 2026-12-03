@@ -45,6 +45,12 @@ local terminal and `credentials-status` to verify that DPAPI can read them.
    session is open; it never submits orders. The Windows logon task installed
    by `qie-paper/install-autostart.ps1` keeps the dashboard running after a
    restart while the same user is signed in.
+   After an interrupted or lagged historical response, run
+   `py -3 qie-paper/operator_cli.py stream-repair-gaps` outside an active
+   stream session. It issues only Alpaca IEX GET requests, closes only gaps
+   covered by exact one-minute bars, and reports unresolved gaps. The live
+   stream retries incomplete historical responses on subsequent bars without
+   disconnecting or treating the unresolved gap as healthy.
 4. Freeze the eligible bundle with `fetch-historical-certified`. Generate the
    batch with `pipeline-generate-batch` using the bundle, registered calendar,
    universe metrics and catalyst evidence. Include a UTC `available_at` and a

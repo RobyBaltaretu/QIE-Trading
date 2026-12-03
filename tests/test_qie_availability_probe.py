@@ -46,6 +46,15 @@ class AvailabilityProbeTests(unittest.TestCase):
         self.assertFalse(model.empirically_verified)
         self.assertIsNone(model.evidence_hash)
 
+    def test_first_present_upper_bound_is_valid_but_fabricated_absence_fails(self):
+        item = observation(0, 0)._replace(last_absent_at=None,
+                                          absent_response_hash=None)
+        evidence = probe.build_evidence((item,))
+        self.assertEqual(evidence.model_delay_seconds, 7)
+        self.assertEqual(evidence.status, "INSUFFICIENT_EVIDENCE")
+        with self.assertRaises(probe.AvailabilityProbeError):
+            probe.build_evidence((item._replace(absent_response_hash="1" * 64),))
+
     def test_aggregate_count_does_not_certify_an_under_sampled_symbol(self):
         observations = tuple(
             observation(session, index + (session * 20))

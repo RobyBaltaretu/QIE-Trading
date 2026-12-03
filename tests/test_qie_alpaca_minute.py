@@ -41,6 +41,15 @@ class AlpacaMinuteRepairTests(unittest.TestCase):
                 sender, lambda: datetime.datetime.now(UTC), protocol, client,
             )
 
+    def test_null_bars_mean_no_historical_minute_not_an_invalid_shape(self):
+        def sender(*unused):
+            return client.HttpResponse(200, b'{"bars":null,"next_page_token":null}')
+        with self.assertRaisesRegex(minute.MinuteRepairError, "incomplete"):
+            minute.fetch_gap(
+                "SPY", 29935621, 29935621, config.Credentials("id", "secret"),
+                sender, lambda: datetime.datetime.now(UTC), protocol, client,
+            )
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -1,5 +1,11 @@
 # QIE historical-bar availability evidence v1
 
+This contract is retained as a historical specification. New evidence uses
+`qie.availability-evidence.v2` as specified in
+`availability-evidence-v2.md`; legacy v1 SQLite observations remain readable
+and may be incorporated into a new v2 artifact. Existing v1 JSON artifacts
+are not silently relabeled as v2.
+
 A historical bar is never assumed to have been usable at its event timestamp.
 QIE records bounded polling observations containing the 5-minute bar start,
 polling start, last response where the bar was absent, first response where it

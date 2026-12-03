@@ -64,11 +64,11 @@ def run_market_connection(credentials, symbols, on_bar, stop_requested,
                 if state.open_gaps:
                     if on_gap is None:
                         raise StreamRuntimeError("IEX minute gap requires historical repair")
-                    on_gap(bar, state.open_gaps)
-                    for symbol, first_sequence, last_sequence in state.open_gaps:
-                        state = supervisor_module.close_gap(
-                            state, symbol, first_sequence, last_sequence,
-                        )
+                    if on_gap(bar, state.open_gaps) is True:
+                        for symbol, first_sequence, last_sequence in state.open_gaps:
+                            state = supervisor_module.close_gap(
+                                state, symbol, first_sequence, last_sequence,
+                            )
                 else:
                     on_bar(bar)
                 bars_processed += 1

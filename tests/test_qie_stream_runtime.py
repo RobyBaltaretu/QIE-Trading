@@ -64,6 +64,7 @@ class StreamRuntimeTests(unittest.TestCase):
         def repair(bar, pending):
             bars.append(bar)
             gaps.extend(pending)
+            return True
 
         result = runtime.run_market_connection(
             config.Credentials("id", "secret"), ("SPY",), bars.append,

@@ -11,7 +11,7 @@ from decimal import Decimal, InvalidOperation
 from typing import NamedTuple
 
 
-SCHEMA = "qie.availability-evidence.v1"
+SCHEMA = "qie.availability-evidence.v2"
 
 
 class AvailabilityProbeError(ValueError):
@@ -23,10 +23,10 @@ class AvailabilityObservation(NamedTuple):
     event_start: datetime.datetime
     timeframe_seconds: int
     polling_started_at: datetime.datetime
-    last_absent_at: datetime.datetime
+    last_absent_at: object
     first_present_at: datetime.datetime
     request_hash: str
-    absent_response_hash: str
+    absent_response_hash: object
     present_response_hash: str
 
 
@@ -89,17 +89,21 @@ def _validate_observation(item, maximum_poll_gap_seconds):
     present = _utc(item.first_present_at)
     if (not item.symbol or not item.symbol.replace(".", "").isalnum()
             or event_start is None or polling_started is None
-            or absent is None or present is None
+            or present is None
             or not isinstance(item.timeframe_seconds, int)
             or item.timeframe_seconds != 300
             or not all(_is_hash(value) for value in (
-                item.request_hash, item.absent_response_hash,
-                item.present_response_hash))):
+                item.request_hash, item.present_response_hash))):
         raise AvailabilityProbeError("availability observation provenance is invalid")
     event_end = event_start + datetime.timedelta(seconds=item.timeframe_seconds)
-    if (polling_started > event_end or absent < polling_started
-            or present < event_end or absent >= present
-            or (present - absent).total_seconds() > maximum_poll_gap_seconds):
+    if polling_started > event_end or present < event_end:
+        raise AvailabilityProbeError("availability polling interval is not bounded")
+    if item.last_absent_at is None:
+        if item.absent_response_hash is not None:
+            raise AvailabilityProbeError("first-present observation has invented absence")
+    elif (absent is None or not _is_hash(item.absent_response_hash)
+          or absent < polling_started or absent >= present
+          or (present - absent).total_seconds() > maximum_poll_gap_seconds):
         raise AvailabilityProbeError("availability polling interval is not bounded")
     return Decimal(str((present - event_end).total_seconds()))
 
@@ -218,6 +222,8 @@ def load(path):
             raise AvailabilityProbeError("availability observation shape is invalid")
         for field in ("event_start", "polling_started_at", "last_absent_at",
                       "first_present_at"):
+            if field == "last_absent_at" and item[field] is None:
+                continue
             try:
                 item[field] = datetime.datetime.fromisoformat(item[field])
             except (TypeError, ValueError) as exc:

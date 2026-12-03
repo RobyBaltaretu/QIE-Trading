@@ -60,6 +60,100 @@ class FixtureSocket:
 
 
 class StreamServiceTests(unittest.TestCase):
+    def test_incomplete_historical_bar_keeps_stream_connected_and_retries(self):
+        modules = {name: load("qie-paper", name) for name in (
+            "stream_service", "stream_health", "stream_runtime", "stream_supervisor",
+            "alpaca_stream", "config",
+        )}
+        modules.update({name: load("qie-research", name) for name in (
+            "alpaca_minute", "alpaca_fetch",
+        )})
+        market = FixtureSocket([
+            [{"T": "success", "msg": "connected"}],
+            [{"T": "success", "msg": "authenticated"}],
+            [{"T": "subscription", "bars": ["SPY"]}],
+            [bar(0)], [bar(2)], [bar(3)],
+        ])
+        trade = FixtureSocket([
+            {"stream": "authorization", "data": {"status": "authorized"}},
+            {"stream": "listening", "data": {"streams": ["trade_updates"]}},
+        ])
+        calls = []
+
+        def historical(method, url, headers, body, timeout):
+            calls.append(method)
+            payload = {"bars": None if len(calls) == 1 else [bar(1)]}
+            return modules["alpaca_fetch"].HttpResponse(200, json.dumps(payload).encode())
+
+        with temporary_runtime() as root:
+            result = modules["stream_service"].run(
+                modules["config"].Credentials("fixture", "fixture"), ("SPY",),
+                root, 0.75, modules, NOW - datetime.timedelta(hours=1),
+                NOW + datetime.timedelta(hours=1),
+                socket_factory=lambda url: market if "/iex" in url else trade,
+                now_fn=lambda: NOW + datetime.timedelta(minutes=2),
+                historical_sender=historical,
+            )
+            db = modules["stream_health"].connect(os.path.join(root, "stream-health.sqlite3"))
+            try:
+                failures = db.execute(
+                    "SELECT COUNT(*) FROM stream_events WHERE event_type='MARKET_FAILURE'",
+                ).fetchone()[0]
+                self.assertEqual(failures, 0)
+                self.assertEqual(modules["stream_health"].verify(db)[1] > 0, True)
+            finally:
+                db.close()
+        self.assertEqual(calls, ["GET", "GET"])
+        self.assertEqual(result.open_gaps, ())
+        self.assertEqual(result.bar_count, 4)
+
+    def test_unavailable_historical_bar_remains_open_without_reconnect(self):
+        modules = {name: load("qie-paper", name) for name in (
+            "stream_service", "stream_health", "stream_runtime", "stream_supervisor",
+            "alpaca_stream", "config",
+        )}
+        modules.update({name: load("qie-research", name) for name in (
+            "alpaca_minute", "alpaca_fetch",
+        )})
+        market = FixtureSocket([
+            [{"T": "success", "msg": "connected"}],
+            [{"T": "success", "msg": "authenticated"}],
+            [{"T": "subscription", "bars": ["SPY"]}],
+            [bar(0)], [bar(2)], [bar(3)],
+        ])
+        trade = FixtureSocket([
+            {"stream": "authorization", "data": {"status": "authorized"}},
+            {"stream": "listening", "data": {"streams": ["trade_updates"]}},
+        ])
+
+        def historical(method, url, headers, body, timeout):
+            self.assertEqual(method, "GET")
+            return modules["alpaca_fetch"].HttpResponse(200, b'{"bars":null}')
+
+        with temporary_runtime() as root:
+            result = modules["stream_service"].run(
+                modules["config"].Credentials("fixture", "fixture"), ("SPY",),
+                root, 0.75, modules, NOW - datetime.timedelta(hours=1),
+                NOW + datetime.timedelta(hours=1),
+                socket_factory=lambda url: market if "/iex" in url else trade,
+                now_fn=lambda: NOW + datetime.timedelta(minutes=2),
+                historical_sender=historical,
+            )
+            db = modules["stream_health"].connect(os.path.join(root, "stream-health.sqlite3"))
+            try:
+                failures = db.execute(
+                    "SELECT COUNT(*) FROM stream_events WHERE event_type='MARKET_FAILURE'",
+                ).fetchone()[0]
+                self.assertEqual(failures, 0)
+                self.assertEqual(len(health_gaps := modules["stream_health"].open_gaps(
+                    db, NOW)), 1)
+                self.assertFalse(modules["stream_health"].gaps_closed(
+                    db, tuple(health_gaps)))
+            finally:
+                db.close()
+        self.assertEqual(result.status, "DEGRADED")
+        self.assertEqual(len(result.open_gaps), 1)
+
     def test_authentication_repair_and_stop_are_readable_from_persisted_state(self):
         modules = {name: load("qie-paper", name) for name in (
             "stream_service", "stream_health", "stream_runtime", "stream_supervisor",

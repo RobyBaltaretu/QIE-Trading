@@ -62,10 +62,6 @@ def observe(symbol, event_start, credentials, sender, clock, sleep,
         if len(matches) > 1:
             raise AvailabilityCollectorError("polled bar was duplicated")
         if matches:
-            if last_absent_at is None:
-                raise AvailabilityCollectorError(
-                    "bar was already present; first availability is not bounded",
-                )
             return evidence_module.AvailabilityObservation(
                 symbol, event_start, 300, polling_started, last_absent_at,
                 page.retrieved_at, page.request_hash, absent_hash,

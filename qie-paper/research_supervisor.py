@@ -441,10 +441,12 @@ def observe_forever(stop, runtime_root, evidence_root, secret_path, modules):
                                             name="qie-stream-heartbeat")
         heartbeat_thread.start()
         try:
-            modules["stream_service"].run(
-                credentials, SYMBOLS, runtime_root,
-                min(86400, max(1, (end - now).total_seconds())), modules,
-                start, end, external_stop=stop)
+            with modules["process_lock"].ProcessLock(
+                    os.path.join(runtime_root, "qie-stream.lock")):
+                modules["stream_service"].run(
+                    credentials, SYMBOLS, runtime_root,
+                    min(86400, max(1, (end - now).total_seconds())), modules,
+                    start, end, external_stop=stop)
         except Exception as exc:
             _write(path, "STREAM_RETRY", datetime.datetime.now(UTC),
                    exc.__class__.__name__)

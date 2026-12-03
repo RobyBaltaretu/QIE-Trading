@@ -32,7 +32,7 @@ def _modules():
              "research_supervisor",
              "alpaca_client", "snapshots", "read_only_validation",
              "readiness_registry", "execution", "bracket_reconciliation",
-             "recovery", "process_lock", "stream_service", "stream_runtime",
+             "recovery", "process_lock", "gap_recovery", "stream_service", "stream_runtime",
              "stream_health", "stream_supervisor", "alpaca_stream", "trade_updates",
              "paper_orchestrator", "recommendation", "broker_preflight", "preflight")
     modules = {name: _load(name) for name in names}
@@ -253,6 +253,8 @@ def main(argv=None):
     stream.add_argument("--symbol", action="append", required=True)
     stream.add_argument("--duration-seconds", type=int, default=180)
     stream.add_argument("--evidence-root")
+    repair = commands.add_parser("stream-repair-gaps")
+    repair.add_argument("--limit", type=int, default=100)
     dry = commands.add_parser("paper-dry-run")
     dry.add_argument("--proposal", required=True)
     dry.add_argument("--evidence-root")
@@ -299,6 +301,15 @@ def main(argv=None):
             args, runtime_root, secret_path, modules,
             lambda: datetime.datetime.now(datetime.timezone.utc),
         ), sort_keys=True, indent=2))
+        return 0
+    if args.command == "stream-repair-gaps":
+        credentials = modules["secret_store"].load(
+            secret_path, modules["config"].Credentials)
+        with modules["process_lock"].ProcessLock(
+                os.path.join(runtime_root, "qie-stream.lock")):
+            result = modules["gap_recovery"].recover(
+                runtime_root, credentials, modules, limit=args.limit)
+        print(json.dumps(result, sort_keys=True, indent=2))
         return 0
     if args.command == "alpaca-validate-readonly":
         credentials = modules["secret_store"].load(

@@ -57,7 +57,27 @@ class AvailabilityCollectorTests(unittest.TestCase):
         self.assertEqual(evidence.build_evidence((item,)).status,
                          "INSUFFICIENT_EVIDENCE")
 
-    def test_late_start_and_already_present_do_not_fabricate_evidence(self):
+    def test_present_on_first_poll_records_upper_bound_without_invented_absence(self):
+        start = datetime.datetime(2026, 12, 1, 14, 30, tzinfo=UTC)
+        clock = FakeClock(start + datetime.timedelta(minutes=4, seconds=59))
+
+        def sender(unused_method, unused_url, unused_headers, unused_body, unused_timeout):
+            return fetcher.HttpResponse(200, json.dumps({
+                "bars": {"SPY": [{"t": "2026-12-01T14:30:00Z", "o": 10,
+                                   "h": 11, "l": 9, "c": 10.5,
+                                   "v": 100, "n": 2, "vw": 10.2}]},
+                "next_page_token": None,
+            }).encode())
+
+        item = collector.observe(
+            "SPY", start, config.Credentials("id", "secret"), sender,
+            clock, clock.sleep, adapter, fetcher, evidence,
+        )
+        self.assertIsNone(item.last_absent_at)
+        self.assertIsNone(item.absent_response_hash)
+        self.assertEqual(evidence.build_evidence((item,)).model_delay_seconds, 5)
+
+    def test_late_start_does_not_fabricate_evidence(self):
         start = datetime.datetime(2026, 12, 1, 14, 30, tzinfo=UTC)
         late = FakeClock(start + datetime.timedelta(minutes=5, seconds=1))
         with self.assertRaises(collector.AvailabilityCollectorError):

@@ -37,11 +37,12 @@ def fetch_gap(symbol, first_minute, last_minute, credentials, sender, clock,
         payload = json.loads(response.body.decode("utf-8"))
     except (UnicodeDecodeError, json.JSONDecodeError) as exc:
         raise MinuteRepairError("minute repair response is invalid JSON") from exc
-    if (not isinstance(payload, dict) or not isinstance(payload.get("bars"), list)
+    if (not isinstance(payload, dict) or "bars" not in payload
+            or (payload["bars"] is not None and not isinstance(payload["bars"], list))
             or payload.get("next_page_token") not in {None, ""}):
         raise MinuteRepairError("minute repair response shape is invalid")
     bars = []
-    for row in payload["bars"]:
+    for row in payload.get("bars") or []:
         frame = json.dumps([{**row, "T": "b", "S": symbol}])
         unused_controls, parsed = protocol_module.parse_market_frame(frame)
         bars.extend(parsed)

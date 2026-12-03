@@ -137,6 +137,26 @@ def open_gaps(connection, at):
     ))
 
 
+def all_open_gaps(connection, limit=100):
+    if not isinstance(limit, int) or isinstance(limit, bool) or not 1 <= limit <= 1000:
+        raise StreamHealthError("gap recovery limit is invalid")
+    return tuple(Gap(*row) for row in connection.execute(
+        "SELECT symbol,first_minute,last_minute FROM stream_gaps "
+        "WHERE status='OPEN' ORDER BY first_minute,symbol LIMIT ?", (limit,),
+    ))
+
+
+def gaps_closed(connection, gaps):
+    for symbol, first, last in gaps:
+        row = connection.execute(
+            "SELECT status FROM stream_gaps WHERE symbol=? AND first_minute=? AND last_minute=?",
+            (symbol, first, last),
+        ).fetchone()
+        if row is None or row[0] != "CLOSED":
+            return False
+    return True
+
+
 def repair_gap(connection, gap, bars, repaired_at):
     if not isinstance(gap, Gap):
         raise StreamHealthError("gap identity is invalid")

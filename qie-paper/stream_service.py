@@ -52,12 +52,17 @@ def run(credentials, symbols, runtime_root, duration_seconds, modules,
             if gap.symbol != bar.symbol:
                 continue
             repaired = []
-            for first in range(gap.first_minute, gap.last_minute + 1, 30):
-                repaired.extend(modules["alpaca_minute"].fetch_gap(
-                    gap.symbol, first, min(first + 29, gap.last_minute), credentials,
-                    historical_sender, now_fn, modules["alpaca_stream"],
-                    modules["alpaca_fetch"],
-                ))
+            try:
+                for first in range(gap.first_minute, gap.last_minute + 1, 30):
+                    repaired.extend(modules["alpaca_minute"].fetch_gap(
+                        gap.symbol, first, min(first + 29, gap.last_minute), credentials,
+                        historical_sender, now_fn, modules["alpaca_stream"],
+                        modules["alpaca_fetch"],
+                    ))
+            except modules["alpaca_minute"].MinuteRepairError:
+                # The historical endpoint may lag a live bar. Keep the gap open
+                # and retry on the next bar without disconnecting the stream.
+                continue
             health_call(modules["stream_health"].repair_gap, gap, repaired, now_fn())
 
     def on_bar(bar):
@@ -76,6 +81,10 @@ def run(credentials, symbols, runtime_root, duration_seconds, modules,
             persist_bar(bar, received_at)
         else:
             pending_bars[bar.symbol] = bar
+
+    def on_gap(bar, gaps):
+        on_bar(bar)
+        return health_call(modules["stream_health"].gaps_closed, gaps)
 
     def on_trade(raw):
         update = modules["trade_updates"].parse(raw)
@@ -101,7 +110,7 @@ def run(credentials, symbols, runtime_root, duration_seconds, modules,
                 lambda: modules["stream_runtime"].run_market_connection(
                     credentials, symbols, on_bar, stop.is_set, socket_factory,
                     modules["alpaca_stream"], modules["stream_supervisor"], now_fn,
-                    on_state, lambda bar, gaps: on_bar(bar),
+                    on_state, on_gap,
                 ), stop.is_set, sleep,
                 lambda *args: failure("MARKET", *args), maximum_failures=5,
             )
