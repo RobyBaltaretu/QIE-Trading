@@ -17,6 +17,34 @@ NOW = datetime.datetime(2026, 12, 1, 15, tzinfo=datetime.timezone.utc)
 
 
 class RuntimeTests(unittest.TestCase):
+    def test_read_connection_pins_snapshot_without_schema_writes(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            path = os.path.join(temporary, "ledger.sqlite3")
+            writer = sqlite3.connect(path)
+            try:
+                writer.execute("PRAGMA journal_mode=WAL")
+                writer.execute("CREATE TABLE events(value INTEGER)")
+                writer.execute("INSERT INTO events VALUES(1)")
+                writer.commit()
+                reader = runtime.open_read_connection(path)
+                try:
+                    self.assertEqual(reader.execute("SELECT value FROM events").fetchall(), [(1,)])
+                    writer.execute("INSERT INTO events VALUES(2)")
+                    writer.commit()
+                    self.assertEqual(reader.execute("SELECT value FROM events").fetchall(), [(1,)])
+                    with self.assertRaises(sqlite3.OperationalError):
+                        reader.execute("INSERT INTO events VALUES(3)")
+                finally:
+                    reader.close()
+                next_reader = runtime.open_read_connection(path)
+                try:
+                    self.assertEqual(next_reader.execute("SELECT value FROM events").fetchall(),
+                                     [(1,), (2,)])
+                finally:
+                    next_reader.close()
+            finally:
+                writer.close()
+
     def test_dashboard_reader_uses_independent_query_only_connections(self):
         with tempfile.TemporaryDirectory() as temporary:
             writer = runtime.open_runtime(

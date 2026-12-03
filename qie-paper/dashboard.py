@@ -4,11 +4,42 @@
 import json
 import os
 import sqlite3
+import threading
+import traceback
+from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
 
 
 FRONTEND_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'qie-frontend', 'dist'))
+ERROR_LOG_LOCK = threading.Lock()
+LOGGABLE_ROUTES = frozenset({
+    "/api/status", "/api/evidence", "/api/paper", "/api/private/account",
+    "/api/chart-summary", "/api/research-progress", "/api/chart",
+    "/api/bars", "/api/audit",
+})
+
+
+def _record_http_error(path, error, log_path):
+    if not log_path:
+        return
+    route = urlsplit(path).path
+    frames = traceback.extract_tb(error.__traceback__)
+    origin = frames[-1] if frames else None
+    entry = {"at": datetime.now(timezone.utc).isoformat(),
+             "route": route if route in LOGGABLE_ROUTES else "/other",
+             "error_type": type(error).__name__,
+             "site": ("%s:%d:%s" % (os.path.basename(origin.filename),
+                                    origin.lineno, origin.name)) if origin else None}
+    try:
+        with ERROR_LOG_LOCK:
+            with open(log_path, "a", encoding="utf-8") as output:
+                output.write(json.dumps(entry, sort_keys=True) + "\n")
+                output.flush()
+                os.fsync(output.fileno())
+    except OSError:
+        # A logging failure must never turn a read error into a success.
+        pass
 
 
 HTML = """<!doctype html><html lang='es'><head><meta charset='utf-8'>
@@ -55,12 +86,21 @@ def _safe(value, path="root"):
 def handler(state_provider, evidence_provider=None, bars_provider=None,
             audit_provider=None, paper_provider=None, chart_provider=None,
             chart_summary_provider=None, research_provider=None,
-            private_provider=None, private_auth=None):
+            private_provider=None, private_auth=None, error_log_path=None):
     if not callable(state_provider):
         raise ValueError("dashboard state provider is required")
 
     class DashboardHandler(BaseHTTPRequestHandler):
         def do_GET(self):
+            try:
+                self._route_get()
+            except Exception as exc:
+                _record_http_error(self.path, exc, error_log_path)
+                if getattr(self, "_response_started", False):
+                    raise
+                self._send(500, "application/json", b'{"error":"internal_read_error"}')
+
+        def _route_get(self):
             if self.path in {"/", "/app", "/app/"}:
                 index = os.path.join(FRONTEND_DIR, "index.html")
                 if os.path.isfile(index):
@@ -165,6 +205,7 @@ def handler(state_provider, evidence_provider=None, bars_provider=None,
                 self._send(404, "application/json", b'{"error":"not_found"}')
 
         def _send(self, status, content_type, body, legacy=False):
+            self._response_started = True
             self.send_response(status)
             self.send_header("Content-Type", content_type)
             self.send_header("Content-Length", str(len(body)))
@@ -192,22 +233,24 @@ def handler(state_provider, evidence_provider=None, bars_provider=None,
 def create_server(state_provider, host="127.0.0.1", port=8765, evidence_provider=None,
                   bars_provider=None, audit_provider=None, paper_provider=None,
                   chart_provider=None, chart_summary_provider=None,
-                  research_provider=None, private_provider=None, private_auth=None):
+                  research_provider=None, private_provider=None, private_auth=None,
+                  error_log_path=None):
     if host not in {"127.0.0.1", "::1", "localhost"}:
         raise ValueError("QIE dashboard may bind only to loopback")
     return ThreadingHTTPServer((host, port), handler(
         state_provider, evidence_provider, bars_provider, audit_provider,
         paper_provider, chart_provider, chart_summary_provider,
-        research_provider, private_provider, private_auth,
+        research_provider, private_provider, private_auth, error_log_path,
     ))
 
 
 def serve(state_provider, host="127.0.0.1", port=8765, evidence_provider=None,
           bars_provider=None, audit_provider=None, paper_provider=None,
           chart_provider=None, chart_summary_provider=None,
-          research_provider=None, private_provider=None, private_auth=None):
+          research_provider=None, private_provider=None, private_auth=None,
+          error_log_path=None):
     server = create_server(
         state_provider, host, port, evidence_provider, bars_provider, audit_provider,
         paper_provider, chart_provider, chart_summary_provider,
-        research_provider, private_provider, private_auth)
+        research_provider, private_provider, private_auth, error_log_path)
     server.serve_forever()

@@ -5,6 +5,7 @@ import datetime
 import json
 import os
 import tempfile
+import time
 
 
 SCHEMA = "qie.paper-observation.v1"
@@ -33,7 +34,14 @@ def _write(path, document):
             json.dump(document, target, sort_keys=True, separators=(",", ":"))
             target.flush()
             os.fsync(target.fileno())
-        os.replace(temporary, path)
+        for attempt in range(6):
+            try:
+                os.replace(temporary, path)
+                break
+            except PermissionError:
+                if attempt == 5:
+                    raise
+                time.sleep(0.02 * (attempt + 1))
     finally:
         if os.path.exists(temporary):
             os.unlink(temporary)
@@ -95,6 +103,10 @@ def observe_forever(stop, path, secret_path, modules):
             interval = 60 if report["market_open"] else 300
         except Exception:
             # Never persist exception text: a transport could echo private data.
-            record_failure(path, now)
+            try:
+                record_failure(path, now)
+            except OSError:
+                # Keep the last complete report and retry on the next cycle.
+                pass
             interval = 60
         stop.wait(interval)

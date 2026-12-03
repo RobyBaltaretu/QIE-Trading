@@ -373,8 +373,12 @@ function useRead<T>(url: string, cadence: number) {
 
 function useWatchBars(enabled: boolean) {
   const [results, setResults] = useState<Record<string, ChartSummaryItem>>({});
+  const [error, setError] = useState("");
   useEffect(() => {
-    if (!enabled) return;
+    if (!enabled) {
+      setError("");
+      return;
+    }
     let active = true,
       timer = 0,
       controller: AbortController | null = null;
@@ -392,9 +396,13 @@ function useWatchBars(enabled: boolean) {
           setResults(
             Object.fromEntries(body.items.map((item) => [item.symbol, item])),
           );
+        if (active) setError("");
         cadence = body.available ? 60000 : 10000;
       } catch {
-        if (active) setResults({});
+        if (active)
+          setError(
+            "El resumen histórico no responde; se muestra la última lectura.",
+          );
       } finally {
         if (active)
           timer = window.setTimeout(
@@ -410,7 +418,7 @@ function useWatchBars(enabled: boolean) {
       controller?.abort();
     };
   }, [enabled]);
-  return results;
+  return { results, error };
 }
 
 function Flag({
@@ -1156,12 +1164,13 @@ export function TerminalApp() {
   const status = statusRead.value,
     paper = paperRead.value?.fresh ? paperRead.value : null,
     evidence = evidenceRead.value?.items || [];
-  const watchBars = useWatchBars(
+  const watchBarRead = useWatchBars(
     route === "overview" ||
       route === "universe" ||
       route === "opportunities" ||
       route === "market",
   );
+  const watchBars = watchBarRead.results;
   const current = pages.find((page) => page.id === route)!;
   function navigate(next: Route) {
     navigated.current = true;
@@ -1692,7 +1701,24 @@ export function TerminalApp() {
           {paperRead.error && (
             <div className="notice" role="status">
               Observación Alpaca temporalmente inaccesible: {paperRead.error}.
-              Se conserva la última lectura con su antigüedad.
+              La última lectura se conserva, pero no se usa como dato vigente.
+            </div>
+          )}
+          {evidenceRead.error && (
+            <div className="notice" role="status">
+              Registro de evidencias temporalmente inaccesible:{" "}
+              {evidenceRead.error}. Se muestra la última lectura recibida.
+            </div>
+          )}
+          {researchRead.error && (
+            <div className="notice" role="status">
+              Progreso de investigación temporalmente inaccesible:{" "}
+              {researchRead.error}. Se muestra la última lectura recibida.
+            </div>
+          )}
+          {watchBarRead.error && (
+            <div className="notice" role="status">
+              {watchBarRead.error}
             </div>
           )}
           {content()}

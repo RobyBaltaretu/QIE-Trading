@@ -25,6 +25,16 @@ MODULES = {"readiness_registry": registry, "artifact_io": artifacts,
 
 
 class ResearchSupervisorTests(unittest.TestCase):
+    def test_denied_state_replace_preserves_last_state_and_worker_progress(self):
+        with tempfile.TemporaryDirectory() as root:
+            path = os.path.join(root, "supervisor.json")
+            self.assertTrue(supervisor._write(path, "WAITING_FOR_SESSION", NOW))
+            with mock.patch.object(supervisor.os, "replace", side_effect=PermissionError), \
+                    mock.patch.object(supervisor.time, "sleep"):
+                self.assertFalse(supervisor._write(path, "STREAM_ACTIVE", NOW))
+            self.assertEqual(supervisor._state(path, NOW)["state"],
+                             "WAITING_FOR_SESSION")
+
     def test_calendar_requires_registered_hash_valid_evidence(self):
         with tempfile.TemporaryDirectory() as root:
             runtime = os.path.join(root, "runtime")

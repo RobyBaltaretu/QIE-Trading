@@ -2,6 +2,7 @@ import datetime
 import os
 import tempfile
 import unittest
+from unittest import mock
 
 from _load import load
 
@@ -23,6 +24,27 @@ def report(market_open=False):
 
 
 class PaperObservationTests(unittest.TestCase):
+    def test_transient_windows_replace_denial_keeps_latest_complete_report(self):
+        with tempfile.TemporaryDirectory() as root:
+            path = os.path.join(root, "paper-observation.json")
+            observation.record_success(path, report())
+            original = os.replace
+            attempts = 0
+
+            def transient_denial(source, target):
+                nonlocal attempts
+                attempts += 1
+                if attempts == 1:
+                    raise PermissionError("reader briefly holds file")
+                return original(source, target)
+
+            with mock.patch.object(observation.os, "replace", side_effect=transient_denial):
+                observation.record_failure(path, NOW + datetime.timedelta(seconds=6))
+            self.assertEqual(attempts, 2)
+            snapshot = observation.snapshot(path, NOW + datetime.timedelta(seconds=7))
+            self.assertEqual(snapshot["report"]["account_status"], "ACTIVE")
+            self.assertIsNotNone(snapshot["last_error_at"])
+
     def test_success_staleness_and_error_keep_last_safe_report(self):
         with tempfile.TemporaryDirectory() as root:
             path = os.path.join(root, "paper-observation.json")

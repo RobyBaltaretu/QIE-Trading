@@ -77,7 +77,6 @@ export function PrivatePaper({
         }
       } catch (reason) {
         if (active) {
-          setReport(null);
           setError(
             reason instanceof Error ? reason.message : "Lectura no disponible",
           );
@@ -132,7 +131,10 @@ export function PrivatePaper({
       )}
       {error && (
         <p className="private-paper-error" role="alert">
-          {error}
+          {error}.{" "}
+          {report
+            ? "Se conserva la última lectura, ya no vigente."
+            : "Reintentando."}
         </p>
       )}
       {report && (

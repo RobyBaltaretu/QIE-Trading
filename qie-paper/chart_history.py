@@ -6,6 +6,7 @@ import hashlib
 import json
 import os
 import tempfile
+import time
 import urllib.parse
 from decimal import Decimal, InvalidOperation
 
@@ -148,7 +149,14 @@ def _write(path, document):
             target.write(_canonical(document))
             target.flush()
             os.fsync(target.fileno())
-        os.replace(temporary, path)
+        for attempt in range(6):
+            try:
+                os.replace(temporary, path)
+                break
+            except PermissionError:
+                if attempt == 5:
+                    raise
+                time.sleep(0.02 * (attempt + 1))
     finally:
         if os.path.exists(temporary):
             os.unlink(temporary)
@@ -234,6 +242,10 @@ def observe_forever(stop, path, secret_path, modules):
             interval = 900
         except Exception:
             # Do not persist exception text: a transport could echo private data.
-            record_failure(path, now)
+            try:
+                record_failure(path, now)
+            except OSError:
+                # Preserve the last complete cache and try again next cycle.
+                pass
             interval = 120
         stop.wait(interval)

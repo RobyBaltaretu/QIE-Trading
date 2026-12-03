@@ -9,6 +9,7 @@ import os
 import sqlite3
 import tempfile
 import threading
+import time
 
 
 SCHEMA = "qie.research-supervisor.v1"
@@ -45,7 +46,15 @@ def _write(path, state, now, error_class=None):
             json.dump(document, target, sort_keys=True, separators=(",", ":"))
             target.flush()
             os.fsync(target.fileno())
-        os.replace(temporary, path)
+        for attempt in range(6):
+            try:
+                os.replace(temporary, path)
+                return True
+            except PermissionError:
+                if attempt == 5:
+                    # Preserve the last complete state; do not kill the worker.
+                    return False
+                time.sleep(0.02 * (attempt + 1))
     finally:
         if os.path.exists(temporary):
             os.unlink(temporary)

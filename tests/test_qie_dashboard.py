@@ -1,5 +1,7 @@
 import json
+import os
 import threading
+import tempfile
 import urllib.request
 import urllib.error
 import unittest
@@ -12,6 +14,34 @@ dashboard = load("qie-paper", "dashboard")
 
 
 class DashboardTests(unittest.TestCase):
+    def test_unhandled_read_is_logged_without_error_details(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            path = os.path.join(temporary, "errors.jsonl")
+
+            def failing_status():
+                raise RuntimeError("secret-marker")
+
+            server = dashboard.create_server(
+                failing_status, port=0, error_log_path=path)
+            thread = threading.Thread(target=server.serve_forever, daemon=True)
+            thread.start()
+            try:
+                with self.assertRaises(urllib.error.HTTPError) as failed:
+                    urllib.request.urlopen(
+                        "http://127.0.0.1:%d/api/status" % server.server_port)
+                self.assertEqual(failed.exception.code, 500)
+                self.assertEqual(failed.exception.read(), b'{"error":"internal_read_error"}')
+                failed.exception.close()
+                with open(path, encoding="utf-8") as source:
+                    entry = json.loads(source.readline())
+                self.assertEqual(entry["route"], "/api/status")
+                self.assertEqual(entry["error_type"], "RuntimeError")
+                self.assertNotIn("secret-marker", json.dumps(entry))
+            finally:
+                server.shutdown()
+                server.server_close()
+                thread.join()
+
     def test_secret_fields_are_rejected(self):
         with self.assertRaises(ValueError):
             dashboard._safe({"api_key": "never"})

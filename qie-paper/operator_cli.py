@@ -190,19 +190,22 @@ def _run_paper_dry(args, runtime_item, secret_path, now, modules):
 
 
 def _flags(secret_path, runtime_root, modules, now):
-    os.makedirs(runtime_root, exist_ok=True)
-    connection = modules["readiness_registry"].connect(
-        os.path.join(runtime_root, "readiness.sqlite3"),
-    )
-    try:
-        flags = modules["readiness_registry"].external_flags(
-            connection, _credentials_ready(secret_path, modules), True, now,
-        )
-    finally:
-        connection.close()
+    readiness_path = os.path.join(runtime_root, "readiness.sqlite3")
+    flags = {name: False for name in modules["runtime"].EXTERNAL_FLAGS}
+    flags["credentials_ready"] = _credentials_ready(secret_path, modules)
+    flags["owner_authorized"] = True
+    if os.path.isfile(readiness_path):
+        connection = modules["runtime"].open_read_connection(readiness_path)
+        try:
+            flags = modules["readiness_registry"].external_flags(
+                connection, flags["credentials_ready"], True, now,
+            )
+        finally:
+            connection.close()
     stream_path = os.path.join(runtime_root, "stream-health.sqlite3")
     if os.path.isfile(stream_path):
-        stream = modules["stream_health"].connect(stream_path)
+        # stream_health.health opens its own consistent read transaction.
+        stream = modules["runtime"].open_read_connection(stream_path, begin_snapshot=False)
         try:
             flags["stream_ready"] = modules["stream_health"].health(stream, now).status == "HEALTHY"
         except modules["stream_health"].StreamHealthError:
@@ -217,7 +220,7 @@ def _dashboard_evidence(runtime_root, modules):
     path = os.path.join(runtime_root, "readiness.sqlite3")
     if not os.path.isfile(path):
         return {"source": "readiness_registry", "items": []}
-    connection = modules["readiness_registry"].connect(path)
+    connection = modules["runtime"].open_read_connection(path)
     try:
         items = modules["readiness_registry"].latest(
             connection, datetime.datetime.now(datetime.timezone.utc),
@@ -429,6 +432,7 @@ def main(argv=None):
                         access_path, modules["secret_store"], candidate),
                     private_provider=lambda: modules["paper_private"].capture(
                         secret_path, modules, datetime.datetime.now(datetime.timezone.utc)),
+                    error_log_path=os.path.join(runtime_root, "dashboard-http-errors.jsonl"),
                 )
             finally:
                 observer_stop.set()

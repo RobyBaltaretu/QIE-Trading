@@ -3,6 +3,7 @@
 
 import os
 import sqlite3
+from pathlib import Path
 from typing import NamedTuple
 
 
@@ -52,6 +53,23 @@ def close_runtime(runtime):
         connection.close()
 
 
+def open_read_connection(path, begin_snapshot=True):
+    """Open an existing ledger without schema writes; optionally pin a snapshot."""
+    if not os.path.isfile(path):
+        raise RuntimeError("runtime ledger is unavailable")
+    connection = sqlite3.connect(Path(path).resolve().as_uri() + "?mode=ro",
+                                 uri=True, timeout=5)
+    try:
+        connection.execute("PRAGMA busy_timeout=5000")
+        connection.execute("PRAGMA query_only=ON")
+        if begin_snapshot:
+            connection.execute("BEGIN")
+        return connection
+    except Exception:
+        connection.close()
+        raise
+
+
 def open_read_runtime(root):
     """Use thread-local read connections for concurrent dashboard requests."""
     root = os.path.abspath(os.fspath(root))
@@ -59,12 +77,7 @@ def open_read_runtime(root):
     try:
         for name in ("oms", "reservations", "risk", "audit", "performance"):
             path = os.path.join(root, name + ".sqlite3")
-            if not os.path.isfile(path):
-                raise RuntimeError("runtime ledger is unavailable")
-            connection = sqlite3.connect(path, timeout=5)
-            connection.execute("PRAGMA busy_timeout=5000")
-            connection.execute("PRAGMA query_only=ON")
-            connections.append(connection)
+            connections.append(open_read_connection(path))
         return RuntimeConnections(root, *connections)
     except Exception:
         for connection in connections:
