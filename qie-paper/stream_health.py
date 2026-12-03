@@ -44,9 +44,10 @@ def _canonical(value):
 
 def connect(path):
     connection = sqlite3.connect(path, timeout=5)
-    connection.execute("PRAGMA journal_mode=WAL")
-    connection.execute("PRAGMA synchronous=FULL")
     connection.execute("PRAGMA busy_timeout=5000")
+    if connection.execute("PRAGMA journal_mode").fetchone()[0].lower() != "wal":
+        connection.execute("PRAGMA journal_mode=WAL")
+    connection.execute("PRAGMA synchronous=FULL")
     connection.executescript("""
         CREATE TABLE IF NOT EXISTS stream_events(
           sequence INTEGER PRIMARY KEY AUTOINCREMENT,event_type TEXT NOT NULL,

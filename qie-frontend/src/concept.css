@@ -1695,3 +1695,128 @@ tbody tr:hover {
     outline: 2px solid Highlight;
   }
 }
+.research-progress {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.research-progress > div {
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid var(--line-soft);
+  border-radius: 10px;
+  background: #10191f;
+}
+.research-progress span,
+.research-progress strong,
+.research-progress small {
+  display: block;
+}
+.research-progress span {
+  color: var(--subtle);
+  font-size: 11px;
+}
+.research-progress strong {
+  margin-top: 6px;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.research-progress small {
+  margin-top: 5px;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.research-progress p {
+  grid-column: 1 / -1;
+  margin: 3px 0 0;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.5;
+}
+@media (max-width: 720px) {
+  .research-progress {
+    grid-template-columns: 1fr;
+  }
+}
+.private-paper {
+  display: grid;
+  gap: 16px;
+}
+.private-paper-unlock label {
+  display: block;
+  font-size: 13px;
+  font-weight: 750;
+}
+.private-paper-unlock p,
+.private-paper-note,
+.private-paper > p {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.private-paper-unlock > div {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.private-paper-unlock input {
+  min-width: min(100%, 300px);
+  flex: 1;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #10191f;
+  color: var(--text);
+  font: inherit;
+}
+.private-paper-unlock button {
+  padding: 10px 14px;
+  border: 1px solid #3e8b78;
+  border-radius: 8px;
+  background: #1b4b42;
+  color: #b7ffe8;
+  font-weight: 700;
+}
+.private-paper-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 9px;
+}
+.private-paper-metrics > div {
+  padding: 13px;
+  border: 1px solid var(--line-soft);
+  border-radius: 10px;
+  background: #10191f;
+}
+.private-paper-metrics span,
+.private-paper-metrics strong {
+  display: block;
+}
+.private-paper-metrics span {
+  color: var(--subtle);
+  font-size: 11px;
+}
+.private-paper-metrics strong {
+  margin-top: 6px;
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+}
+.private-paper h3 {
+  margin: 8px 0 0;
+  font-size: 14px;
+}
+.private-paper-error {
+  color: var(--red) !important;
+}
+.private-paper th.number,
+.private-paper td.number {
+  text-align: right;
+}
+@media (max-width: 720px) {
+  .private-paper-metrics {
+    grid-template-columns: 1fr;
+  }
+}

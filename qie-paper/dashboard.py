@@ -54,7 +54,8 @@ def _safe(value, path="root"):
 
 def handler(state_provider, evidence_provider=None, bars_provider=None,
             audit_provider=None, paper_provider=None, chart_provider=None,
-            chart_summary_provider=None):
+            chart_summary_provider=None, research_provider=None,
+            private_provider=None, private_auth=None):
     if not callable(state_provider):
         raise ValueError("dashboard state provider is required")
 
@@ -91,11 +92,29 @@ def handler(state_provider, evidence_provider=None, bars_provider=None,
             elif self.path == "/api/paper" and paper_provider is not None:
                 payload = json.dumps(_safe(paper_provider()), sort_keys=True).encode("utf-8")
                 self._send(200, "application/json", payload)
+            elif self.path == "/api/private/account" and private_provider is not None:
+                candidate = self.headers.get("X-QIE-Operator-Token", "")
+                if private_auth is None or not private_auth(candidate):
+                    self._send(401, "application/json", b'{"error":"operator_access_required"}')
+                    return
+                try:
+                    payload = json.dumps(_safe(private_provider())).encode("utf-8")
+                except Exception:
+                    self._send(503, "application/json", b'{"error":"private_read_unavailable"}')
+                    return
+                self._send(200, "application/json", payload)
             elif self.path == "/api/chart-summary" and chart_summary_provider is not None:
                 try:
                     payload = json.dumps(_safe(chart_summary_provider())).encode("utf-8")
                 except (ValueError, OSError):
                     self._send(503, "application/json", b'{"error":"chart_unavailable"}')
+                    return
+                self._send(200, "application/json", payload)
+            elif self.path == "/api/research-progress" and research_provider is not None:
+                try:
+                    payload = json.dumps(_safe(research_provider())).encode("utf-8")
+                except (ValueError, sqlite3.DatabaseError, OSError):
+                    self._send(503, "application/json", b'{"error":"research_unavailable"}')
                     return
                 self._send(200, "application/json", payload)
             elif self.path.startswith("/api/chart?") and chart_provider is not None:
@@ -168,11 +187,13 @@ def handler(state_provider, evidence_provider=None, bars_provider=None,
 
 def serve(state_provider, host="127.0.0.1", port=8765, evidence_provider=None,
           bars_provider=None, audit_provider=None, paper_provider=None,
-          chart_provider=None, chart_summary_provider=None):
+          chart_provider=None, chart_summary_provider=None,
+          research_provider=None, private_provider=None, private_auth=None):
     if host not in {"127.0.0.1", "::1", "localhost"}:
         raise ValueError("QIE dashboard may bind only to loopback")
     server = HTTPServer((host, port), handler(
         state_provider, evidence_provider, bars_provider, audit_provider,
         paper_provider, chart_provider, chart_summary_provider,
+        research_provider, private_provider, private_auth,
     ))
     server.serve_forever()

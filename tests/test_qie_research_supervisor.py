@@ -1,0 +1,170 @@
+import datetime
+import os
+import tempfile
+import threading
+import unittest
+from types import SimpleNamespace
+from unittest import mock
+
+from _load import load
+
+
+supervisor = load("qie-paper", "research_supervisor")
+registry = load("qie-paper", "readiness_registry")
+artifacts = load("qie-research", "artifact_io")
+market_clock = load("qie-research", "market_clock")
+alpaca_calendar = load("qie-research", "alpaca_calendar")
+availability_store = load("qie-research", "availability_store")
+availability_probe = load("qie-research", "availability_probe")
+stream_health = load("qie-paper", "stream_health")
+UTC = datetime.timezone.utc
+NOW = datetime.datetime(2026, 12, 3, 15, 0, tzinfo=UTC)
+MODULES = {"readiness_registry": registry, "artifact_io": artifacts,
+           "market_clock": market_clock, "availability_store": availability_store,
+           "availability_probe": availability_probe, "stream_health": stream_health}
+
+
+class ResearchSupervisorTests(unittest.TestCase):
+    def test_calendar_requires_registered_hash_valid_evidence(self):
+        with tempfile.TemporaryDirectory() as root:
+            runtime = os.path.join(root, "runtime")
+            os.makedirs(runtime)
+            self.assertEqual(supervisor.calendar_window(runtime, MODULES, NOW),
+                             (None, None))
+            artifact = artifacts.persist(os.path.join(root, "evidence"), "calendar", {
+                "schema_version": market_clock.CALENDAR_SCHEMA,
+                "sessions": [
+                    {"open_at": (NOW - datetime.timedelta(minutes=30)).isoformat(),
+                     "close_at": (NOW + datetime.timedelta(hours=6)).isoformat()},
+                    {"open_at": (NOW + datetime.timedelta(days=1)).isoformat(),
+                     "close_at": (NOW + datetime.timedelta(days=1, hours=6)).isoformat()},
+                ],
+            })
+            conn = registry.connect(os.path.join(runtime, "readiness.sqlite3"))
+            try:
+                registry.record(conn, "CALENDAR", "VERIFIED",
+                                artifact["content_hash"], artifact["path"], NOW)
+            finally:
+                conn.close()
+            current, following = supervisor.calendar_window(runtime, MODULES, NOW)
+            self.assertEqual(current[1], NOW + datetime.timedelta(hours=6))
+            self.assertEqual(following[0], NOW + datetime.timedelta(days=1))
+            with open(artifact["path"], "ab") as target:
+                target.write(b"tampered")
+            self.assertEqual(supervisor.calendar_window(runtime, MODULES, NOW),
+                             (None, None))
+
+    def test_snapshot_does_not_infer_availability_or_stream_health(self):
+        with tempfile.TemporaryDirectory() as root:
+            runtime = os.path.join(root, "runtime")
+            evidence = os.path.join(root, "evidence")
+            os.makedirs(runtime)
+            supervisor._write(os.path.join(runtime, "research-supervisor.json"),
+                              "WAITING_FOR_CALENDAR", NOW)
+            value = supervisor.snapshot(runtime, evidence, MODULES, NOW)
+            self.assertEqual(value["availability"]["observation_count"], 0)
+            self.assertEqual(value["stream"]["status"], "NOT_OBSERVED")
+            self.assertFalse(value["calendar"]["open_now"])
+            self.assertTrue(value["supervisor"]["fresh"])
+            self.assertEqual(value["collector"]["state"], "NOT_RUNNING")
+            self.assertFalse(supervisor._state(
+                os.path.join(runtime, "research-supervisor.json"),
+                NOW + datetime.timedelta(minutes=3))["fresh"])
+
+    def test_closed_session_never_starts_network_stream(self):
+        stop = threading.Event()
+        with tempfile.TemporaryDirectory() as root:
+            with mock.patch.object(supervisor, "calendar_window",
+                                   return_value=(None, (NOW, NOW + datetime.timedelta(hours=6)))):
+                with mock.patch.object(stop, "wait", side_effect=lambda unused: stop.set()):
+                    supervisor.observe_forever(
+                        stop, root, root, "unused",
+                        {"stream_service": mock.Mock(), "secret_store": mock.Mock()})
+            status = supervisor._state(
+                os.path.join(root, "research-supervisor.json"),
+                datetime.datetime.now(UTC))
+            self.assertEqual(status["state"], "WAITING_FOR_SESSION")
+
+    def test_calendar_refresh_uses_get_and_registers_hash_bound_artifact(self):
+        calls = []
+
+        class FakeClient:
+            urllib_sender = staticmethod(lambda *unused: None)
+
+            @staticmethod
+            def calendar_request(start, end):
+                return SimpleNamespace(method="GET", start=start, end=end)
+
+            @staticmethod
+            def execute(config, credentials, request, sender):
+                calls.append((config.mode, credentials, request.method, request.start,
+                              request.end, sender))
+                return SimpleNamespace(payload=[
+                    {"date": "2026-12-03", "open": "09:30", "close": "16:00"},
+                    {"date": "2026-12-04", "open": "09:30", "close": "16:00"},
+                ], response_hash="a" * 64)
+
+        class FakeSecretStore:
+            @staticmethod
+            def load(path, unused_type):
+                return "paper-only"
+
+        modules = {**MODULES, "alpaca_client": FakeClient,
+                   "alpaca_calendar": alpaca_calendar,
+                   "secret_store": FakeSecretStore,
+                   "config": SimpleNamespace(
+                       Credentials=object,
+                       research_network_config=lambda enabled: SimpleNamespace(
+                           mode="RESEARCH_ONLY", network_enabled=enabled))}
+        with tempfile.TemporaryDirectory() as root:
+            runtime = os.path.join(root, "runtime")
+            os.makedirs(runtime)
+            count = supervisor.refresh_calendar(
+                runtime, os.path.join(root, "evidence"), "unused", modules, NOW)
+            self.assertEqual(count, 2)
+            self.assertEqual(calls[0][0:3], ("RESEARCH_ONLY", "paper-only", "GET"))
+            current, following = supervisor.calendar_window(runtime, modules, NOW)
+            self.assertIsNotNone(current)
+            self.assertEqual(following[0].date().isoformat(), "2026-12-04")
+
+    def test_fx_refresh_registers_verified_evidence_and_respects_age(self):
+        calls = []
+
+        class FakeEcb:
+            urllib_sender = staticmethod(lambda *unused: None)
+
+            @staticmethod
+            def fetch(sender, clock):
+                calls.append(sender)
+                return {"source_url": "https://www.ecb.europa.eu/test.xml",
+                        "retrieved_at": clock().isoformat(),
+                        "response_hash": "a" * 64,
+                        "rates": [{"event_at": NOW.isoformat(),
+                                   "quote_per_base": "0.9"}]}
+
+            @staticmethod
+            def rate_at(snapshot, now):
+                return SimpleNamespace(event_at=now - datetime.timedelta(days=1))
+
+        with tempfile.TemporaryDirectory() as root:
+            runtime = os.path.join(root, "runtime")
+            evidence = os.path.join(root, "evidence")
+            os.makedirs(runtime)
+            modules = {**MODULES, "ecb_fx": FakeEcb}
+            self.assertTrue(supervisor.fx_due(runtime, modules, NOW))
+            supervisor.refresh_fx(runtime, evidence, modules, NOW)
+            self.assertEqual(len(calls), 1)
+            connection = registry.connect(os.path.join(runtime, "readiness.sqlite3"))
+            try:
+                item = registry.latest(connection, NOW)["FX"]
+            finally:
+                connection.close()
+            self.assertTrue(item["valid"])
+            self.assertEqual(item["status"], "VERIFIED")
+            self.assertFalse(supervisor.fx_due(runtime, modules, NOW))
+            self.assertTrue(supervisor.fx_due(
+                runtime, modules, NOW + datetime.timedelta(hours=24)))
+
+
+if __name__ == "__main__":
+    unittest.main()

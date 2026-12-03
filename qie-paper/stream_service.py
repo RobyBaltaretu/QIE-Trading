@@ -4,6 +4,7 @@
 import datetime
 import os
 import threading
+import time
 
 
 class StreamServiceError(RuntimeError):
@@ -12,7 +13,7 @@ class StreamServiceError(RuntimeError):
 
 def run(credentials, symbols, runtime_root, duration_seconds, modules,
         session_open, session_close, socket_factory=None, sleep=None, now_fn=None,
-        historical_sender=None):
+        historical_sender=None, external_stop=None):
     if (not isinstance(duration_seconds, (int, float)) or duration_seconds <= 0
             or duration_seconds > 86400):
         raise StreamServiceError("stream observation duration is invalid")
@@ -26,6 +27,8 @@ def run(credentials, symbols, runtime_root, duration_seconds, modules,
     historical_sender = historical_sender or modules["alpaca_fetch"].urllib_sender
     os.makedirs(runtime_root, exist_ok=True)
     health_path = os.path.join(runtime_root, "stream-health.sqlite3")
+    initial = modules["stream_health"].connect(health_path)
+    initial.close()
     stop = threading.Event()
     sleep = sleep or stop.wait
     fatal_errors = []
@@ -124,7 +127,16 @@ def run(credentials, symbols, runtime_root, duration_seconds, modules,
     for thread in threads:
         thread.start()
     try:
-        stop.wait(min(duration_seconds, (session_close - started_at).total_seconds()))
+        duration = min(duration_seconds, (session_close - started_at).total_seconds())
+        if external_stop is None:
+            stop.wait(duration)
+        else:
+            deadline = time.monotonic() + duration
+            while not stop.is_set() and not external_stop.is_set():
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    break
+                stop.wait(min(1, remaining))
     finally:
         stop.set()
         for thread in threads:

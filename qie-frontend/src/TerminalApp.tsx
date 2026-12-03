@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { AuditReadView, MarketReadView, observedSymbols } from "./ReadViews";
+import { PrivatePaper } from "./PrivatePaper";
 
 type Route =
   | "overview"
@@ -99,6 +100,32 @@ type ChartSummary = {
   feed: string;
   captured_at: string | null;
   items: ChartSummaryItem[];
+};
+type ResearchProgress = {
+  observed_at: string;
+  calendar: {
+    status: string;
+    open_now: boolean;
+    session_close: string | null;
+    next_open: string | null;
+  };
+  availability: {
+    status: string;
+    observation_count: number | null;
+    session_count: number | null;
+    symbol_count: number | null;
+    required_observations: number;
+    required_sessions: number;
+    model_delay_seconds: number | null;
+  };
+  stream: {
+    status: string;
+    bar_count: number | null;
+    open_gap_count: number | null;
+    last_event_at: string | null;
+  };
+  supervisor: { state: string; fresh: boolean; error_class: string | null };
+  collector: { state: string; fresh: boolean; error_class: string | null };
 };
 type Page = { id: Route; title: string; icon: string };
 type Group = { label: string; pages: Page[] };
@@ -553,6 +580,97 @@ function EvidenceTable({ items }: { items: Evidence[] }) {
     />
   );
 }
+
+function ResearchProgressPanel({
+  progress,
+}: {
+  progress: ResearchProgress | null;
+}) {
+  if (!progress)
+    return (
+      <Empty
+        title="Esperando telemetría de investigación"
+        detail="El supervisor local publicará el calendario, el stream y las observaciones verificables."
+      />
+    );
+  const availability = progress.availability;
+  const states: Record<string, string> = {
+    WAITING_FOR_CALENDAR: "Esperando calendario",
+    WAITING_FOR_SESSION: "Esperando apertura",
+    WAITING_FOR_CREDENTIALS: "Esperando credenciales",
+    STREAM_ACTIVE: "Stream activo",
+    STREAM_RETRY: "Reintentando stream",
+    AVAILABILITY_ACTIVE: "Midiendo barras",
+    AVAILABILITY_RETRY: "Reintentando medición",
+    AVAILABILITY_PAUSED: "Medición pausada",
+    NOT_RUNNING: "Sin actividad",
+  };
+  const availabilityStates: Record<string, string> = {
+    NO_OBSERVATIONS: "Sin muestras",
+    INSUFFICIENT_EVIDENCE: "Muestra insuficiente",
+    EMPIRICALLY_VERIFIED: "Verificada",
+    INVALID: "Evidencia inválida",
+  };
+  return (
+    <div className="research-progress">
+      <div>
+        <span>Disponibilidad de barras · SPY</span>
+        <strong className="number">
+          {availability.observation_count ?? "—"} /{" "}
+          {availability.required_observations} observaciones
+        </strong>
+        <small>
+          {availability.session_count ?? "—"} / {availability.required_sessions}{" "}
+          sesiones ·{" "}
+          {availabilityStates[availability.status] || availability.status}
+        </small>
+      </div>
+      <div>
+        <span>Stream IEX autenticado</span>
+        <strong>
+          {progress.calendar.open_now
+            ? progress.stream.status === "HEALTHY"
+              ? "Sano"
+              : "Sin salud verificada"
+            : "En espera de sesión"}
+        </strong>
+        <small>
+          {progress.stream.bar_count ?? "—"} barras ·{" "}
+          {progress.stream.open_gap_count ?? "—"} gaps abiertos
+        </small>
+      </div>
+      <div>
+        <span>Próxima sesión regular</span>
+        <strong>
+          {progress.calendar.open_now
+            ? `Abierta hasta ${dateTime(progress.calendar.session_close)}`
+            : dateTime(progress.calendar.next_open)}
+        </strong>
+        <small>Calendario: {progress.calendar.status}</small>
+      </div>
+      <div>
+        <span>Supervisor / capturador</span>
+        <strong>
+          {states[progress.supervisor.state] || progress.supervisor.state} ·{" "}
+          {states[progress.collector.state] || progress.collector.state}
+        </strong>
+        <small>
+          {progress.supervisor.fresh
+            ? "Supervisor reciente"
+            : "Supervisor sin pulso reciente"}
+          {progress.collector.error_class
+            ? ` · último error: ${progress.collector.error_class}`
+            : ""}
+        </small>
+      </div>
+      <p>
+        Estas lecturas no son evidencia de rentabilidad. El historial del
+        gráfico y la cuenta de observaciones no activan por sí mismos los gates
+        de dataset, estrategia o preflight.
+      </p>
+    </div>
+  );
+}
 function BrokerStatus({ paper }: { paper: Paper | null }) {
   const report = paper?.fresh ? paper.report : null;
   return (
@@ -936,7 +1054,12 @@ export function TerminalApp() {
   const statusRead = useRead<Status>("/api/status", 5000);
   const paperRead = useRead<Paper>("/api/paper", 20000);
   const evidenceRead = useRead<EvidenceResponse>("/api/evidence", 60000);
+  const researchRead = useRead<ResearchProgress>(
+    "/api/research-progress",
+    15000,
+  );
   const [route, setRoute] = useState<Route>(getRoute);
+  const [operatorAccess, setOperatorAccess] = useState("");
   const [symbol, setSymbol] = useState(() => {
     const saved = window.localStorage.getItem("qie:observed-symbol");
     return observedSymbols.find((item) => item === saved) || "SPY";
@@ -1218,6 +1341,15 @@ export function TerminalApp() {
               </div>
             </Panel>
           </div>
+          <Panel
+            title="Detalle privado de Alpaca Paper"
+            kicker="ACCESO DE OPERADOR · SOLO GET"
+          >
+            <PrivatePaper
+              access={operatorAccess}
+              onAccess={setOperatorAccess}
+            />
+          </Panel>
         </>
       );
     if (route === "universe")
@@ -1289,6 +1421,14 @@ export function TerminalApp() {
               note="No se infiere rentabilidad"
             />
           </div>
+          {route === "data" && (
+            <Panel
+              title="Captura verificable"
+              kicker="PROGRESO REAL · SIN GATES FICTICIOS"
+            >
+              <ResearchProgressPanel progress={researchRead.value} />
+            </Panel>
+          )}
           <Panel
             title={
               route === "data"
@@ -1384,6 +1524,12 @@ export function TerminalApp() {
           </Panel>
           <Panel title="Gates" kicker="VERIFICACIÓN OPERATIVA">
             <GateList status={status} />
+          </Panel>
+          <Panel
+            title="Observación de mercado"
+            kicker="CALENDARIO · STREAM · DISPONIBILIDAD"
+          >
+            <ResearchProgressPanel progress={researchRead.value} />
           </Panel>
         </div>
       );

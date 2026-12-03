@@ -28,11 +28,20 @@ class DashboardTests(unittest.TestCase):
         paper = {"available": False, "fresh": False, "report": None}
         chart = {"available": True, "symbol": "SPY", "timeframe": "5Min", "bars": []}
         chart_summary = {"available": True, "items": []}
+        research = {"availability": {"observation_count": 0},
+                    "stream": {"status": "NOT_OBSERVED"}}
+        private = {"account": {"buying_power_usd": "1000.00"},
+                   "positions": []}
+        private_calls = []
+        def private_provider():
+            private_calls.append(True)
+            return private
         server = HTTPServer(("127.0.0.1", 0), dashboard.handler(
             lambda: state, lambda: evidence, lambda unused_symbol: bars,
             lambda unused_before: audit, lambda: paper,
             lambda unused_symbol, unused_timeframe: chart,
-            lambda: chart_summary))
+            lambda: chart_summary, lambda: research,
+            private_provider, lambda candidate: candidate == "valid-token"))
         thread = threading.Thread(target=server.serve_forever, daemon=True)
         thread.start()
         try:
@@ -60,6 +69,21 @@ class DashboardTests(unittest.TestCase):
             with urllib.request.urlopen(
                     "http://127.0.0.1:%d/api/chart-summary" % server.server_port) as entry:
                 self.assertEqual(json.loads(entry.read()), chart_summary)
+            with urllib.request.urlopen(
+                    "http://127.0.0.1:%d/api/research-progress" % server.server_port) as entry:
+                self.assertEqual(json.loads(entry.read()), research)
+            with self.assertRaises(urllib.error.HTTPError) as denied:
+                urllib.request.urlopen(
+                    "http://127.0.0.1:%d/api/private/account" % server.server_port)
+            self.assertEqual(denied.exception.code, 401)
+            denied.exception.close()
+            self.assertEqual(private_calls, [])
+            request = urllib.request.Request(
+                "http://127.0.0.1:%d/api/private/account" % server.server_port,
+                headers={"X-QIE-Operator-Token": "valid-token"})
+            with urllib.request.urlopen(request) as entry:
+                self.assertEqual(json.loads(entry.read()), private)
+            self.assertEqual(len(private_calls), 1)
             with self.assertRaises(urllib.error.HTTPError) as invalid_chart:
                 urllib.request.urlopen(
                     "http://127.0.0.1:%d/api/chart?symbol=SPY" % server.server_port)

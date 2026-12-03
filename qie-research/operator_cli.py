@@ -146,6 +146,12 @@ def fetch_certification_dataset(symbols, start, end, evidence, dataset_root,
     modules["availability_probe"].validate_evidence(evidence)
     if evidence.status != "EMPIRICALLY_VERIFIED":
         raise ValueError("availability evidence is not empirically verified")
+    for symbol in symbols:
+        observations = tuple(item for item in evidence.observations
+                             if item.symbol == symbol)
+        if (not observations or modules["availability_probe"].build_evidence(
+                observations).status != "EMPIRICALLY_VERIFIED"):
+            raise ValueError("availability evidence is insufficient for %s" % symbol)
     credentials = modules["secret_store"].load(
         secret_path, modules["config"].Credentials,
     )

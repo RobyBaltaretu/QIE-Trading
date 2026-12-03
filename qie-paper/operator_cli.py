@@ -22,9 +22,11 @@ def _load(name, directory=HERE):
 
 
 def _modules():
-    names = ("config", "secret_store", "runtime", "oms", "reservations",
+    names = ("config", "secret_store", "operator_access", "paper_private",
+             "runtime", "oms", "reservations",
              "risk_ledger", "observability", "performance", "dashboard",
              "dashboard_reads", "paper_observation", "chart_history",
+             "research_supervisor",
              "alpaca_client", "snapshots", "read_only_validation",
              "readiness_registry", "execution", "bracket_reconciliation",
              "recovery", "process_lock", "stream_service", "stream_runtime",
@@ -34,6 +36,8 @@ def _modules():
     research = os.path.join(os.path.dirname(HERE), "qie-research")
     modules.update({name: _load(name, research) for name in (
         "alpaca_minute", "alpaca_fetch", "artifact_io", "sizing", "policy", "ecb_fx",
+        "availability_collector", "availability_probe", "availability_store",
+        "alpaca_adapter", "market_clock", "alpaca_calendar",
     )})
     return modules
 
@@ -236,6 +240,7 @@ def main(argv=None):
     commands.add_parser("credentials-set")
     commands.add_parser("credentials-import-environment")
     commands.add_parser("credentials-status")
+    commands.add_parser("operator-access-show")
     validate = commands.add_parser("alpaca-validate-readonly")
     validate.add_argument("--symbol", action="append", default=[])
     stream = commands.add_parser("stream-observe")
@@ -246,6 +251,7 @@ def main(argv=None):
     dry.add_argument("--proposal", required=True)
     dry.add_argument("--evidence-root")
     commands.add_parser("status")
+    commands.add_parser("research-status")
     dashboard_command = commands.add_parser("dashboard")
     dashboard_command.add_argument("--port", type=int, default=8765)
     kill = commands.add_parser("kill-switch")
@@ -277,6 +283,11 @@ def main(argv=None):
         print(json.dumps({"configured": _credentials_ready(secret_path, modules),
                           "path": secret_path}, sort_keys=True))
         return 0
+    if args.command == "operator-access-show":
+        access_path = modules["operator_access"].default_path()
+        modules["operator_access"].ensure(access_path, modules["secret_store"])
+        print(modules["operator_access"].load(access_path, modules["secret_store"]))
+        return 0
     if args.command == "stream-observe":
         print(json.dumps(_observe_stream(
             args, runtime_root, secret_path, modules,
@@ -298,6 +309,12 @@ def main(argv=None):
             modules["read_only_validation"].redacted_dict(report),
             sort_keys=True, indent=2,
         ))
+        return 0
+    if args.command == "research-status":
+        print(json.dumps(modules["research_supervisor"].snapshot(
+            runtime_root, os.path.join(os.path.dirname(runtime_root), "evidence"),
+            modules, datetime.datetime.now(datetime.timezone.utc)),
+            sort_keys=True, indent=2))
         return 0
     item = modules["runtime"].open_runtime(
         runtime_root, modules["oms"], modules["reservations"],
@@ -359,6 +376,8 @@ def main(argv=None):
         with modules["process_lock"].ProcessLock(lock_path):
             observation_path = os.path.join(runtime_root, "paper-observation.json")
             chart_path = os.path.join(runtime_root, "chart-history.json")
+            access_path = modules["operator_access"].default_path()
+            modules["operator_access"].ensure(access_path, modules["secret_store"])
             observer_stop = threading.Event()
             observer = threading.Thread(
                 target=modules["paper_observation"].observe_forever,
@@ -370,8 +389,16 @@ def main(argv=None):
                 args=(observer_stop, chart_path, secret_path, modules),
                 daemon=True, name="qie-chart-history",
             )
+            research_observer = threading.Thread(
+                target=modules["research_supervisor"].observe_forever,
+                args=(observer_stop, runtime_root,
+                      os.path.join(os.path.dirname(runtime_root), "evidence"),
+                      secret_path, modules),
+                daemon=True, name="qie-research-supervisor",
+            )
             observer.start()
             chart_observer.start()
+            research_observer.start()
             try:
                 modules["dashboard"].serve(
                     provider, port=args.port,
@@ -385,11 +412,19 @@ def main(argv=None):
                     chart_provider=lambda symbol, timeframe: modules["chart_history"].project(
                         chart_path, symbol, timeframe),
                     chart_summary_provider=lambda: modules["chart_history"].summary(chart_path),
+                    research_provider=lambda: modules["research_supervisor"].snapshot(
+                        runtime_root, os.path.join(os.path.dirname(runtime_root), "evidence"),
+                        modules, datetime.datetime.now(datetime.timezone.utc)),
+                    private_auth=lambda candidate: modules["operator_access"].verify(
+                        access_path, modules["secret_store"], candidate),
+                    private_provider=lambda: modules["paper_private"].capture(
+                        secret_path, modules, datetime.datetime.now(datetime.timezone.utc)),
                 )
             finally:
                 observer_stop.set()
                 observer.join(timeout=10)
                 chart_observer.join(timeout=10)
+                research_observer.join(timeout=10)
         return 0
     finally:
         modules["runtime"].close_runtime(item)

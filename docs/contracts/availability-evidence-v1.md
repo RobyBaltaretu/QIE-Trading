@@ -12,6 +12,12 @@ delay plus a five-second safety margin, capped by the 900-second dataset-model
 limit. Smaller samples remain `INSUFFICIENT_EVIDENCE` and produce a dataset
 model with `empirically_verified=false` and no evidence hash.
 
+A certification dataset with multiple symbols additionally requires this
+minimum for every requested symbol. Observations of SPY alone cannot certify
+the availability assumption for AAPL, MSFT, NVDA or QQQ. The local automated
+collector initially measures SPY only; other symbols remain research-only
+until they have their own bounded evidence.
+
 Evidence is persisted atomically as canonical JSON named by its SHA-256 hash.
 Loading recomputes the complete observation set and rejects content or filename
 tampering before an availability model can be built.

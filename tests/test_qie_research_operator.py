@@ -3,6 +3,7 @@ import json
 import os
 import tempfile
 import unittest
+from types import SimpleNamespace
 
 from _load import load
 
@@ -57,6 +58,27 @@ class ResearchOperatorTests(unittest.TestCase):
     def test_naive_timestamp_is_rejected(self):
         with self.assertRaises(ValueError):
             operator._timestamp("2026-12-01T10:00:00")
+
+    def test_one_symbol_availability_cannot_certify_other_symbols(self):
+        class FakeProbe:
+            @staticmethod
+            def validate_evidence(unused):
+                return True
+
+            @staticmethod
+            def build_evidence(unused):
+                return SimpleNamespace(status="EMPIRICALLY_VERIFIED")
+
+        evidence = SimpleNamespace(
+            status="EMPIRICALLY_VERIFIED",
+            observations=(SimpleNamespace(symbol="SPY"),),
+        )
+        with self.assertRaisesRegex(ValueError, "AAPL"):
+            operator.fetch_certification_dataset(
+                ("SPY", "AAPL"), START, END, evidence, "unused", "unused",
+                lambda *args: self.fail("network must not be used"),
+                lambda: CREATED, {"availability_probe": FakeProbe},
+            )
 
 
 if __name__ == "__main__":

@@ -23,10 +23,20 @@ local terminal and `credentials-status` to verify that DPAPI can read them.
 2. Use `qie-research/operator_cli.py fetch-calendar` for the evaluation period,
    `fetch-ecb-fx` for FX, and the `availability-observe` /
    `availability-status --finalize` commands during regular sessions.
+   With the local dashboard running, its research supervisor refreshes an
+   exhausted calendar automatically and starts a bounded SPY availability
+   collector during a verified regular session. Check
+   `qie-paper/operator_cli.py research-status` or `/api/research-progress`.
+   The collector pauses after three failed bar-availability attempts. A
+   qualified SPY sample does not certify other symbols.
 3. Use `qie-paper/operator_cli.py stream-observe --symbol SPY --duration-seconds 180`
    during a verified regular session. The command stores the observation and the
    SQLite event ledger. The dashboard reads current health while the service
-   runs. A completed observation has no active stream.
+   runs. A completed observation has no active stream. The dashboard supervisor
+   now also starts the five-symbol stream automatically while the verified
+   session is open; it never submits orders. The Windows logon task installed
+   by `qie-paper/install-autostart.ps1` keeps the dashboard running after a
+   restart while the same user is signed in.
 4. Freeze the eligible bundle with `fetch-historical-certified`. Generate the
    batch with `pipeline-generate-batch` using the bundle, registered calendar,
    universe metrics and catalyst evidence. Include a UTC `available_at` and a
