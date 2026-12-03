@@ -176,8 +176,12 @@ def handler(state_provider, evidence_provider=None, bars_provider=None,
             self.send_header("Content-Security-Policy", csp)
             self.send_header("X-Content-Type-Options", "nosniff")
             self.send_header("Referrer-Policy", "no-referrer")
-            self.end_headers()
-            self.wfile.write(body)
+            try:
+                self.end_headers()
+                self.wfile.write(body)
+            except (BrokenPipeError, ConnectionAbortedError, ConnectionResetError):
+                # Chart navigation cancels obsolete GETs; this is a client close.
+                return
 
         def log_message(self, unused_format, *unused_args):
             return None
