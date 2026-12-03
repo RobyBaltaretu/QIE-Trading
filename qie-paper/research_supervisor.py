@@ -2,6 +2,7 @@
 """GET/WebSocket-only market observation and public, redacted progress."""
 
 import datetime
+import concurrent.futures
 import hashlib
 import json
 import os
@@ -12,7 +13,6 @@ import threading
 
 SCHEMA = "qie.research-supervisor.v1"
 SYMBOLS = ("SPY", "AAPL", "MSFT", "NVDA", "QQQ")
-AVAILABILITY_SYMBOL = "SPY"
 AVAILABILITY_MAX_WAIT_SECONDS = 895
 UTC = datetime.timezone.utc
 
@@ -159,7 +159,9 @@ def _availability_progress(evidence_root, modules):
     result = {"status": "NO_OBSERVATIONS", "observation_count": 0,
               "session_count": 0, "symbol_count": 0,
               "required_observations": 100, "required_sessions": 5,
-              "model_delay_seconds": None}
+              "model_delay_seconds": None,
+              "by_symbol": [{"symbol": symbol, "observations": 0, "sessions": 0}
+                            for symbol in SYMBOLS]}
     if not os.path.isfile(path):
         return result
     connection = sqlite3.connect(path)
@@ -171,6 +173,13 @@ def _availability_progress(evidence_root, modules):
         connection.close()
     if observations:
         evidence = modules["availability_probe"].build_evidence(observations)
+        result["by_symbol"] = [
+            {"symbol": symbol,
+             "observations": sum(item.symbol == symbol for item in observations),
+             "sessions": len({item.event_start.date() for item in observations
+                              if item.symbol == symbol})}
+            for symbol in SYMBOLS
+        ]
         result.update(status=evidence.status,
                       observation_count=evidence.observation_count,
                       session_count=evidence.session_count,
@@ -215,7 +224,7 @@ def snapshot(runtime_root, evidence_root, modules, now):
         availability = {"status": "INVALID", "observation_count": None,
                         "session_count": None, "symbol_count": None,
                         "required_observations": 100, "required_sessions": 5,
-                        "model_delay_seconds": None}
+                        "model_delay_seconds": None, "by_symbol": []}
     try:
         stream = _stream_progress(runtime_root, modules, now)
     except (ValueError, sqlite3.DatabaseError):
@@ -270,8 +279,12 @@ def _collect_availability(stop, runtime_root, evidence_root, credentials, module
         if stop.wait(seconds):
             raise _CollectionStopped()
 
-    failures = 0
+    failures = {symbol: 0 for symbol in SYMBOLS}
     while not stop.is_set():
+        active_symbols = [symbol for symbol in SYMBOLS if failures[symbol] < 3]
+        if not active_symbols:
+            _write(path, "AVAILABILITY_PAUSED", datetime.datetime.now(UTC))
+            return
         now = datetime.datetime.now(UTC)
         start = modules["availability_collector"].next_five_minute_event_start(now)
         if (start < session_open or
@@ -281,35 +294,43 @@ def _collect_availability(stop, runtime_root, evidence_root, credentials, module
         _write(path, "AVAILABILITY_ACTIVE", now)
         if stop.wait(max(0, (start - now).total_seconds())):
             return
-        try:
-            observation = modules["availability_collector"].observe(
-                AVAILABILITY_SYMBOL, start, credentials,
-                modules["alpaca_fetch"].urllib_sender,
+        def observe(symbol):
+            return modules["availability_collector"].observe(
+                symbol, start, credentials, modules["alpaca_fetch"].urllib_sender,
                 lambda: datetime.datetime.now(UTC), interruptible_sleep,
                 modules["alpaca_adapter"], modules["alpaca_fetch"],
                 modules["availability_probe"], polling_interval_seconds=5,
                 maximum_wait_seconds=AVAILABILITY_MAX_WAIT_SECONDS,
             )
-            connection = modules["availability_store"].connect(
-                os.path.join(evidence_root, "availability-observations.sqlite3"))
-            try:
-                modules["availability_store"].add(
-                    connection, observation, modules["availability_probe"])
-            finally:
-                connection.close()
+
+        with concurrent.futures.ThreadPoolExecutor(
+                max_workers=len(active_symbols), thread_name_prefix="qie-availability") as pool:
+            futures = {pool.submit(observe, symbol): symbol
+                       for symbol in active_symbols}
+            for future in concurrent.futures.as_completed(futures):
+                symbol = futures[future]
+                try:
+                    observation = future.result()
+                    connection = modules["availability_store"].connect(
+                        os.path.join(evidence_root, "availability-observations.sqlite3"))
+                    try:
+                        modules["availability_store"].add(
+                            connection, observation, modules["availability_probe"])
+                    finally:
+                        connection.close()
+                    failures[symbol] = 0
+                except _CollectionStopped:
+                    return
+                except Exception as exc:
+                    failures[symbol] += 1
+                    _write(path, "AVAILABILITY_RETRY", datetime.datetime.now(UTC),
+                           exc.__class__.__name__)
+        try:
             _register_availability(evidence_root, runtime_root, modules,
                                    datetime.datetime.now(UTC))
-            failures = 0
-        except _CollectionStopped:
-            return
         except Exception as exc:
-            failures += 1
             _write(path, "AVAILABILITY_RETRY", datetime.datetime.now(UTC),
                    exc.__class__.__name__)
-            if failures >= 3:
-                _write(path, "AVAILABILITY_PAUSED", datetime.datetime.now(UTC),
-                       exc.__class__.__name__)
-                return
 
 
 def observe_forever(stop, runtime_root, evidence_root, secret_path, modules):

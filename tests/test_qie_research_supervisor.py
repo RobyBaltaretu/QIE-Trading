@@ -63,6 +63,7 @@ class ResearchSupervisorTests(unittest.TestCase):
                               "WAITING_FOR_CALENDAR", NOW)
             value = supervisor.snapshot(runtime, evidence, MODULES, NOW)
             self.assertEqual(value["availability"]["observation_count"], 0)
+            self.assertEqual(len(value["availability"]["by_symbol"]), 5)
             self.assertEqual(value["stream"]["status"], "NOT_OBSERVED")
             self.assertFalse(value["calendar"]["open_now"])
             self.assertTrue(value["supervisor"]["fresh"])
@@ -70,6 +71,44 @@ class ResearchSupervisorTests(unittest.TestCase):
             self.assertFalse(supervisor._state(
                 os.path.join(runtime, "research-supervisor.json"),
                 NOW + datetime.timedelta(minutes=3))["fresh"])
+
+    def test_collector_observes_each_symbol_and_persists_separately(self):
+        stop = threading.Event()
+        started = []
+        lock = threading.Lock()
+        current = datetime.datetime.now(UTC)
+
+        def fake_observe(symbol, start, *unused, **unused_options):
+            with lock:
+                started.append(symbol)
+                if len(started) == len(supervisor.SYMBOLS):
+                    stop.set()
+            end = start + datetime.timedelta(minutes=5)
+            return availability_probe.AvailabilityObservation(
+                symbol, start, 300, end - datetime.timedelta(seconds=1),
+                end + datetime.timedelta(seconds=1),
+                end + datetime.timedelta(seconds=2),
+                "a" * 64, "b" * 64, "c" * 64)
+
+        modules = {**MODULES,
+                   "availability_collector": SimpleNamespace(
+                       next_five_minute_event_start=lambda now: now + datetime.timedelta(
+                           milliseconds=10), observe=fake_observe),
+                   "alpaca_fetch": SimpleNamespace(urllib_sender=lambda *unused: None),
+                   "alpaca_adapter": object()}
+        with tempfile.TemporaryDirectory() as root:
+            runtime = os.path.join(root, "runtime")
+            evidence = os.path.join(root, "evidence")
+            supervisor._collect_availability(
+                stop, runtime, evidence, "paper", modules,
+                current - datetime.timedelta(minutes=1),
+                current + datetime.timedelta(minutes=30))
+            self.assertEqual(set(started), set(supervisor.SYMBOLS))
+            progress = supervisor._availability_progress(evidence, modules)
+            self.assertEqual(progress["observation_count"], 5)
+            self.assertEqual([row["observations"] for row in progress["by_symbol"]],
+                             [1, 1, 1, 1, 1])
+            self.assertEqual(progress["status"], "INSUFFICIENT_EVIDENCE")
 
     def test_closed_session_never_starts_network_stream(self):
         stop = threading.Event()

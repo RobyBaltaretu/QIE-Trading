@@ -24,11 +24,12 @@ local terminal and `credentials-status` to verify that DPAPI can read them.
    `fetch-ecb-fx` for FX, and the `availability-observe` /
    `availability-status --finalize` commands during regular sessions.
    With the local dashboard running, its research supervisor refreshes an
-   exhausted calendar automatically and starts a bounded SPY availability
+   exhausted calendar automatically and starts a bounded five-symbol availability
    collector during a verified regular session. Check
    `qie-paper/operator_cli.py research-status` or `/api/research-progress`.
-   The collector pauses after three failed bar-availability attempts. A
-   qualified SPY sample does not certify other symbols.
+   A symbol pauses after three failed bar-availability attempts in one session;
+   successful observations of other symbols are still retained. Check each
+   symbol's count and five-session coverage before certification.
 3. Use `qie-paper/operator_cli.py stream-observe --symbol SPY --duration-seconds 180`
    during a verified regular session. The command stores the observation and the
    SQLite event ledger. The dashboard reads current health while the service

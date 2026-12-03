@@ -12,12 +12,12 @@ dataset = load("qie-research", "alpaca_dataset")
 UTC = datetime.timezone.utc
 
 
-def observation(session_offset, index, delay=2):
+def observation(session_offset, index, delay=2, symbol="SPY"):
     start = datetime.datetime(2026, 11, 2 + session_offset, 14, 30,
                               tzinfo=UTC) + datetime.timedelta(minutes=5 * index)
     end = start + datetime.timedelta(minutes=5)
     return probe.AvailabilityObservation(
-        "S%02d" % (index % 10), start, 300, end - datetime.timedelta(seconds=1),
+        symbol, start, 300, end - datetime.timedelta(seconds=1),
         end + datetime.timedelta(seconds=delay - 1),
         end + datetime.timedelta(seconds=delay),
         ("%064x" % (index + 1)), ("%064x" % (index + 1001)),
@@ -45,6 +45,17 @@ class AvailabilityProbeTests(unittest.TestCase):
         model = probe.to_dataset_model(evidence, dataset)
         self.assertFalse(model.empirically_verified)
         self.assertIsNone(model.evidence_hash)
+
+    def test_aggregate_count_does_not_certify_an_under_sampled_symbol(self):
+        observations = tuple(
+            observation(session, index + (session * 20))
+            for session in range(5) for index in range(20)
+        )
+        observations += (observation(0, 100, symbol="AAPL"),)
+        evidence = probe.build_evidence(observations)
+        self.assertEqual(evidence.observation_count, 101)
+        self.assertEqual(evidence.symbol_count, 2)
+        self.assertEqual(evidence.status, "INSUFFICIENT_EVIDENCE")
 
     def test_duplicate_unbounded_poll_and_tampering_fail(self):
         item = observation(0, 0)

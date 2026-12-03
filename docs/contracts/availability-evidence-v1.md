@@ -6,17 +6,19 @@ polling start, last response where the bar was absent, first response where it
 was present, and hashes of the request and both responses.
 
 The preregistered technical minimum is 100 unique observations across at least
-five distinct sessions. Every absent-to-present poll gap must be no more than
+five distinct sessions for **each** included symbol. Every absent-to-present poll gap must be no more than
 10 seconds. The point-in-time delay is the ceiling of the maximum observed
 delay plus a five-second safety margin, capped by the 900-second dataset-model
 limit. Smaller samples remain `INSUFFICIENT_EVIDENCE` and produce a dataset
 model with `empirically_verified=false` and no evidence hash.
 
-A certification dataset with multiple symbols additionally requires this
-minimum for every requested symbol. Observations of SPY alone cannot certify
-the availability assumption for AAPL, MSFT, NVDA or QQQ. The local automated
-collector initially measures SPY only; other symbols remain research-only
-until they have their own bounded evidence.
+A certification dataset with multiple symbols requires this minimum for every
+requested symbol. Observations of SPY alone cannot certify the availability
+assumption for AAPL, MSFT, NVDA or QQQ. The local automated collector probes
+all five symbols concurrently at each selected five-minute event. It persists
+each successful observation separately and pauses a symbol after three
+consecutive failures in a session. The research panel reports counts per
+symbol; aggregate counts never imply readiness for an under-sampled symbol.
 
 Evidence is persisted atomically as canonical JSON named by its SHA-256 hash.
 Loading recomputes the complete observation set and rejects content or filename

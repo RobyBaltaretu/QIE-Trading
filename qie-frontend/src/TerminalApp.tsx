@@ -117,6 +117,7 @@ type ResearchProgress = {
     required_observations: number;
     required_sessions: number;
     model_delay_seconds: number | null;
+    by_symbol: { symbol: string; observations: number; sessions: number }[];
   };
   stream: {
     status: string;
@@ -594,6 +595,12 @@ function ResearchProgressPanel({
       />
     );
   const availability = progress.availability;
+  const slowestSymbol = availability.by_symbol.length
+    ? Math.min(...availability.by_symbol.map((row) => row.observations))
+    : null;
+  const fewestSessions = availability.by_symbol.length
+    ? Math.min(...availability.by_symbol.map((row) => row.sessions))
+    : null;
   const states: Record<string, string> = {
     WAITING_FOR_CALENDAR: "Esperando calendario",
     WAITING_FOR_SESSION: "Esperando apertura",
@@ -614,16 +621,23 @@ function ResearchProgressPanel({
   return (
     <div className="research-progress">
       <div>
-        <span>Disponibilidad de barras · SPY</span>
+        <span>Disponibilidad de barras · universo</span>
         <strong className="number">
-          {availability.observation_count ?? "—"} /{" "}
-          {availability.required_observations} observaciones
+          {slowestSymbol ?? "—"} / {availability.required_observations} por
+          símbolo
         </strong>
         <small>
-          {availability.session_count ?? "—"} / {availability.required_sessions}{" "}
-          sesiones ·{" "}
+          {fewestSessions ?? "—"} / {availability.required_sessions} sesiones
+          por símbolo ·{" "}
           {availabilityStates[availability.status] || availability.status}
         </small>
+        <div className="availability-symbols" aria-label="Muestras por símbolo">
+          {availability.by_symbol.map((row) => (
+            <span key={row.symbol}>
+              {row.symbol} <b className="number">{row.observations}</b>
+            </span>
+          ))}
+        </div>
       </div>
       <div>
         <span>Stream IEX autenticado</span>

@@ -123,12 +123,18 @@ def build_evidence(observations, minimum_observations=100, minimum_sessions=5,
         delays.append(delay)
     sessions = {_utc(item.event_start).date().isoformat() for item in observations}
     symbols = {item.symbol for item in observations}
+    by_symbol = {symbol: [] for symbol in symbols}
+    for item in observations:
+        by_symbol[item.symbol].append(item)
     maximum_delay = max(delays)
     model_delay = int(math.ceil(float(maximum_delay))) + safety_margin_seconds
     if model_delay > 900:
         raise AvailabilityProbeError("observed availability delay exceeds model limit")
-    qualified = (len(observations) >= minimum_observations
-                 and len(sessions) >= minimum_sessions)
+    qualified = all(
+        len(items) >= minimum_observations
+        and len({_utc(item.event_start).date() for item in items}) >= minimum_sessions
+        for items in by_symbol.values()
+    )
     status = "EMPIRICALLY_VERIFIED" if qualified else "INSUFFICIENT_EVIDENCE"
     projection = {
         "schema_version": SCHEMA, "status": status,

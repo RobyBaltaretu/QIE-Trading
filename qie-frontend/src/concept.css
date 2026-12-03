@@ -1729,6 +1729,25 @@ tbody tr:hover {
   line-height: 1.4;
   overflow-wrap: anywhere;
 }
+.availability-symbols {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 9px;
+}
+.availability-symbols span {
+  display: inline-flex;
+  gap: 6px;
+  padding: 3px 6px;
+  border: 1px solid var(--line-soft);
+  border-radius: 5px;
+  color: var(--subtle);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+}
+.availability-symbols b {
+  color: var(--text);
+}
 .research-progress p {
   grid-column: 1 / -1;
   margin: 3px 0 0;
