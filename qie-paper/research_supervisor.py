@@ -28,16 +28,32 @@ def _utc(value):
     return value.astimezone(UTC)
 
 
-def _write(path, state, now, error_class=None):
+def _valid_symbol_failures(value):
+    return (isinstance(value, dict) and set(value) == set(SYMBOLS)
+            and all(isinstance(item, dict) and set(item) == {"count", "error_class"}
+                    and isinstance(item["count"], int)
+                    and not isinstance(item["count"], bool)
+                    and 0 <= item["count"] <= 3
+                    and (item["error_class"] is None or
+                         (isinstance(item["error_class"], str)
+                          and item["error_class"].isidentifier()))
+                    for item in value.values()))
+
+
+def _write(path, state, now, error_class=None, symbol_failures=None):
     allowed = {"WAITING_FOR_CALENDAR", "WAITING_FOR_SESSION",
                "WAITING_FOR_CREDENTIALS", "STREAM_ACTIVE", "STREAM_RETRY",
                "AVAILABILITY_ACTIVE", "AVAILABILITY_RETRY", "AVAILABILITY_PAUSED"}
-    if state not in allowed or (error_class is not None and
-                                (not isinstance(error_class, str) or
-                                 not error_class.isidentifier())):
+    if (state not in allowed or (symbol_failures is not None and
+                                 not _valid_symbol_failures(symbol_failures)) or
+            (error_class is not None and
+             (not isinstance(error_class, str) or
+              not error_class.isidentifier()))):
         raise ValueError("supervisor state is invalid")
     document = {"schema_version": SCHEMA, "state": state,
                 "observed_at": _utc(now).isoformat(), "error_class": error_class}
+    if symbol_failures is not None:
+        document["symbol_failures"] = symbol_failures
     directory = os.path.dirname(os.path.abspath(path))
     os.makedirs(directory, exist_ok=True)
     descriptor, temporary = tempfile.mkstemp(prefix=".qie-supervisor-", dir=directory)
@@ -66,13 +82,17 @@ def _state(path, now):
             value = json.load(source)
         if value.get("schema_version") != SCHEMA:
             raise ValueError("unknown supervisor state")
+        symbol_failures = value.get("symbol_failures")
+        if symbol_failures is not None and not _valid_symbol_failures(symbol_failures):
+            raise ValueError("invalid collector diagnostics")
         observed = _utc(datetime.datetime.fromisoformat(value["observed_at"]))
         return {"state": value["state"], "observed_at": observed.isoformat(),
                 "fresh": 0 <= (_utc(now) - observed).total_seconds() <= 150,
-                "error_class": value.get("error_class")}
+                "error_class": value.get("error_class"),
+                "symbol_failures": symbol_failures or {}}
     except (OSError, ValueError, TypeError, KeyError, json.JSONDecodeError):
         return {"state": "NOT_RUNNING", "observed_at": None,
-                "fresh": False, "error_class": None}
+                "fresh": False, "error_class": None, "symbol_failures": {}}
 
 
 def calendar_window(runtime_root, modules, now):
@@ -289,10 +309,18 @@ def _collect_availability(stop, runtime_root, evidence_root, credentials, module
             raise _CollectionStopped()
 
     failures = {symbol: 0 for symbol in SYMBOLS}
+    last_errors = {symbol: None for symbol in SYMBOLS}
+
+    def diagnostics():
+        return {symbol: {"count": failures[symbol],
+                         "error_class": last_errors[symbol]} for symbol in SYMBOLS}
+
     while not stop.is_set():
         active_symbols = [symbol for symbol in SYMBOLS if failures[symbol] < 3]
         if not active_symbols:
-            _write(path, "AVAILABILITY_PAUSED", datetime.datetime.now(UTC))
+            _write(path, "AVAILABILITY_PAUSED", datetime.datetime.now(UTC),
+                   next((last_errors[symbol] for symbol in SYMBOLS
+                         if last_errors[symbol] is not None), None), diagnostics())
             return
         now = datetime.datetime.now(UTC)
         start = modules["availability_collector"].next_five_minute_event_start(now)
@@ -300,7 +328,7 @@ def _collect_availability(stop, runtime_root, evidence_root, credentials, module
                 start + datetime.timedelta(minutes=5, seconds=AVAILABILITY_MAX_WAIT_SECONDS)
                 >= session_close):
             return
-        _write(path, "AVAILABILITY_ACTIVE", now)
+        _write(path, "AVAILABILITY_ACTIVE", now, symbol_failures=diagnostics())
         if stop.wait(max(0, (start - now).total_seconds())):
             return
         def observe(symbol):
@@ -328,18 +356,20 @@ def _collect_availability(stop, runtime_root, evidence_root, credentials, module
                     finally:
                         connection.close()
                     failures[symbol] = 0
+                    last_errors[symbol] = None
                 except _CollectionStopped:
                     return
                 except Exception as exc:
                     failures[symbol] += 1
+                    last_errors[symbol] = exc.__class__.__name__
                     _write(path, "AVAILABILITY_RETRY", datetime.datetime.now(UTC),
-                           exc.__class__.__name__)
+                           exc.__class__.__name__, diagnostics())
         try:
             _register_availability(evidence_root, runtime_root, modules,
                                    datetime.datetime.now(UTC))
         except Exception as exc:
             _write(path, "AVAILABILITY_RETRY", datetime.datetime.now(UTC),
-                   exc.__class__.__name__)
+                   exc.__class__.__name__, diagnostics())
 
 
 def observe_forever(stop, runtime_root, evidence_root, secret_path, modules):

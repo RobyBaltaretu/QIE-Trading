@@ -120,6 +120,44 @@ class ResearchSupervisorTests(unittest.TestCase):
                              [1, 1, 1, 1, 1])
             self.assertEqual(progress["status"], "INSUFFICIENT_EVIDENCE")
 
+    def test_collector_pause_preserves_each_symbol_failure_class(self):
+        class NoWaitStop:
+            @staticmethod
+            def is_set():
+                return False
+
+            @staticmethod
+            def wait(unused_seconds):
+                return False
+
+        def unavailable(symbol, *unused, **unused_options):
+            if symbol == "SPY":
+                raise TimeoutError("private detail must not be persisted")
+            raise ValueError("different private detail")
+
+        modules = {**MODULES,
+                   "availability_collector": SimpleNamespace(
+                       next_five_minute_event_start=lambda now: now, observe=unavailable),
+                   "alpaca_fetch": SimpleNamespace(urllib_sender=lambda *unused: None),
+                   "alpaca_adapter": object()}
+        with tempfile.TemporaryDirectory() as root:
+            runtime = os.path.join(root, "runtime")
+            evidence = os.path.join(root, "evidence")
+            now = datetime.datetime.now(UTC)
+            supervisor._collect_availability(
+                NoWaitStop(), runtime, evidence, "paper", modules,
+                now - datetime.timedelta(minutes=1),
+                now + datetime.timedelta(minutes=30))
+            path = os.path.join(runtime, "availability-collector.json")
+            state = supervisor._state(path, datetime.datetime.now(UTC))
+            self.assertEqual(state["state"], "AVAILABILITY_PAUSED")
+            self.assertEqual(state["symbol_failures"]["SPY"],
+                             {"count": 3, "error_class": "TimeoutError"})
+            self.assertEqual(state["symbol_failures"]["QQQ"],
+                             {"count": 3, "error_class": "ValueError"})
+            with open(path, encoding="utf-8") as source:
+                self.assertNotIn("private detail", source.read())
+
     def test_closed_session_never_starts_network_stream(self):
         stop = threading.Event()
         with tempfile.TemporaryDirectory() as root:
