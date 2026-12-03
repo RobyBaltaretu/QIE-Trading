@@ -372,6 +372,16 @@ def main(argv=None):
         if args.command == "status":
             print(json.dumps(provider(), sort_keys=True, indent=2))
             return 0
+        def dashboard_provider():
+            view = modules["runtime"].open_read_runtime(runtime_root)
+            try:
+                now = datetime.datetime.now(datetime.timezone.utc)
+                return modules["runtime"].dashboard_state(
+                    view, _flags(secret_path, runtime_root, modules, now), now,
+                    modules["oms"], modules["risk_ledger"],
+                    modules["observability"], modules["performance"])
+            finally:
+                modules["runtime"].close_runtime(view)
         print("QIE Paper Console: http://127.0.0.1:%d" % args.port)
         with modules["process_lock"].ProcessLock(lock_path):
             observation_path = os.path.join(runtime_root, "paper-observation.json")
@@ -401,7 +411,7 @@ def main(argv=None):
             research_observer.start()
             try:
                 modules["dashboard"].serve(
-                    provider, port=args.port,
+                    dashboard_provider, port=args.port,
                     evidence_provider=lambda: _dashboard_evidence(runtime_root, modules),
                     bars_provider=lambda symbol: modules["dashboard_reads"].bars(
                         runtime_root, symbol, modules["stream_health"]),

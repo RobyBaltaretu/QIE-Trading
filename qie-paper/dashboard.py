@@ -4,7 +4,7 @@
 import json
 import os
 import sqlite3
-from http.server import BaseHTTPRequestHandler, HTTPServer
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
 
 
@@ -185,15 +185,25 @@ def handler(state_provider, evidence_provider=None, bars_provider=None,
     return DashboardHandler
 
 
-def serve(state_provider, host="127.0.0.1", port=8765, evidence_provider=None,
-          bars_provider=None, audit_provider=None, paper_provider=None,
-          chart_provider=None, chart_summary_provider=None,
-          research_provider=None, private_provider=None, private_auth=None):
+def create_server(state_provider, host="127.0.0.1", port=8765, evidence_provider=None,
+                  bars_provider=None, audit_provider=None, paper_provider=None,
+                  chart_provider=None, chart_summary_provider=None,
+                  research_provider=None, private_provider=None, private_auth=None):
     if host not in {"127.0.0.1", "::1", "localhost"}:
         raise ValueError("QIE dashboard may bind only to loopback")
-    server = HTTPServer((host, port), handler(
+    return ThreadingHTTPServer((host, port), handler(
         state_provider, evidence_provider, bars_provider, audit_provider,
         paper_provider, chart_provider, chart_summary_provider,
         research_provider, private_provider, private_auth,
     ))
+
+
+def serve(state_provider, host="127.0.0.1", port=8765, evidence_provider=None,
+          bars_provider=None, audit_provider=None, paper_provider=None,
+          chart_provider=None, chart_summary_provider=None,
+          research_provider=None, private_provider=None, private_auth=None):
+    server = create_server(
+        state_provider, host, port, evidence_provider, bars_provider, audit_provider,
+        paper_provider, chart_provider, chart_summary_provider,
+        research_provider, private_provider, private_auth)
     server.serve_forever()

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { AuditReadView, MarketReadView, observedSymbols } from "./ReadViews";
 import { PrivatePaper } from "./PrivatePaper";
+import { FunctionalView } from "./FunctionalViews";
 
 type Route =
   | "overview"
@@ -172,6 +173,31 @@ const groups: Group[] = [
   },
 ];
 const pages = groups.flatMap((group) => group.pages);
+const pageDescriptions: Record<Route, string> = {
+  overview:
+    "Estado operativo, mercado y riesgo en un único espacio de trabajo.",
+  market: "Explora el histórico IEX de cinco activos con procedencia visible.",
+  symbol: "Navega velas, volumen y sesiones completas sin perder contexto.",
+  opportunities: "Candidatos observados y razones explícitas para abstenerse.",
+  positions:
+    "Inventario paper, conciliación y posiciones privadas bajo acceso de operador.",
+  orders: "Intents del OMS, estados de ejecución y protección bracket.",
+  recommendation: "De una hipótesis cuantitativa a una decisión trazable.",
+  ticket:
+    "Control final de una orden paper; envío bloqueado sin permiso exacto.",
+  risk: "Presupuesto de riesgo, límites y estado del kill switch.",
+  account: "Separación entre el capital interno QIE y la cuenta Alpaca Paper.",
+  universe:
+    "Activos habilitados y observados; elegibilidad distinta de oportunidad.",
+  data: "Calendario, disponibilidad por símbolo y artefactos con hash verificable.",
+  strategies: "Tres hipótesis deterministas pendientes de evidencia real.",
+  certification: "Gates de datos, cuantitativos y operativos para paper.",
+  performance:
+    "Seguimiento de sesiones paper sin resultados financieros inferidos.",
+  calendar: "Horario regular, próxima sesión y calendario registrado.",
+  health: "Frescura de fuentes, stream, supervisor y barreras de seguridad.",
+  audit: "Eventos del ledger paper con cadena de integridad verificable.",
+};
 const gateNames: Record<string, string> = {
   credentials_ready: "Credenciales paper",
   owner_authorized: "Programa paper autorizado",
@@ -1130,7 +1156,12 @@ export function TerminalApp() {
   const status = statusRead.value,
     paper = paperRead.value?.fresh ? paperRead.value : null,
     evidence = evidenceRead.value?.items || [];
-  const watchBars = useWatchBars(route === "overview" || route === "universe");
+  const watchBars = useWatchBars(
+    route === "overview" ||
+      route === "universe" ||
+      route === "opportunities" ||
+      route === "market",
+  );
   const current = pages.find((page) => page.id === route)!;
   function navigate(next: Route) {
     navigated.current = true;
@@ -1171,7 +1202,46 @@ export function TerminalApp() {
           onSymbol={chooseSymbol}
         />
       );
-    if (route === "market" || route === "symbol")
+    if (
+      route === "opportunities" ||
+      route === "recommendation" ||
+      route === "ticket" ||
+      route === "strategies" ||
+      route === "certification" ||
+      route === "performance"
+    )
+      return (
+        <FunctionalView
+          route={route}
+          gates={status.gates}
+          evidence={evidence}
+          symbols={observedSymbols.map((item) => ({
+            symbol: item,
+            bar_count: watchBars[item]?.bar_count ?? null,
+          }))}
+          paperSessions={status.data.paper_sessions}
+          paperSessionsRemaining={status.data.paper_sessions_remaining}
+          orderCount={status.oms.intent_count}
+          onNavigate={navigate}
+          onSymbol={chooseSymbol}
+        />
+      );
+    if (route === "market")
+      return (
+        <>
+          <Panel title="Mercado observado" kicker="BARRAS HISTÓRICAS · IEX">
+            <Watchlist paper={paper} bars={watchBars} onSymbol={chooseSymbol} />
+          </Panel>
+          <MarketReadView
+            symbol={symbol}
+            onSymbol={(value) => {
+              setSymbol(value as (typeof observedSymbols)[number]);
+              window.localStorage.setItem("qie:observed-symbol", value);
+            }}
+          />
+        </>
+      );
+    if (route === "symbol")
       return (
         <MarketReadView
           symbol={symbol}
@@ -1415,7 +1485,7 @@ export function TerminalApp() {
           </Panel>
         </div>
       );
-    if (route === "data" || route === "strategies" || route === "certification")
+    if (route === "data")
       return (
         <>
           <div className="stat-row">
@@ -1435,65 +1505,14 @@ export function TerminalApp() {
               note="No se infiere rentabilidad"
             />
           </div>
-          {route === "data" && (
-            <Panel
-              title="Captura verificable"
-              kicker="PROGRESO REAL · SIN GATES FICTICIOS"
-            >
-              <ResearchProgressPanel progress={researchRead.value} />
-            </Panel>
-          )}
           <Panel
-            title={
-              route === "data"
-                ? "Dataset y procedencia"
-                : route === "strategies"
-                  ? "Estrategias y replay"
-                  : "Certificación cuantitativa"
-            }
-            kicker="EVIDENCIA VERIFICADA"
+            title="Captura verificable"
+            kicker="PROGRESO REAL · SIN GATES FICTICIOS"
           >
-            {" "}
-            <EvidenceTable
-              items={
-                route === "data"
-                  ? evidence
-                  : evidence.filter((item) =>
-                      ["DATASET", "QUANT_GATE"].includes(item.kind),
-                    )
-              }
-            />
+            <ResearchProgressPanel progress={researchRead.value} />
           </Panel>
-        </>
-      );
-    if (route === "performance")
-      return (
-        <>
-          <div className="stat-row">
-            <Metric
-              label="Sesiones paper"
-              value={String(status.data.paper_sessions)}
-              note="Observadas"
-            />
-            <Metric
-              label="Restantes"
-              value={String(status.data.paper_sessions_remaining)}
-              note="Hasta revisión"
-            />
-            <Metric
-              label="Órdenes QIE"
-              value={String(status.oms.intent_count)}
-              note="No equivalen a PnL"
-            />
-          </div>
-          <Panel
-            title="Calidad en observación"
-            kicker="SIN RESULTADOS FINANCIEROS INVENTADOS"
-          >
-            <Empty
-              title="Muestra paper insuficiente"
-              detail="Las métricas de rendimiento aparecerán cuando haya sesiones y operaciones verificadas. Un número de sesiones no demuestra esperanza matemática positiva."
-            />
+          <Panel title="Dataset y procedencia" kicker="EVIDENCIA VERIFICADA">
+            <EvidenceTable items={evidence} />
           </Panel>
         </>
       );
@@ -1547,33 +1566,7 @@ export function TerminalApp() {
           </Panel>
         </div>
       );
-    const phase =
-      route === "opportunities"
-        ? "Oportunidades"
-        : route === "recommendation"
-          ? "Recomendación"
-          : "Ticket paper";
-    return (
-      <div className="two-column">
-        <Panel title={phase} kicker="FLUJO CUANTITATIVO">
-          <Empty
-            title={
-              route === "ticket"
-                ? "Ticket inactivo"
-                : "Aún no hay candidatos elegibles"
-            }
-            detail={
-              route === "ticket"
-                ? "La vista no permite enviar órdenes. Faltan recomendación elegible, reserva de riesgo, preflight y permiso exacto."
-                : "El motor se abstiene mientras dataset y certificación cuantitativa no aporten evidencia suficiente."
-            }
-          />
-        </Panel>
-        <Panel title="Requisitos para avanzar" kicker="NO-GO POR DEFECTO">
-          <GateList status={status} />
-        </Panel>
-      </div>
-    );
+    return <div role="alert">Vista no disponible.</div>;
   };
   return (
     <div className="terminal">
@@ -1678,13 +1671,7 @@ export function TerminalApp() {
               <h1 id="page-title" tabIndex={-1}>
                 {current.title}
               </h1>
-              <p>
-                {route === "overview"
-                  ? "Tu mesa de investigación, riesgo y operación paper en un vistazo."
-                  : route === "market" || route === "symbol"
-                    ? "Historial IEX navegable de cinco activos, con origen y corte temporal visibles."
-                    : "Datos trazables y decisiones con gates explícitos."}
-              </p>
+              <p>{pageDescriptions[route]}</p>
             </div>
             <div className="page-context">
               <span>QIE · {status?.mode || "CARGANDO"}</span>

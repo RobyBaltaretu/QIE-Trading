@@ -1,0 +1,472 @@
+/* QIE visual language: glass is reserved for navigation and controls.
+   Financial content stays on stable opaque surfaces for legibility. */
+:root {
+  font-family:
+    -apple-system, BlinkMacSystemFont, "Segoe UI Variable", "Segoe UI",
+    ui-sans-serif, system-ui, sans-serif;
+  --canvas: #08111d;
+  --sidebar: #101a2a;
+  --panel: #132031;
+  --panel-raised: #1a2a3e;
+  --panel-hover: #22364e;
+  --line: #33475e;
+  --line-soft: #293d52;
+  --text: #f4f8ff;
+  --muted: #b7c8da;
+  --subtle: #91a8c0;
+  --aqua: #9dc2ff;
+  --cyan: #a7d6ff;
+  --up: #76e3bd;
+  --down: #ff9ea9;
+  --amber: #ffce8b;
+  --focus: #c1e1ff;
+  color: var(--text);
+  background: var(--canvas);
+}
+
+html {
+  background: var(--canvas);
+}
+
+body {
+  background:
+    radial-gradient(ellipse 52vw 60vh at 88% -12%, #274a8066, transparent 72%),
+    radial-gradient(ellipse 35vw 40vh at 25% 94%, #20385866, transparent 78%),
+    linear-gradient(160deg, #08111d, #0d1828 56%, #0c1624);
+}
+
+.terminal {
+  position: relative;
+  isolation: isolate;
+}
+
+.terminal::before {
+  content: "";
+  position: fixed;
+  z-index: -1;
+  width: 42vw;
+  height: 42vw;
+  right: -14vw;
+  top: 16vh;
+  border-radius: 50%;
+  background: #347ac019;
+  filter: blur(72px);
+  pointer-events: none;
+}
+
+.sidebar {
+  width: 254px;
+  margin: 12px 0 12px 12px;
+  height: calc(100vh - 24px);
+  top: 12px;
+  border: 1px solid #d5e8ff2b;
+  border-radius: 24px;
+  background:
+    linear-gradient(150deg, #ffffff1b, #b5d8ff09 30%, #071525b8 72%), #101b2bc9;
+  box-shadow:
+    inset 0 1px 0 #ffffff35,
+    0 20px 55px #01061366;
+  backdrop-filter: blur(24px) saturate(135%);
+  -webkit-backdrop-filter: blur(24px) saturate(135%);
+  scrollbar-color: #506b88 transparent;
+}
+
+.brand {
+  padding: 26px 19px 18px;
+}
+
+.brand-glyph {
+  width: 44px;
+  height: 44px;
+  border-radius: 15px;
+  color: #0c1a29;
+  background: linear-gradient(145deg, #e5f7ff, #7aaff7 68%, #7093e2);
+  box-shadow:
+    inset 0 1px 0 #fff,
+    0 8px 26px #6aa9ff55;
+}
+
+.brand-glyph span {
+  color: #456ca6;
+}
+
+.brand small {
+  color: #adbed4;
+  letter-spacing: 0.12em;
+}
+
+.paper-chip {
+  margin: 4px 13px 15px;
+  border-color: #94d9c84a;
+  border-radius: 14px;
+  background: linear-gradient(125deg, #4fe0bb24, #1d405653);
+  box-shadow: inset 0 1px 0 #c6fff022;
+}
+
+.paper-chip i,
+.sidebar-indicator {
+  background: var(--up);
+  box-shadow: 0 0 0 4px #76e3bd22;
+}
+
+.paper-chip b {
+  color: var(--up);
+}
+
+.nav-group {
+  margin: 9px 0 18px;
+}
+
+.nav-label {
+  color: #91a9c5;
+}
+
+.nav-group button {
+  border: 1px solid transparent;
+  border-radius: 11px;
+  transition:
+    background 150ms ease,
+    border-color 150ms ease,
+    transform 150ms ease;
+}
+
+.nav-group button:hover {
+  color: #fff;
+  border-color: #b6d6ff24;
+  background: #d3e8ff14;
+  transform: translateX(2px);
+}
+
+.nav-group button.active {
+  color: #f7fbff;
+  border: 1px solid #b9d8ff48;
+  border-left: 1px solid #b9d8ff48;
+  background: linear-gradient(110deg, #8cb8f84d, #cce4ff13);
+  box-shadow:
+    inset 0 1px 0 #fff4,
+    0 6px 20px #06142655;
+}
+
+.nav-group button.active svg {
+  color: #d4eaff;
+}
+
+.sidebar-bottom {
+  border-top: 1px solid #d9e8ff1b;
+  color: #bad1e3;
+}
+
+.work-area {
+  min-width: 0;
+}
+
+.topbar {
+  height: 66px;
+  top: 12px;
+  margin: 12px 16px 0;
+  padding: 0 22px;
+  border: 1px solid #d5e8ff29;
+  border-radius: 20px;
+  background:
+    linear-gradient(120deg, #eaf5ff16, #7695cb0a 40%, #d2e7ff12), #142237cc;
+  box-shadow:
+    inset 0 1px 0 #ffffff31,
+    0 10px 32px #020a1566;
+  backdrop-filter: blur(22px) saturate(145%);
+  -webkit-backdrop-filter: blur(22px) saturate(145%);
+}
+
+.workspace-label {
+  color: #b3c9df;
+}
+
+.top-left strong {
+  color: #f5f9ff;
+}
+
+.market-pill,
+.search-trigger,
+.broker-chart-actions button,
+.broker-symbol-tabs button,
+.broker-range-row button,
+.private-paper-unlock button,
+.hero-bottom button {
+  border: 1px solid #cfe5ff32;
+  background: linear-gradient(155deg, #ffffff20, #7295bb10), #192b3bb8;
+  box-shadow: inset 0 1px 0 #ffffff27;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+.market-pill {
+  color: #ffd59b;
+  border-color: #ffda9844;
+}
+
+.market-pill:has(i.open) {
+  color: var(--up);
+  border-color: #8cebc066;
+  background: #1a433875;
+}
+
+.search-trigger {
+  color: #d8e7f6;
+  border-radius: 11px;
+}
+
+.search-trigger:hover,
+.broker-chart-actions button:hover,
+.broker-symbol-tabs button:hover,
+.broker-range-row button:hover {
+  border-color: #c3ddff88;
+  background: #d2e7ff2c;
+}
+
+main {
+  max-width: 1760px;
+  padding: 34px 32px 72px;
+}
+
+.page-intro {
+  align-items: flex-start;
+  padding: 5px 2px 6px;
+  margin-bottom: 25px;
+}
+
+.eyebrow,
+.panel-kicker,
+.card-overline {
+  color: #a7c7f5;
+}
+
+.page-intro h1 {
+  margin-top: 8px;
+  font-size: clamp(31px, 3vw, 46px);
+  font-weight: 720;
+  letter-spacing: -0.058em;
+}
+
+.page-intro p {
+  max-width: 680px;
+  color: #b9c9dc;
+  font-size: 13px;
+}
+
+.page-context {
+  padding: 11px 14px;
+  border: 1px solid #a9ccf626;
+  border-radius: 13px;
+  background: #ffffff0b;
+}
+
+.page-context span {
+  color: #c8dfff;
+}
+
+.panel,
+.card,
+.readiness-card,
+.session-card,
+.metric,
+.broker-chart-card {
+  border: 1px solid #b6d4f326;
+  border-radius: 19px;
+  background: linear-gradient(156deg, #1b2b3d, #111e2e 75%);
+  box-shadow:
+    inset 0 1px 0 #dceeff12,
+    0 18px 38px #03101f36;
+}
+
+.panel-heading,
+.card-head {
+  border-bottom-color: #a9c8e51c;
+}
+
+.panel-heading h2,
+.card-head h2 {
+  color: #f3f8ff;
+  font-size: 16px;
+}
+
+.metric {
+  min-height: 125px;
+  padding: 19px;
+}
+
+.metric strong {
+  font-size: clamp(21px, 2vw, 29px);
+}
+
+.desk-tape {
+  gap: 10px;
+  background: transparent;
+  border: 0;
+  overflow: visible;
+}
+
+.desk-tape > div {
+  border: 1px solid #c8e2ff24;
+  border-radius: 14px;
+  background: #18283a;
+  box-shadow: inset 0 1px 0 #ffffff14;
+}
+
+.balance-hero {
+  border: 1px solid #d5eaff77;
+  border-radius: 22px;
+  background:
+    radial-gradient(circle at 82% 10%, #ffffff72, transparent 35%),
+    linear-gradient(123deg, #bddbff, #8fbaf2 48%, #7099de);
+  color: #11233d;
+  box-shadow:
+    inset 0 1px 0 #fff,
+    0 20px 46px #4269aa44;
+}
+
+.balance-hero .orb {
+  border-color: #ffffff9b;
+}
+
+.balance-hero p {
+  opacity: 0.86;
+}
+
+.hero-bottom {
+  border-top-color: #365a8b44;
+}
+
+.hero-bottom button {
+  color: #10233d;
+  background: #ffffff7d;
+  border-color: #ffffff9e;
+}
+
+.readiness-card,
+.session-card {
+  background:
+    radial-gradient(circle at 75% 0, #739ce623, transparent 52%),
+    linear-gradient(160deg, #1b2c40, #111e2e);
+}
+
+.session-orb {
+  color: #ffd69d;
+  border-color: #ffda9855;
+  background: #a6733029;
+}
+
+.session-orb.open {
+  color: var(--up);
+  border-color: #87e3bb5c;
+  background: #2f94712b;
+}
+
+.ring-track {
+  stroke: #33485e;
+}
+
+.research-progress > div,
+.private-paper-metrics > div,
+.private-paper-unlock input,
+.empty-state {
+  border-color: #b9d4f326;
+  background: #0e1b2a;
+}
+
+.research-progress > div,
+.private-paper-metrics > div {
+  border-radius: 14px;
+}
+
+.availability-symbols span {
+  border-color: #a4c4e940;
+  background: #56749d1f;
+}
+
+.text-action,
+.fv-link {
+  color: #b2d0ff;
+}
+
+.text-action:hover,
+.fv-link:hover {
+  color: #e6f2ff;
+}
+
+.command-overlay {
+  background: #020b18b9;
+  backdrop-filter: blur(9px);
+}
+
+.command {
+  border: 1px solid #d4e8ff5c;
+  border-radius: 20px;
+  background: #162639eb;
+  box-shadow:
+    0 28px 80px #020916a6,
+    inset 0 1px 0 #ffffff38;
+  backdrop-filter: blur(30px);
+}
+
+.command input {
+  color: #f3f8ff;
+  background: #0e1b2a;
+  border-color: #b9d7f63b;
+}
+
+@media (max-width: 720px) {
+  .sidebar {
+    width: auto;
+    height: auto;
+    margin: 8px 8px 0;
+    top: 0;
+    border-radius: 18px;
+  }
+  .topbar {
+    margin: 8px 8px 0;
+    top: 8px;
+    border-radius: 15px;
+  }
+  main {
+    padding: 24px 16px 55px;
+  }
+  .page-intro h1 {
+    font-size: 32px;
+  }
+  .desk-tape {
+    gap: 6px;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .sidebar,
+  .topbar,
+  .command,
+  .market-pill,
+  .search-trigger {
+    background: #142438;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    border-color: #a7c8eb;
+  }
+  .panel,
+  .card,
+  .metric {
+    border-color: #8caaca;
+  }
+}
+
+@media (forced-colors: active) {
+  .sidebar,
+  .topbar,
+  .panel,
+  .card,
+  .metric,
+  .fv-section,
+  .fv-hero {
+    forced-color-adjust: auto;
+    border: 1px solid CanvasText;
+    background: Canvas;
+    color: CanvasText;
+    backdrop-filter: none;
+  }
+}

@@ -2,6 +2,7 @@
 """Local SQLite/WAL runtime composition and dashboard projection for QIE paper."""
 
 import os
+import sqlite3
 from typing import NamedTuple
 
 
@@ -49,6 +50,26 @@ def open_runtime(root, oms_module, reservations_module, risk_module,
 def close_runtime(runtime):
     for connection in runtime[1:]:
         connection.close()
+
+
+def open_read_runtime(root):
+    """Use thread-local read connections for concurrent dashboard requests."""
+    root = os.path.abspath(os.fspath(root))
+    connections = []
+    try:
+        for name in ("oms", "reservations", "risk", "audit", "performance"):
+            path = os.path.join(root, name + ".sqlite3")
+            if not os.path.isfile(path):
+                raise RuntimeError("runtime ledger is unavailable")
+            connection = sqlite3.connect(path, timeout=5)
+            connection.execute("PRAGMA busy_timeout=5000")
+            connection.execute("PRAGMA query_only=ON")
+            connections.append(connection)
+        return RuntimeConnections(root, *connections)
+    except Exception:
+        for connection in connections:
+            connection.close()
+        raise
 
 
 def dashboard_state(runtime, external_flags, now, oms_module, risk_module,

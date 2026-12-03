@@ -16,6 +16,51 @@ class DashboardTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             dashboard._safe({"api_key": "never"})
 
+    def test_slow_private_read_does_not_block_status(self):
+        entered = threading.Event()
+        release = threading.Event()
+        errors = []
+
+        def private_provider():
+            entered.set()
+            if not release.wait(3):
+                raise TimeoutError("test private read timed out")
+            return {"account": {"status": "ACTIVE"}}
+
+        server = dashboard.create_server(
+            lambda: {"readiness": "BLOCKED"}, port=0,
+            private_provider=private_provider,
+            private_auth=lambda token: token == "valid-token")
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+
+        def read_private():
+            try:
+                request = urllib.request.Request(
+                    "http://127.0.0.1:%d/api/private/account" % server.server_port,
+                    headers={"X-QIE-Operator-Token": "valid-token"})
+                with urllib.request.urlopen(request, timeout=4) as response:
+                    response.read()
+            except Exception as exc:
+                errors.append(exc)
+
+        pending = threading.Thread(target=read_private, daemon=True)
+        pending.start()
+        try:
+            self.assertTrue(entered.wait(2))
+            with urllib.request.urlopen(
+                    "http://127.0.0.1:%d/api/status" % server.server_port,
+                    timeout=1) as response:
+                self.assertEqual(json.loads(response.read())["readiness"],
+                                 "BLOCKED")
+        finally:
+            release.set()
+            pending.join(4)
+            server.shutdown()
+            server.server_close()
+            thread.join(4)
+        self.assertEqual(errors, [])
+
     def test_local_status_endpoint(self):
         state = {"mode": "RESEARCH_ONLY", "readiness": "BLOCKED",
                  "risk": {}, "oms": {}, "data": {}, "blockers": ["credentials"]}
