@@ -127,7 +127,8 @@ def _validate_fx(fx_rate, decision_at):
     return _decimal(fx_rate.quote_per_base, "FX rate", Decimal("0"), strict=True)
 
 
-def size_long(request, risk_policy, fx_rate, fractional_precision=6, minimum_notional_usd="1"):
+def size_long(request, risk_policy, fx_rate, fractional_precision=6,
+              minimum_notional_usd="1", maximum_quantity=None):
     if not isinstance(request, SizingRequest) or request.schema_version != SIZING_SCHEMA:
         return _empty(request, SizingOutcome.BLOCK, SizingReason.SCHEMA_INVALID)
     if request.mode != RESEARCH_ONLY:
@@ -155,6 +156,9 @@ def size_long(request, risk_policy, fx_rate, fractional_precision=6, minimum_not
         )
     if (not isinstance(fractional_precision, int) or isinstance(fractional_precision, bool)
             or not 0 <= fractional_precision <= 9
+            or (maximum_quantity is not None and
+                (not isinstance(maximum_quantity, int)
+                 or isinstance(maximum_quantity, bool) or maximum_quantity < 1))
             or not isinstance(request.existing_symbol_position, bool)):
         return _empty(
             request, SizingOutcome.BLOCK, SizingReason.SCHEMA_INVALID,
@@ -228,8 +232,13 @@ def size_long(request, risk_policy, fx_rate, fractional_precision=6, minimum_not
     quantity_by_risk = Decimal(available_risk) / risk_per_share_minor
     quantity_by_exposure = Decimal(available_exposure) / notional_per_share_minor
     binding = "RISK" if quantity_by_risk <= quantity_by_exposure else binding_exposure
+    if maximum_quantity is not None and Decimal(maximum_quantity) <= min(
+            quantity_by_risk, quantity_by_exposure):
+        binding = "QUANTITY"
     precision = Decimal("1").scaleb(-fractional_precision)
-    quantity = min(quantity_by_risk, quantity_by_exposure).quantize(
+    quantity = min(quantity_by_risk, quantity_by_exposure,
+                   Decimal(maximum_quantity) if maximum_quantity is not None
+                   else quantity_by_risk).quantize(
         precision, rounding=ROUND_DOWN,
     )
     notional_usd = entry * quantity

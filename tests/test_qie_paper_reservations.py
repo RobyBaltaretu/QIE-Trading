@@ -70,6 +70,29 @@ class PaperReservationTests(unittest.TestCase):
                 self.connection, item, oms.build_intent(item, permit, NOW), NOW,
             )
 
+    def test_revised_individual_and_aggregate_limits_reject_excess(self):
+        for index in (1, 2):
+            reservations.reserve(
+                self.connection,
+                reservations.derive_reservation_id("rec-%d" % index, "c" * 64),
+                "%064x" % index, "c" * 64, 500, 40_000,
+                NOW, NOW + datetime.timedelta(minutes=5),
+            )
+        with self.assertRaises(reservations.PaperReservationError):
+            reservations.reserve(
+                self.connection,
+                reservations.derive_reservation_id("rec-3", "c" * 64),
+                "a" * 64, "c" * 64, 1, 1,
+                NOW, NOW + datetime.timedelta(minutes=5),
+            )
+        with self.assertRaises(reservations.PaperReservationError):
+            reservations.reserve(
+                self.connection,
+                reservations.derive_reservation_id("rec-4", "c" * 64),
+                "a" * 64, "c" * 64, 1, 75_001,
+                NOW, NOW + datetime.timedelta(minutes=5),
+            )
+
 
 if __name__ == "__main__":
     unittest.main()

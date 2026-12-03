@@ -1,5 +1,11 @@
 # QIE Alpaca paper first-order runbook
 
+**Capital transition hold (2026-12-03):** The owner selected EUR 1,000 of
+simulated capital and EUR 750 per symbol in ADR-012. The code stages these
+limits, but Central Brain formal approval is pending and the operator's owner
+gate remains false. Do not use the release steps below until the ADR is
+approved, the policy is activated and a fresh readiness review passes.
+
 ## Invariants
 
 - `api.alpaca.markets` is forbidden. Only `paper-api.alpaca.markets` is valid.
@@ -8,7 +14,8 @@
 - `RESEARCH_ONLY` may issue allowlisted GET requests when network access is
   explicitly enabled. It cannot POST or DELETE.
 - The first release is one whole-share, long, regular-hours day-limit bracket.
-- The internal EUR 200 ledger, not Alpaca buying power, controls exposure.
+- The internal QIE ledger, not Alpaca buying power, controls exposure. The
+  staged v2 reference is EUR 1,000; activation remains blocked as above.
 - A timeout after POST is `SUBMISSION_UNKNOWN`; never submit again. Query by
   `client_order_id` until reconciled or invoke the kill-switch runbook.
 
@@ -68,7 +75,8 @@ and broker bracket lifetime remain execution-model validation items.
 2. Verify current account, asset, clock, orders and positions from the paper host.
 3. Verify IEX stream health, zero gaps and fresh calendar/data snapshots.
 4. Verify local/broker positions match, no open orders and no unknown submit.
-5. Verify the durable risk reservation, EUR 1 risk and EUR 50 symbol cap.
+5. After ADR-012 approval and activation, verify the durable risk reservation,
+   EUR 5 risk and EUR 750 symbol cap for exactly one share.
 6. Obtain the exact short-lived owner reply for that recommendation and rerun
    the execution preflight immediately before submission.
 

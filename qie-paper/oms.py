@@ -196,16 +196,16 @@ def build_intent(release, permit, now):
     entry = _decimal(release.entry_price, "entry")
     stop = _decimal(release.stop_price, "stop")
     target = _decimal(release.target_price, "target")
-    if quantity != quantity.to_integral_value() or quantity < 1:
-        raise OmsError("first QIE paper order requires whole-share quantity")
+    if quantity != 1:
+        raise OmsError("QIE paper v1 requires exactly one whole share")
     if not stop < entry < target:
         raise OmsError("paper bracket price geometry is invalid")
     if (not isinstance(release.risk_minor, int) or isinstance(release.risk_minor, bool)
-            or release.risk_minor <= 0 or release.risk_minor > 100
+            or release.risk_minor <= 0 or release.risk_minor > 500
             or not isinstance(release.notional_minor, int)
             or isinstance(release.notional_minor, bool)
-            or release.notional_minor <= 0 or release.notional_minor > 5000):
-        raise OmsError("paper release exceeds EUR 1 risk or EUR 50 symbol exposure")
+            or release.notional_minor <= 0 or release.notional_minor > 75_000):
+        raise OmsError("paper release exceeds EUR 5 risk or EUR 750 symbol exposure")
     core = {
         "recommendation_hash": release.recommendation_hash,
         "symbol": release.symbol.strip().upper(),

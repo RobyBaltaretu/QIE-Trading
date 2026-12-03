@@ -68,8 +68,9 @@ class PaperOmsTests(unittest.TestCase):
 
     def test_fractional_or_limit_breach_fails_closed(self):
         for item in (
-                release(quantity="0.5"), release(risk_minor=101),
-                release(notional_minor=5001), release(side="SHORT")):
+                release(quantity="0.5"), release(quantity="2"),
+                release(risk_minor=501),
+                release(notional_minor=75_001), release(side="SHORT")):
             with self.subTest(item=item):
                 with self.assertRaises(oms.OmsError):
                     self.intent(item)
@@ -87,7 +88,7 @@ class PaperOmsTests(unittest.TestCase):
         self.assertEqual(state.broker_order_id, "broker-1")
 
     def test_partial_fills_are_aggregated_and_execution_ids_deduplicated(self):
-        intent = self.intent(release(quantity="2", notional_minor=5000))
+        intent = self.intent()
         oms.register_intent(self.connection, intent, NOW)
         oms.mark_submit_started(self.connection, intent.intent_id, NOW)
         oms.acknowledge(self.connection, intent.intent_id, "broker-1", "new", NOW)
@@ -96,11 +97,11 @@ class PaperOmsTests(unittest.TestCase):
                          oms.IntentStatus.PARTIALLY_FILLED)
         with self.assertRaises(oms.OmsError):
             oms.record_fill(self.connection, intent.intent_id, "exec-1", "0.5", "40", NOW)
-        oms.record_fill(self.connection, intent.intent_id, "exec-2", "1.5", "40.2", NOW)
+        oms.record_fill(self.connection, intent.intent_id, "exec-2", "0.5", "40.2", NOW)
         state = oms.get_state(self.connection, intent.intent_id)
         self.assertEqual(state.status, oms.IntentStatus.FILLED)
-        self.assertEqual(state.filled_quantity, "2.0")
-        self.assertEqual(state.average_fill_price, "40.15")
+        self.assertEqual(state.filled_quantity, "1.0")
+        self.assertEqual(state.average_fill_price, "40.1")
 
     def test_duplicate_register_tamper_and_invalid_transition_fail(self):
         intent = self.intent()

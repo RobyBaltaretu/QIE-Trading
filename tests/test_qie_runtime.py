@@ -3,11 +3,13 @@ import os
 import sqlite3
 import tempfile
 import unittest
+from unittest import mock
 
 from _load import load
 
 
 runtime = load("qie-paper", "runtime")
+operator_cli = load("qie-paper", "operator_cli")
 oms = load("qie-paper", "oms")
 reservations = load("qie-paper", "reservations")
 risk = load("qie-paper", "risk_ledger")
@@ -17,6 +19,13 @@ NOW = datetime.datetime(2026, 12, 1, 15, tzinfo=datetime.timezone.utc)
 
 
 class RuntimeTests(unittest.TestCase):
+    def test_owner_gate_stays_closed_pending_replacement_adr(self):
+        with tempfile.TemporaryDirectory() as temporary, \
+                mock.patch.object(operator_cli, "_credentials_ready", return_value=True):
+            flags = operator_cli._flags("unused", temporary, {"runtime": runtime}, NOW)
+            self.assertTrue(flags["credentials_ready"])
+            self.assertFalse(flags["owner_authorized"])
+
     def test_read_connection_pins_snapshot_without_schema_writes(self):
         with tempfile.TemporaryDirectory() as temporary:
             path = os.path.join(temporary, "ledger.sqlite3")
@@ -45,6 +54,17 @@ class RuntimeTests(unittest.TestCase):
             finally:
                 writer.close()
 
+    def test_legacy_order_activity_blocks_automatic_capital_migration(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            connection = sqlite3.connect(os.path.join(temporary, "oms.sqlite3"))
+            connection.execute("CREATE TABLE paper_oms_events(x INTEGER)")
+            connection.execute("INSERT INTO paper_oms_events VALUES(1)")
+            connection.commit()
+            connection.close()
+            with self.assertRaises(runtime.RuntimeError):
+                runtime.open_runtime(temporary, oms, reservations, risk, audit,
+                                     performance)
+
     def test_dashboard_reader_uses_independent_query_only_connections(self):
         with tempfile.TemporaryDirectory() as temporary:
             writer = runtime.open_runtime(
@@ -57,6 +77,12 @@ class RuntimeTests(unittest.TestCase):
                     state = runtime.dashboard_state(
                         reader, flags, NOW, oms, risk, audit, performance)
                     self.assertEqual(state["readiness"], "BLOCKED")
+                    self.assertEqual(
+                        (state["limits"]["capital_minor"],
+                         state["limits"]["symbol_exposure_minor"],
+                         state["limits"]["trade_risk_minor"]),
+                        (100_000, 75_000, 500),
+                    )
                     with self.assertRaises(sqlite3.OperationalError):
                         reader.risk.execute("CREATE TABLE reader_must_not_write(x)")
                 finally:

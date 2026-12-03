@@ -34,18 +34,53 @@ def default_root(environment=None):
     return os.path.join(root, "QIE", "runtime")
 
 
+def _legacy_paper_activity(root):
+    for filename, table in (
+            ("risk.sqlite3", "paper_risk_events"),
+            ("reservations.sqlite3", "paper_risk_reservations"),
+            ("oms.sqlite3", "paper_oms_events")):
+        path = os.path.join(root, filename)
+        if not os.path.isfile(path):
+            continue
+        connection = sqlite3.connect(Path(path).resolve().as_uri() + "?mode=ro", uri=True)
+        try:
+            connection.execute("PRAGMA query_only=ON")
+            if connection.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]:
+                return True
+        finally:
+            connection.close()
+    return False
+
+
 def open_runtime(root, oms_module, reservations_module, risk_module,
                  audit_module, performance_module):
     root = os.path.abspath(os.fspath(root))
     os.makedirs(root, exist_ok=True)
-    return RuntimeConnections(
-        root,
-        oms_module.connect(os.path.join(root, "oms.sqlite3")),
-        reservations_module.connect(os.path.join(root, "reservations.sqlite3")),
-        risk_module.connect(os.path.join(root, "risk.sqlite3")),
-        audit_module.connect(os.path.join(root, "audit.sqlite3")),
-        performance_module.connect(os.path.join(root, "performance.sqlite3")),
-    )
+    risk_path = os.path.join(root, "risk.sqlite3")
+    marker = None
+    if os.path.isfile(risk_path):
+        connection = sqlite3.connect(Path(risk_path).resolve().as_uri() + "?mode=ro", uri=True)
+        try:
+            marker = connection.execute(
+                "SELECT schema_version,capital_minor FROM paper_risk_policy WHERE id=1"
+            ).fetchone()
+        except sqlite3.DatabaseError:
+            marker = None
+        finally:
+            connection.close()
+    if marker is None and _legacy_paper_activity(root):
+        raise RuntimeError("legacy paper activity requires explicit policy migration")
+    connections = []
+    try:
+        for module, name in ((oms_module, "oms"), (reservations_module, "reservations"),
+                             (risk_module, "risk"), (audit_module, "audit"),
+                             (performance_module, "performance")):
+            connections.append(module.connect(os.path.join(root, name + ".sqlite3")))
+        return RuntimeConnections(root, *connections)
+    except Exception:
+        for connection in connections:
+            connection.close()
+        raise
 
 
 def close_runtime(runtime):
@@ -147,15 +182,15 @@ def dashboard_state(runtime, external_flags, now, oms_module, risk_module,
         },
         "gates": dict(external_flags),
         "limits": {
-            "capital_minor": 20_000,
-            "trade_risk_minor": 100,
-            "open_risk_minor": 200,
-            "gross_exposure_minor": 16_000,
-            "symbol_exposure_minor": 5_000,
-            "daily_loss_minor": 300,
-            "weekly_loss_minor": 600,
-            "drawdown_pause_minor": 1_000,
-            "hard_stop_minor": 2_000,
+            "capital_minor": 100_000,
+            "trade_risk_minor": 500,
+            "open_risk_minor": 1_000,
+            "gross_exposure_minor": 80_000,
+            "symbol_exposure_minor": 75_000,
+            "daily_loss_minor": 1_500,
+            "weekly_loss_minor": 3_000,
+            "drawdown_pause_minor": 5_000,
+            "hard_stop_minor": 10_000,
         },
         "blockers": sorted(set(blockers)),
     }

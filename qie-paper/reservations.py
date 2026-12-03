@@ -84,9 +84,9 @@ def reserve(connection, reservation_id, recommendation_hash, risk_decision_hash,
     if (not _is_hash(recommendation_hash) or not _is_hash(risk_decision_hash)
             or issued_at is None or expires_at is None or issued_at >= expires_at
             or not isinstance(risk_minor, int) or isinstance(risk_minor, bool)
-            or not 1 <= risk_minor <= 100
+            or not 1 <= risk_minor <= 500
             or not isinstance(notional_minor, int) or isinstance(notional_minor, bool)
-            or not 1 <= notional_minor <= 5000):
+            or not 1 <= notional_minor <= 75_000):
         raise PaperReservationError("paper reservation request is invalid")
     if (not isinstance(reservation_id, str) or not reservation_id.startswith("paper-res-")
             or len(reservation_id) != 34):
@@ -99,7 +99,7 @@ def reserve(connection, reservation_id, recommendation_hash, risk_decision_hash,
                WHERE status IN ('ACTIVE', 'BOUND') AND expires_at >= ?""",
             (issued_at.isoformat(),),
         ).fetchone()
-        if active[0] + risk_minor > 200 or active[1] + notional_minor > 16000:
+        if active[0] + risk_minor > 1_000 or active[1] + notional_minor > 80_000:
             raise PaperReservationError("aggregate paper risk or gross exposure limit exceeded")
         projection = _projection(
             recommendation_hash, risk_decision_hash, risk_minor, notional_minor,

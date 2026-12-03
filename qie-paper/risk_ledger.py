@@ -8,11 +8,12 @@ import sqlite3
 from typing import NamedTuple
 
 
-CAPITAL_MINOR = 20_000
-DAILY_STOP_MINOR = 300
-WEEKLY_STOP_MINOR = 600
-DRAWDOWN_PAUSE_MINOR = 1_000
-HARD_STOP_MINOR = 2_000
+CAPITAL_MINOR = 100_000
+POLICY_SCHEMA = "qie.paper-risk.v2"
+DAILY_STOP_MINOR = 1_500
+WEEKLY_STOP_MINOR = 3_000
+DRAWDOWN_PAUSE_MINOR = 5_000
+HARD_STOP_MINOR = 10_000
 GENESIS = "0" * 64
 
 
@@ -68,7 +69,44 @@ def connect(path):
         CREATE UNIQUE INDEX IF NOT EXISTS one_paper_settlement
         ON paper_risk_events(entity_id) WHERE event_type = 'SETTLEMENT'
     """)
+    connection.execute("""
+        CREATE TABLE IF NOT EXISTS paper_risk_policy (
+            id INTEGER PRIMARY KEY CHECK(id = 1),
+            schema_version TEXT NOT NULL,
+            capital_minor INTEGER NOT NULL
+        )
+    """)
+    connection.execute("BEGIN IMMEDIATE")
+    try:
+        marker = connection.execute(
+            "SELECT schema_version,capital_minor FROM paper_risk_policy WHERE id=1"
+        ).fetchone()
+        if marker is None:
+            if connection.execute("SELECT COUNT(*) FROM paper_risk_events").fetchone()[0]:
+                raise RiskLedgerError("legacy paper risk events require explicit migration")
+            connection.execute(
+                "INSERT INTO paper_risk_policy VALUES(1,?,?)",
+                (POLICY_SCHEMA, CAPITAL_MINOR),
+            )
+        elif marker != (POLICY_SCHEMA, CAPITAL_MINOR):
+            raise RiskLedgerError("paper risk policy version mismatch")
+        connection.execute("COMMIT")
+    except Exception:
+        connection.execute("ROLLBACK")
+        connection.close()
+        raise
     return connection
+
+
+def _verify_policy(connection):
+    try:
+        marker = connection.execute(
+            "SELECT schema_version,capital_minor FROM paper_risk_policy WHERE id=1"
+        ).fetchone()
+    except sqlite3.DatabaseError as exc:
+        raise RiskLedgerError("paper risk policy marker unavailable") from exc
+    if marker != (POLICY_SCHEMA, CAPITAL_MINOR):
+        raise RiskLedgerError("paper risk policy version mismatch")
 
 
 def verify(connection):
@@ -141,6 +179,7 @@ def state(connection, as_of):
     as_of = _utc(as_of)
     if as_of is None:
         raise RiskLedgerError("risk state timestamp is invalid")
+    _verify_policy(connection)
     head, count = verify(connection)
     settlements = []
     kill_switch = False

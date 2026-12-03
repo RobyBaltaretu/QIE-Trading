@@ -2,6 +2,13 @@
 
 Snapshot date: 2026-12-02
 
+Update 2026-12-03: the owner selected EUR 1,000 simulated paper capital and
+EUR 750 per symbol. The v2 limits are staged in code, but Central Brain
+ADR-012 remains PROPOSED and the operator owner-authorization gate is closed.
+The hard limits below describe the historical ADR-009 authorization; do not
+release a paper order until ADR-012 is formally approved and this runbook is
+revalidated against the deployed runtime.
+
 Overall status: `BLOCKED`, fail closed. No real broker request or order was
 made while producing this snapshot.
 
@@ -55,7 +62,7 @@ Readiness is derived from a hash-chained local evidence registry. The console
 checks artifact bytes and evidence expiry on every status refresh; operator
 flags are no longer hard-coded placeholders.
 
-## Hard limits for paper v1
+## Historical ADR-009 limits at the 2026-12-02 snapshot
 
 - Internal capital ledger: EUR 200.
 - Long only, regular market hours, one whole share.

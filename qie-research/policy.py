@@ -8,7 +8,7 @@ use basis points. The policy grants no paper or live trading capability.
 from typing import NamedTuple
 
 
-POLICY_SCHEMA = "qie.research-policy.v1"
+POLICY_SCHEMA = "qie.research-policy.v2"
 
 
 class PolicyError(ValueError):
@@ -76,16 +76,16 @@ DEFAULT_POLICY = ResearchPolicy(
     mode="RESEARCH_ONLY",
     risk=RiskPolicy(
         base_currency="EUR",
-        capital_minor=20_000,
-        max_trade_risk_minor=100,
-        max_open_risk_minor=200,
-        max_daily_loss_minor=300,
-        max_weekly_loss_minor=600,
-        drawdown_pause_minor=1_000,
-        hard_drawdown_stop_minor=2_000,
+        capital_minor=100_000,
+        max_trade_risk_minor=500,
+        max_open_risk_minor=1_000,
+        max_daily_loss_minor=1_500,
+        max_weekly_loss_minor=3_000,
+        drawdown_pause_minor=5_000,
+        hard_drawdown_stop_minor=10_000,
         max_gross_exposure_bps=8_000,
-        max_symbol_exposure_bps=2_500,
-        max_sector_exposure_bps=5_000,
+        max_symbol_exposure_bps=7_500,
+        max_sector_exposure_bps=8_000,
         max_open_positions=4,
         allow_short=False,
         allow_margin=False,
@@ -142,8 +142,18 @@ def validate_policy(policy):
     if any(not isinstance(value, int) or isinstance(value, bool) or value <= 0
            for value in integer_limits):
         raise PolicyError("risk limits must be positive integers")
-    if risk.base_currency != "EUR" or risk.capital_minor != 20_000:
-        raise PolicyError("owner-approved capital is EUR 200")
+    if risk.base_currency != "EUR" or risk.capital_minor != 100_000:
+        raise PolicyError("paper research capital must be EUR 1,000")
+    approved = DEFAULT_POLICY.risk
+    bounded_fields = (
+        "max_trade_risk_minor", "max_open_risk_minor", "max_daily_loss_minor",
+        "max_weekly_loss_minor", "drawdown_pause_minor", "hard_drawdown_stop_minor",
+        "max_gross_exposure_bps", "max_symbol_exposure_bps",
+        "max_sector_exposure_bps", "max_open_positions",
+    )
+    if any(getattr(risk, field) > getattr(approved, field)
+           for field in bounded_fields):
+        raise PolicyError("risk limit exceeds selected paper policy")
     if risk.max_trade_risk_minor > risk.max_open_risk_minor:
         raise PolicyError("per-trade risk exceeds aggregate open risk")
     if not (risk.max_daily_loss_minor <= risk.max_weekly_loss_minor

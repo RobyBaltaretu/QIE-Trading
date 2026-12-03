@@ -11,6 +11,9 @@ import threading
 
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+# ADR-012 changes the exact ADR-009 paper scope. Keep order readiness closed
+# until Central Brain records the owner's formal approval of the replacement.
+PAPER_POLICY_APPROVED = False
 
 
 def _load(name, directory=HERE):
@@ -193,12 +196,12 @@ def _flags(secret_path, runtime_root, modules, now):
     readiness_path = os.path.join(runtime_root, "readiness.sqlite3")
     flags = {name: False for name in modules["runtime"].EXTERNAL_FLAGS}
     flags["credentials_ready"] = _credentials_ready(secret_path, modules)
-    flags["owner_authorized"] = True
+    flags["owner_authorized"] = PAPER_POLICY_APPROVED
     if os.path.isfile(readiness_path):
         connection = modules["runtime"].open_read_connection(readiness_path)
         try:
             flags = modules["readiness_registry"].external_flags(
-                connection, flags["credentials_ready"], True, now,
+                connection, flags["credentials_ready"], PAPER_POLICY_APPROVED, now,
             )
         finally:
             connection.close()

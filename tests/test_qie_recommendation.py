@@ -49,8 +49,10 @@ class RecommendationTests(unittest.TestCase):
             ("paper_authorization_hash", None, "PAPER_AUTHORIZATION_PROVENANCE_INVALID"),
             ("certification_outcome", "REJECT", "STRATEGY_NOT_CERTIFIED"),
             ("data_fresh", False, "DATA_STALE"),
-            ("risk_minor", 101, "RISK_LIMIT_EXCEEDED"),
+            ("risk_minor", 501, "RISK_LIMIT_EXCEEDED"),
+            ("notional_minor", 75_001, "SYMBOL_LIMIT_EXCEEDED"),
             ("quantity", "0.5", "WHOLE_SHARE_REQUIRED"),
+            ("quantity", "2", "ONE_SHARE_LIMIT"),
         )
         for field, value, reason in cases:
             with self.subTest(field=field):

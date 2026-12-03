@@ -26,7 +26,8 @@ def frontmatter(path):
 
 def every_text_file():
     for base, dirs, files in os.walk(ROOT):
-        dirs[:] = [d for d in dirs if d not in (".git", "__pycache__")]
+        dirs[:] = [d for d in dirs if d not in (
+            ".git", "__pycache__", "node_modules", "dist", ".venv", "coverage")]
         for f in files:
             if f.endswith((".md", ".py", ".json", ".csv", ".txt", ".xml")) or f == "LICENSE":
                 yield os.path.join(base, f)
@@ -41,7 +42,7 @@ class Repo(unittest.TestCase):
     def test_root_matches_the_reel(self):
         root = sorted(d for d in os.listdir(ROOT) if not d.startswith(".git"))
         self.assertEqual(root, sorted([
-            ".claude-plugin", "LICENSE", "README.md", "audit-tests", "docs", "qie-paper", "qie-research",
+            ".claude-plugin", "LICENSE", "README.md", "audit-tests", "docs", "qie-frontend", "qie-paper", "qie-research",
             "requirements-paper.txt", "tests"
         ] + SKILLS))
 
@@ -89,7 +90,9 @@ class Repo(unittest.TestCase):
             with open(path, encoding="utf-8", errors="replace") as fh:
                 text = fh.read()
             rel = os.path.relpath(path, ROOT)
-            if not rel.startswith(os.path.join("tests", "fixtures")):  # fixtures are real data, kept as published
+            # The reel's editorial rule applies to the original skill pack,
+            # not QIE UI copy or third-party fixtures.
+            if rel == "README.md" or rel.startswith("trader-") or rel.startswith(".claude-plugin"):
                 self.assertNotIn("\u2014", text, rel)
             self.assertNotIn("jakeschincariol" + "@" + "gmail.com", text, rel)  # built, so this file passes too
 

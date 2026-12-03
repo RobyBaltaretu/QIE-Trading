@@ -25,11 +25,21 @@ class OwnerApprovedPolicy(unittest.TestCase):
                 risk.drawdown_pause_minor,
                 risk.hard_drawdown_stop_minor,
             ),
-            (20_000, 100, 200, 300, 600, 1_000, 2_000),
+            (100_000, 500, 1_000, 1_500, 3_000, 5_000, 10_000),
         )
         self.assertFalse(risk.allow_short)
         self.assertFalse(risk.allow_margin)
         self.assertFalse(risk.allow_overnight)
+        self.assertEqual((risk.max_gross_exposure_bps,
+                          risk.max_symbol_exposure_bps,
+                          risk.max_sector_exposure_bps),
+                         (8_000, 7_500, 8_000))
+        with self.assertRaises(policy.PolicyError):
+            policy.validate_policy(policy.DEFAULT_POLICY._replace(
+                schema_version="qie.research-policy.v1"))
+        with self.assertRaises(policy.PolicyError):
+            policy.validate_policy(policy.DEFAULT_POLICY._replace(
+                risk=risk._replace(max_trade_risk_minor=501)))
 
     def test_zero_budget_and_live_endpoint_are_fail_closed(self):
         provider = policy.DEFAULT_POLICY.provider

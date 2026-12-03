@@ -93,7 +93,7 @@ def prepare(proposal, sizing_request, risk_policy, fx_rate, reservation_connecti
         raise PaperOrchestratorError("proposal and sizing request do not match")
     decision = modules["sizing"].size_long(
         sizing_request, risk_policy, fx_rate, fractional_precision=0,
-        minimum_notional_usd="1",
+        minimum_notional_usd="1", maximum_quantity=1,
     )
     if getattr(decision.outcome, "value", decision.outcome) != "SIZED_RESEARCH":
         raise PaperOrchestratorError(
