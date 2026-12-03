@@ -1,0 +1,334 @@
+.broker-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 260px;
+  gap: 16px;
+  align-items: start;
+}
+.broker-chart-card,
+.broker-bar-table {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  background: linear-gradient(180deg, #182128, #121a20);
+  overflow: hidden;
+}
+.broker-chart-topline {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 12px;
+  padding: 20px 21px 16px;
+}
+.broker-chart-topline h2 {
+  margin: 4px 0 0;
+  font-size: 24px;
+  letter-spacing: -0.05em;
+}
+.broker-chart-topline h2 small {
+  margin-left: 9px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+.broker-chart-source {
+  color: var(--subtle);
+  font-size: 11px;
+  text-align: right;
+}
+.broker-symbol-tabs,
+.broker-range-tabs,
+.broker-session-tabs,
+.broker-chart-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.broker-symbol-tabs {
+  padding: 0 20px 14px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #355a57 transparent;
+}
+.broker-symbol-tabs button,
+.broker-range-tabs button,
+.broker-session-tabs button,
+.broker-chart-actions button {
+  flex: none;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: #202b32;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 750;
+  padding: 8px 11px;
+}
+.broker-symbol-tabs button {
+  min-width: 72px;
+}
+.broker-symbol-tabs button.selected,
+.broker-range-tabs button.selected,
+.broker-session-tabs button.selected {
+  border-color: #3e8b78;
+  background: #1b4b42;
+  color: #9af4dc;
+}
+.broker-symbol-tabs button:hover,
+.broker-range-tabs button:hover,
+.broker-session-tabs button:hover,
+.broker-chart-actions button:hover {
+  border-color: #53766f;
+  color: var(--text);
+}
+.broker-range-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 20px;
+  border-block: 1px solid var(--line-soft);
+  background: #131d23;
+}
+.broker-range-tabs button {
+  padding: 6px 11px;
+  background: transparent;
+}
+.broker-session-tabs button {
+  padding: 6px 9px;
+  background: transparent;
+}
+.broker-session-tabs {
+  padding-left: 9px;
+  border-left: 1px solid var(--line);
+}
+.broker-range-row > span {
+  color: var(--subtle);
+  font-size: 10px;
+  text-align: right;
+}
+.broker-chart-shell {
+  background: #11181e;
+}
+.broker-chart-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 18px 10px;
+}
+.broker-chart-legend > strong {
+  color: var(--text);
+  font-size: 14px;
+}
+.broker-chart-legend > span {
+  margin-left: 10px;
+  color: var(--subtle);
+  font-size: 10px;
+}
+.broker-chart-ohlc {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 6px;
+  color: var(--subtle);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+}
+.broker-chart-ohlc b {
+  color: var(--text);
+  margin-left: 3px;
+}
+.broker-chart-actions {
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+.broker-chart-actions button {
+  padding: 5px 8px;
+  font-size: 10px;
+}
+.broker-chart-actions button[aria-pressed="true"] {
+  color: var(--aqua);
+  background: #1e3d39;
+}
+.broker-chart-canvas {
+  height: min(60vh, 590px);
+  min-height: 430px;
+  margin-inline: 8px;
+  outline-offset: -2px;
+}
+.broker-chart-footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 18px 14px;
+  color: var(--subtle);
+  font-size: 10px;
+}
+.broker-chart-footer a {
+  color: var(--muted);
+  text-decoration: none;
+}
+.broker-chart-footer a:hover {
+  color: var(--aqua);
+  text-decoration: underline;
+}
+.broker-chart-expanded {
+  position: fixed;
+  inset: 12px;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid #47736e;
+  border-radius: 14px;
+  box-shadow:
+    0 0 0 100vmax #05080dd9,
+    0 24px 80px #000a;
+  overflow: hidden;
+}
+.broker-chart-expanded .broker-chart-canvas {
+  flex: 1;
+  min-height: 0;
+  height: auto;
+}
+.broker-chart-meta {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1px;
+  background: var(--line-soft);
+  border-top: 1px solid var(--line-soft);
+}
+.broker-chart-meta > div {
+  min-width: 0;
+  padding: 13px 15px;
+  background: #172027;
+}
+.broker-chart-meta span,
+.broker-chart-meta strong {
+  display: block;
+}
+.broker-chart-meta span {
+  color: var(--subtle);
+  font-size: 10px;
+}
+.broker-chart-meta strong {
+  margin-top: 5px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.broker-chart-aside .panel {
+  margin-bottom: 0;
+}
+.broker-source-list > div {
+  padding: 11px 0;
+  border-bottom: 1px solid var(--line-soft);
+}
+.broker-source-list span,
+.broker-source-list strong,
+.broker-source-list code {
+  display: block;
+}
+.broker-source-list span {
+  color: var(--subtle);
+  font-size: 10px;
+}
+.broker-source-list strong,
+.broker-source-list code {
+  margin-top: 4px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.broker-source-list code {
+  color: var(--aqua);
+  overflow-wrap: anywhere;
+}
+.broker-chart-aside p {
+  margin: 17px 0 0;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.55;
+}
+.broker-chart-aside p.chart-source-warning {
+  color: var(--amber);
+}
+.broker-bar-table {
+  grid-column: 1 / -1;
+}
+.broker-bar-table summary {
+  padding: 15px 20px;
+  color: var(--aqua);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.broker-bar-table td.number,
+.broker-bar-table th.number {
+  text-align: right;
+}
+@media (max-width: 1120px) {
+  .broker-workspace {
+    grid-template-columns: 1fr;
+  }
+  .broker-chart-aside {
+    grid-row: 3;
+  }
+}
+@media (max-width: 720px) {
+  .broker-chart-topline {
+    align-items: flex-start;
+    padding: 16px 14px 12px;
+  }
+  .broker-chart-topline h2 {
+    font-size: 21px;
+  }
+  .broker-chart-topline h2 small {
+    display: block;
+    margin: 3px 0 0;
+  }
+  .broker-chart-source {
+    max-width: 135px;
+    font-size: 9px;
+  }
+  .broker-symbol-tabs {
+    padding-inline: 12px;
+  }
+  .broker-range-row {
+    padding-inline: 12px;
+    flex-wrap: wrap;
+  }
+  .broker-session-tabs {
+    border-left: 0;
+    padding-left: 0;
+  }
+  .broker-range-row > span {
+    display: none;
+  }
+  .broker-chart-heading {
+    display: block;
+    padding: 10px 12px;
+  }
+  .broker-chart-actions {
+    justify-content: flex-start;
+    margin-top: 10px;
+  }
+  .broker-chart-canvas {
+    min-height: 360px;
+    height: 52vh;
+    margin-inline: 2px;
+  }
+  .broker-chart-footer {
+    display: block;
+    padding-inline: 12px;
+  }
+  .broker-chart-footer a {
+    display: block;
+    margin-top: 4px;
+  }
+  .broker-chart-meta {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .broker-chart-expanded {
+    inset: 0;
+    border-radius: 0;
+  }
+}

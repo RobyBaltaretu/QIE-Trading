@@ -53,7 +53,8 @@ def _safe(value, path="root"):
 
 
 def handler(state_provider, evidence_provider=None, bars_provider=None,
-            audit_provider=None, paper_provider=None):
+            audit_provider=None, paper_provider=None, chart_provider=None,
+            chart_summary_provider=None):
     if not callable(state_provider):
         raise ValueError("dashboard state provider is required")
 
@@ -89,6 +90,28 @@ def handler(state_provider, evidence_provider=None, bars_provider=None,
                 self._send(200, "application/json", payload)
             elif self.path == "/api/paper" and paper_provider is not None:
                 payload = json.dumps(_safe(paper_provider()), sort_keys=True).encode("utf-8")
+                self._send(200, "application/json", payload)
+            elif self.path == "/api/chart-summary" and chart_summary_provider is not None:
+                try:
+                    payload = json.dumps(_safe(chart_summary_provider())).encode("utf-8")
+                except (ValueError, OSError):
+                    self._send(503, "application/json", b'{"error":"chart_unavailable"}')
+                    return
+                self._send(200, "application/json", payload)
+            elif self.path.startswith("/api/chart?") and chart_provider is not None:
+                query = parse_qs(urlsplit(self.path).query)
+                if (set(query) != {"symbol", "timeframe"}
+                        or any(len(values) != 1 for values in query.values())):
+                    self._send(400, "application/json", b'{"error":"invalid_query"}')
+                    return
+                try:
+                    payload = json.dumps(_safe(chart_provider(
+                        query["symbol"][0], query["timeframe"][0]))).encode("utf-8")
+                except (ValueError, OSError) as exc:
+                    status = 400 if str(exc) == "invalid chart request" else 503
+                    self._send(status, "application/json", b'{"error":"invalid_query"}'
+                               if status == 400 else b'{"error":"chart_unavailable"}')
+                    return
                 self._send(200, "application/json", payload)
             elif self.path.startswith("/api/bars?") and bars_provider is not None:
                 query = parse_qs(urlsplit(self.path).query)
@@ -144,11 +167,12 @@ def handler(state_provider, evidence_provider=None, bars_provider=None,
 
 
 def serve(state_provider, host="127.0.0.1", port=8765, evidence_provider=None,
-          bars_provider=None, audit_provider=None, paper_provider=None):
+          bars_provider=None, audit_provider=None, paper_provider=None,
+          chart_provider=None, chart_summary_provider=None):
     if host not in {"127.0.0.1", "::1", "localhost"}:
         raise ValueError("QIE dashboard may bind only to loopback")
     server = HTTPServer((host, port), handler(
         state_provider, evidence_provider, bars_provider, audit_provider,
-        paper_provider,
+        paper_provider, chart_provider, chart_summary_provider,
     ))
     server.serve_forever()

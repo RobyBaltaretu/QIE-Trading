@@ -24,7 +24,7 @@ def _load(name, directory=HERE):
 def _modules():
     names = ("config", "secret_store", "runtime", "oms", "reservations",
              "risk_ledger", "observability", "performance", "dashboard",
-             "dashboard_reads", "paper_observation",
+             "dashboard_reads", "paper_observation", "chart_history",
              "alpaca_client", "snapshots", "read_only_validation",
              "readiness_registry", "execution", "bracket_reconciliation",
              "recovery", "process_lock", "stream_service", "stream_runtime",
@@ -358,13 +358,20 @@ def main(argv=None):
         print("QIE Paper Console: http://127.0.0.1:%d" % args.port)
         with modules["process_lock"].ProcessLock(lock_path):
             observation_path = os.path.join(runtime_root, "paper-observation.json")
+            chart_path = os.path.join(runtime_root, "chart-history.json")
             observer_stop = threading.Event()
             observer = threading.Thread(
                 target=modules["paper_observation"].observe_forever,
                 args=(observer_stop, observation_path, secret_path, modules),
                 daemon=True, name="qie-paper-observer",
             )
+            chart_observer = threading.Thread(
+                target=modules["chart_history"].observe_forever,
+                args=(observer_stop, chart_path, secret_path, modules),
+                daemon=True, name="qie-chart-history",
+            )
             observer.start()
+            chart_observer.start()
             try:
                 modules["dashboard"].serve(
                     provider, port=args.port,
@@ -375,10 +382,14 @@ def main(argv=None):
                         runtime_root, modules["observability"], before),
                     paper_provider=lambda: modules["paper_observation"].snapshot(
                         observation_path, datetime.datetime.now(datetime.timezone.utc)),
+                    chart_provider=lambda symbol, timeframe: modules["chart_history"].project(
+                        chart_path, symbol, timeframe),
+                    chart_summary_provider=lambda: modules["chart_history"].summary(chart_path),
                 )
             finally:
                 observer_stop.set()
                 observer.join(timeout=10)
+                chart_observer.join(timeout=10)
         return 0
     finally:
         modules["runtime"].close_runtime(item)

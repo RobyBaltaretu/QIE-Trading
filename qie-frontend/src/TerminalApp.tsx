@@ -89,11 +89,16 @@ type Evidence = {
   artifact_hash: string;
 };
 type EvidenceResponse = { source: string; items: Evidence[] };
-type BarResult = {
+type ChartSummaryItem = {
   symbol: string;
-  verified: boolean;
-  unrepaired_gap_count: number;
-  bars: { close: string; timestamp: string }[];
+  bar_count: number;
+  last_bar: { close: string; timestamp: string } | null;
+};
+type ChartSummary = {
+  available: boolean;
+  feed: string;
+  captured_at: string | null;
+  items: ChartSummaryItem[];
 };
 type Page = { id: Route; title: string; icon: string };
 type Group = { label: string; pages: Page[] };
@@ -313,40 +318,42 @@ function useRead<T>(url: string, cadence: number) {
 }
 
 function useWatchBars(enabled: boolean) {
-  const [results, setResults] = useState<Record<string, BarResult>>({});
+  const [results, setResults] = useState<Record<string, ChartSummaryItem>>({});
   useEffect(() => {
     if (!enabled) return;
     let active = true,
-      timer = 0;
-    const controllers = observedSymbols.map(() => new AbortController());
+      timer = 0,
+      controller: AbortController | null = null;
     async function read() {
-      const entries = await Promise.all(
-        observedSymbols.map(async (symbol, index) => {
-          try {
-            const response = await fetch(`/api/bars?symbol=${symbol}`, {
-              cache: "no-store",
-              signal: controllers[index].signal,
-            });
-            if (!response.ok) return [symbol, null] as const;
-            return [symbol, (await response.json()) as BarResult] as const;
-          } catch {
-            return [symbol, null] as const;
-          }
-        }),
-      );
-      if (active) {
-        const next: Record<string, BarResult> = {};
-        for (const [symbol, result] of entries)
-          if (result) next[symbol] = result;
-        setResults(next);
-        timer = window.setTimeout(read, document.hidden ? 60000 : 30000);
+      controller = new AbortController();
+      let cadence = 15000;
+      try {
+        const response = await fetch("/api/chart-summary", {
+          cache: "no-store",
+          signal: controller.signal,
+        });
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const body = (await response.json()) as ChartSummary;
+        if (active)
+          setResults(
+            Object.fromEntries(body.items.map((item) => [item.symbol, item])),
+          );
+        cadence = body.available ? 60000 : 10000;
+      } catch {
+        if (active) setResults({});
+      } finally {
+        if (active)
+          timer = window.setTimeout(
+            read,
+            document.hidden ? cadence * 3 : cadence,
+          );
       }
     }
     void read();
     return () => {
       active = false;
       window.clearTimeout(timer);
-      controllers.forEach((controller) => controller.abort());
+      controller?.abort();
     };
   }, [enabled]);
   return results;
@@ -597,7 +604,7 @@ function Watchlist({
   onSymbol,
 }: {
   paper: Paper | null;
-  bars: Record<string, BarResult>;
+  bars: Record<string, ChartSummaryItem>;
   onSymbol: (symbol: string) => void;
 }) {
   const assets = paper?.fresh ? paper.report?.assets : undefined;
@@ -606,13 +613,8 @@ function Watchlist({
       {observedSymbols.map((symbol) => {
         const asset = assets?.find((a) => a.symbol === symbol),
           series = bars[symbol],
-          last =
-            series?.verified && series.unrepaired_gap_count === 0
-              ? series.bars.at(-1)
-              : undefined;
+          last = series?.last_bar;
         const close = last ? Number(last.close) : NaN;
-        const age = last ? Date.now() - Date.parse(last.timestamp) : Infinity;
-        const recent = age >= 0 && age <= 120000;
         return (
           <button key={symbol} onClick={() => onSymbol(symbol)}>
             <span className="symbol-mark">{symbol.slice(0, 1)}</span>
@@ -638,10 +640,8 @@ function Watchlist({
               </strong>
               <small>
                 {last
-                  ? `${recent ? "Barra reciente" : "Histórico"} · ${dateTime(last.timestamp)}`
-                  : series?.unrepaired_gap_count
-                    ? "Gap sin reparar"
-                    : "Sin barras verificadas"}
+                  ? `IEX histórico · ${dateTime(last.timestamp)}`
+                  : "Historial no disponible"}
               </small>
             </span>
             <span className="watch-arrow" aria-hidden="true">
@@ -701,7 +701,7 @@ function Overview({
 }: {
   status: Status;
   paper: Paper | null;
-  bars: Record<string, BarResult>;
+  bars: Record<string, ChartSummaryItem>;
   evidence: Evidence[];
   onNavigate: (route: Route) => void;
   onSymbol: (symbol: string) => void;
@@ -820,7 +820,7 @@ function Overview({
           <Panel
             className="watch-panel"
             title="Universo observado"
-            kicker="ALPACA · BARRAS VERIFICADAS"
+            kicker="ALPACA IEX · HISTORIAL"
             action={
               <button
                 className="text-action"
@@ -1522,7 +1522,7 @@ export function TerminalApp() {
                 {route === "overview"
                   ? "Tu mesa de investigación, riesgo y operación paper en un vistazo."
                   : route === "market" || route === "symbol"
-                    ? "Barras verificadas del stream local; ninguna cotización se supone vigente."
+                    ? "Historial IEX navegable de cinco activos, con origen y corte temporal visibles."
                     : "Datos trazables y decisiones con gates explícitos."}
               </p>
             </div>

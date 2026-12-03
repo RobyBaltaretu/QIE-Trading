@@ -26,9 +26,13 @@ class DashboardTests(unittest.TestCase):
         audit = {"source": "local_paper_audit", "verified": True,
                  "events": [], "next_before": None}
         paper = {"available": False, "fresh": False, "report": None}
+        chart = {"available": True, "symbol": "SPY", "timeframe": "5Min", "bars": []}
+        chart_summary = {"available": True, "items": []}
         server = HTTPServer(("127.0.0.1", 0), dashboard.handler(
             lambda: state, lambda: evidence, lambda unused_symbol: bars,
-            lambda unused_before: audit, lambda: paper))
+            lambda unused_before: audit, lambda: paper,
+            lambda unused_symbol, unused_timeframe: chart,
+            lambda: chart_summary))
         thread = threading.Thread(target=server.serve_forever, daemon=True)
         thread.start()
         try:
@@ -50,6 +54,17 @@ class DashboardTests(unittest.TestCase):
             with urllib.request.urlopen(
                     "http://127.0.0.1:%d/api/paper" % server.server_port) as entry:
                 self.assertEqual(json.loads(entry.read()), paper)
+            with urllib.request.urlopen(
+                    "http://127.0.0.1:%d/api/chart?symbol=SPY&timeframe=5Min" % server.server_port) as entry:
+                self.assertEqual(json.loads(entry.read()), chart)
+            with urllib.request.urlopen(
+                    "http://127.0.0.1:%d/api/chart-summary" % server.server_port) as entry:
+                self.assertEqual(json.loads(entry.read()), chart_summary)
+            with self.assertRaises(urllib.error.HTTPError) as invalid_chart:
+                urllib.request.urlopen(
+                    "http://127.0.0.1:%d/api/chart?symbol=SPY" % server.server_port)
+            self.assertEqual(invalid_chart.exception.code, 400)
+            invalid_chart.exception.close()
             with self.assertRaises(urllib.error.HTTPError) as invalid:
                 urllib.request.urlopen(
                     "http://127.0.0.1:%d/api/bars?bad=SPY" % server.server_port)
