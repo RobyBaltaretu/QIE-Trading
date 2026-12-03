@@ -1,4 +1,5 @@
 import datetime
+import contextlib
 import json
 import os
 import tempfile
@@ -10,6 +11,24 @@ from _load import load
 
 UTC = datetime.timezone.utc
 NOW = datetime.datetime(2026, 12, 1, 15, 3, tzinfo=UTC)
+
+
+@contextlib.contextmanager
+def temporary_runtime():
+    temporary = tempfile.TemporaryDirectory()
+    try:
+        yield temporary.name
+    finally:
+        # Windows can retain a just-closed SQLite WAL handle briefly. Keep the
+        # assertion strict while allowing that handle to finish closing.
+        for attempt in range(20):
+            try:
+                temporary.cleanup()
+                break
+            except PermissionError:
+                if attempt == 19:
+                    raise
+                time.sleep(0.1)
 
 
 def bar(minute):
@@ -68,7 +87,7 @@ class StreamServiceTests(unittest.TestCase):
                 200, json.dumps({"bars": [bar(1)]}).encode(),
             )
 
-        with tempfile.TemporaryDirectory() as root:
+        with temporary_runtime() as root:
             result = modules["stream_service"].run(
                 modules["config"].Credentials("fixture", "fixture"), ("SPY",),
                 root, 0.75, modules, NOW - datetime.timedelta(hours=1),

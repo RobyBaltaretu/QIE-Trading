@@ -53,7 +53,7 @@ def _safe(value, path="root"):
 
 
 def handler(state_provider, evidence_provider=None, bars_provider=None,
-            audit_provider=None):
+            audit_provider=None, paper_provider=None):
     if not callable(state_provider):
         raise ValueError("dashboard state provider is required")
 
@@ -86,6 +86,9 @@ def handler(state_provider, evidence_provider=None, bars_provider=None,
                 self._send(200, "application/json", payload)
             elif self.path == "/api/evidence" and evidence_provider is not None:
                 payload = json.dumps(_safe(evidence_provider()), sort_keys=True).encode("utf-8")
+                self._send(200, "application/json", payload)
+            elif self.path == "/api/paper" and paper_provider is not None:
+                payload = json.dumps(_safe(paper_provider()), sort_keys=True).encode("utf-8")
                 self._send(200, "application/json", payload)
             elif self.path.startswith("/api/bars?") and bars_provider is not None:
                 query = parse_qs(urlsplit(self.path).query)
@@ -141,10 +144,11 @@ def handler(state_provider, evidence_provider=None, bars_provider=None,
 
 
 def serve(state_provider, host="127.0.0.1", port=8765, evidence_provider=None,
-          bars_provider=None, audit_provider=None):
+          bars_provider=None, audit_provider=None, paper_provider=None):
     if host not in {"127.0.0.1", "::1", "localhost"}:
         raise ValueError("QIE dashboard may bind only to loopback")
     server = HTTPServer((host, port), handler(
         state_provider, evidence_provider, bars_provider, audit_provider,
+        paper_provider,
     ))
     server.serve_forever()

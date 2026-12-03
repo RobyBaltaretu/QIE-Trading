@@ -1,6 +1,6 @@
 # QIE Terminal
 
-Frontend local de solo lectura para el operador de QIE. React + TypeScript + Vite generan activos estáticos que `qie-paper/dashboard.py` sirve en el puerto local 8765. No hay rutas de escritura ni credenciales en el navegador.
+Consola local de solo lectura para investigar oportunidades y supervisar QIE en modo `RESEARCH_ONLY / PAPER_AUTHORIZED_BLOCKED`. React, TypeScript y Vite generan los archivos estáticos que sirve `qie-paper/dashboard.py` en `127.0.0.1:8765`. La interfaz no envía órdenes ni contiene claves de Alpaca.
 
 ## Construcción
 
@@ -10,32 +10,24 @@ npm ci
 npm run build
 ```
 
-El directorio `dist/` se versiona para que el panel funcione sin Node.js en el equipo de operación. Tras construir, reiniciar `qie-paper/stop-local.ps1` y `qie-paper/start-local.ps1`. El túnel existente sigue apuntando a `127.0.0.1:8765`.
+`dist/` se versiona para operar sin Node.js. Después de construir, reiniciar `qie-paper/stop-local.ps1` y `qie-paper/start-local.ps1`. El túnel existente apunta al mismo puerto local.
 
-## Contratos de lectura
+## Fuentes de lectura
 
-| Ruta | Procedencia | Cadencia | Límite |
-| --- | --- | --- | --- |
-| `/api/status` | Ledger de riesgo, OMS, observabilidad, rendimiento y gates calculados por el runtime | 5 s con solicitudes secuenciales; 15 s si la pestaña está oculta | Resumen operativo, sin credenciales |
-| `/api/evidence` | Registro de readiness con cadena y artefactos verificados | Al abrir una vista de investigación | Tipo, estado, validez, fechas y hash; sin ruta local ni contenido |
-| `/api/bars?symbol=SPY` | Ledger de streams IEX con cadena y proyección verificadas | 15 s solo mientras se muestra Mercado o Gráfico; 30 s si la pestaña está oculta | Símbolo de la lista observada, 240 barras máximo, fuente por barra y gaps sin reparar |
-| `/api/audit?before=N` | Ledger paper con cadena verificada | Al abrir Auditoría y bajo demanda para páginas anteriores | 40 eventos por página, sin payload privado |
+| Ruta                  | Procedencia y frecuencia                                                                                                         | Límite visible                                                                                                                                                           |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `/api/status`         | Ledger de riesgo, OMS y gates; consulta cada 5 s                                                                                 | Capital interno, límites, bloqueos y estados. No equivale al saldo de Alpaca.                                                                                            |
+| `/api/paper`          | Informe redactado de Alpaca Paper; navegador cada 20 s, capturado en segundo plano cada 60 s con mercado abierto o 300 s cerrado | Estado de cuenta, reloj regular, activos habilitados, recuento de posiciones y órdenes, conciliación y antigüedad. No expone poder de compra ni posiciones individuales. |
+| `/api/evidence`       | Registro de readiness, cada 60 s                                                                                                 | Tipo, estado, validez, fechas y hash; sin ruta local ni contenido privado.                                                                                               |
+| `/api/bars?symbol=…`  | Ledger local de barras IEX con cadena verificada; 30 s para el universo, 15 s en Mercado/Gráfico                                 | Hasta 240 barras por lectura. Los cierres de barras antiguas se etiquetan como históricos; no se presentan como cotizaciones en vivo.                                    |
+| `/api/audit?before=…` | Ledger paper con cadena verificada                                                                                               | 40 eventos por página y sin payload privado.                                                                                                                             |
 
-La respuesta HTTP solo confirma la frescura de la consola. No representa frescura del mercado. `stream_ready` es un gate independiente. Capital interno no equivale al buying power del broker. La interfaz nunca deduce rentabilidad de `paper_sessions` ni muestra precios inventados.
+El navegador nunca consulta Alpaca directamente. `qie-paper/paper_observation.py` usa únicamente GET de Paper y persiste una proyección redactada bajo el perfil local de QIE; DPAPI conserva las credenciales fuera del navegador. La frescura de `/api/status` indica conexión con la consola, no frescura de mercado; `stream_ready` es un gate independiente. Si una lectura del broker caduca, sus números dejan de aparecer en el resumen operativo.
 
-## Estado de las vistas
+## Experiencia
 
-Con datos reales: centro de control, riesgo, límites, órdenes, sesiones, datos, estrategias, certificación, rendimiento paper, salud, auditoría paginada, mercado y gráfico si existen barras persistidas. Las vistas de oportunidades, recomendación, ticket, posiciones y universo están preparadas en navegación con estado explícito de fuente pendiente. Requieren contratos paginados y con procedencia antes de mostrar información.
+La visión general muestra cuenta paper, posiciones, órdenes abiertas, estado del stream, capital de referencia, gates, sesión, barras verificadas del universo, riesgo y camino a paper. Hay 18 vistas de lectura agrupadas en espacio de trabajo, cartera y ejecución, investigación y sistema. `Ctrl/Cmd+K` abre la búsqueda de vistas. La ruta vive en el fragmento URL para permitir enlaces directos sin reglas del servidor.
 
-Próximos contratos de lectura: recomendaciones con evidencia y rechazo; posiciones y buying power desde GET de Alpaca Paper con caducidad. Ninguno debe permitir POST, ni derivar permisos de ejecución del estado visual.
+El lenguaje visual toma del [concepto de trading oscuro de Firman JP](https://dribbble.com/shots/15029847-Dark-Mode-Trading-Apps-UI-Design-Concept) el contraste carbón/turquesa, el balance protagonista, el anillo de estado y las listas compactas. Mantiene semántica institucional: números tabulares, alineación numérica a la derecha, texto que acompaña al color, foco visible, movimiento reducido y estados sin datos. `src/concept.css` contiene los tokens y componentes. El gráfico usa Canvas solo al recibir datos o cambiar de tamaño y ofrece una tabla accesible. La interfaz no está certificada aún a 60 fps con streaming real.
 
-## Reglas de diseño y rendimiento
-
-- Números tabulares y columnas numéricas alineadas a la derecha.
-- Colores reservados para interacción y estado; los estados incluyen texto o signo.
-- La ruta está en el fragmento URL para permitir enlaces directos sin reglas de servidor adicionales.
-- `Ctrl/Cmd+K` abre la navegación. Los datos se refrescan sin solapamiento de solicitudes y el render depende solo de las respuestas recibidas.
-- El CSP permite únicamente activos y conexiones del mismo origen. El servidor rechaza rutas de activos fuera de `dist/assets`.
-- Toda orden paper continúa exclusivamente por el orquestador y sus gates locales; el frontend no genera órdenes.
-- `premium.css` define los tokens institucionales. Se calcularon ratios de contraste sobre `--surface`: texto 15.69:1, texto secundario 9.44:1, texto tenue 6.77:1, acento 10.09:1, aviso 11.27:1. El estado se comunica además por texto y signo. El foco tiene contorno de 2 px; se respetan movimiento reducido y colores forzados. Referencia: [WCAG 2.2, contraste mínimo](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum) y [uso del color](https://www.w3.org/WAI/WCAG22/Understanding/use-of-color).
-- Las barras se dibujan en Canvas solo al recibir datos o cambiar el tamaño. Hay una tabla accesible con los valores recientes; Canvas no se usa como único medio de lectura. Esto no es todavía una certificación de 60 fps bajo una carga real de streaming.
+Oportunidades, recomendación y ticket permanecen sin acción mientras falten dataset, certificación cuantitativa, stream y preflight. Una barra histórica o un activo negociable no demuestra ventaja estadística. El poder de compra, posiciones detalladas y PnL del broker requerirían un contrato de lectura autenticado antes de exponerse por el túnel.

@@ -25,9 +25,10 @@ class DashboardTests(unittest.TestCase):
                 "verified": True, "bars": []}
         audit = {"source": "local_paper_audit", "verified": True,
                  "events": [], "next_before": None}
+        paper = {"available": False, "fresh": False, "report": None}
         server = HTTPServer(("127.0.0.1", 0), dashboard.handler(
             lambda: state, lambda: evidence, lambda unused_symbol: bars,
-            lambda unused_before: audit))
+            lambda unused_before: audit, lambda: paper))
         thread = threading.Thread(target=server.serve_forever, daemon=True)
         thread.start()
         try:
@@ -46,6 +47,9 @@ class DashboardTests(unittest.TestCase):
             with urllib.request.urlopen(
                     "http://127.0.0.1:%d/api/audit" % server.server_port) as entry:
                 self.assertEqual(json.loads(entry.read()), audit)
+            with urllib.request.urlopen(
+                    "http://127.0.0.1:%d/api/paper" % server.server_port) as entry:
+                self.assertEqual(json.loads(entry.read()), paper)
             with self.assertRaises(urllib.error.HTTPError) as invalid:
                 urllib.request.urlopen(
                     "http://127.0.0.1:%d/api/bars?bad=SPY" % server.server_port)

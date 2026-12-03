@@ -7,6 +7,7 @@ import getpass
 import importlib.util
 import json
 import os
+import threading
 
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -23,7 +24,7 @@ def _load(name, directory=HERE):
 def _modules():
     names = ("config", "secret_store", "runtime", "oms", "reservations",
              "risk_ledger", "observability", "performance", "dashboard",
-             "dashboard_reads",
+             "dashboard_reads", "paper_observation",
              "alpaca_client", "snapshots", "read_only_validation",
              "readiness_registry", "execution", "bracket_reconciliation",
              "recovery", "process_lock", "stream_service", "stream_runtime",
@@ -356,14 +357,28 @@ def main(argv=None):
             return 0
         print("QIE Paper Console: http://127.0.0.1:%d" % args.port)
         with modules["process_lock"].ProcessLock(lock_path):
-            modules["dashboard"].serve(
-                provider, port=args.port,
-                evidence_provider=lambda: _dashboard_evidence(runtime_root, modules),
-                bars_provider=lambda symbol: modules["dashboard_reads"].bars(
-                    runtime_root, symbol, modules["stream_health"]),
-                audit_provider=lambda before: modules["dashboard_reads"].audit(
-                    runtime_root, modules["observability"], before),
+            observation_path = os.path.join(runtime_root, "paper-observation.json")
+            observer_stop = threading.Event()
+            observer = threading.Thread(
+                target=modules["paper_observation"].observe_forever,
+                args=(observer_stop, observation_path, secret_path, modules),
+                daemon=True, name="qie-paper-observer",
             )
+            observer.start()
+            try:
+                modules["dashboard"].serve(
+                    provider, port=args.port,
+                    evidence_provider=lambda: _dashboard_evidence(runtime_root, modules),
+                    bars_provider=lambda symbol: modules["dashboard_reads"].bars(
+                        runtime_root, symbol, modules["stream_health"]),
+                    audit_provider=lambda before: modules["dashboard_reads"].audit(
+                        runtime_root, modules["observability"], before),
+                    paper_provider=lambda: modules["paper_observation"].snapshot(
+                        observation_path, datetime.datetime.now(datetime.timezone.utc)),
+                )
+            finally:
+                observer_stop.set()
+                observer.join(timeout=10)
         return 0
     finally:
         modules["runtime"].close_runtime(item)
