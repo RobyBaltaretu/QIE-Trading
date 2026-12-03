@@ -82,6 +82,24 @@ class ResearchSupervisorTests(unittest.TestCase):
                 os.path.join(runtime, "research-supervisor.json"),
                 NOW + datetime.timedelta(minutes=3))["fresh"])
 
+    def test_stream_progress_keeps_prior_day_unresolved_gaps_visible(self):
+        with tempfile.TemporaryDirectory() as root:
+            connection = stream_health.connect(os.path.join(root, "stream-health.sqlite3"))
+            try:
+                protocol = load("qie-paper", "alpaca_stream")
+                def bar(minute):
+                    return protocol.MinuteBar(
+                        "SPY", NOW.replace(minute=minute), "100", "101", "99",
+                        "100.5", "1000", 50, "100.2")
+                stream_health.record_bar(connection, bar(0), NOW)
+                stream_health.record_bar(connection, bar(2), NOW)
+            finally:
+                connection.close()
+            progress = supervisor._stream_progress(
+                root, {"stream_health": stream_health}, NOW + datetime.timedelta(days=1))
+            self.assertEqual(progress["open_gap_count"], 0)
+            self.assertEqual(progress["unresolved_gap_count_total"], 1)
+
     def test_collector_observes_each_symbol_and_persists_separately(self):
         stop = threading.Event()
         started = []

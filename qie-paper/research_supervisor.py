@@ -219,7 +219,8 @@ def _availability_progress(evidence_root, modules):
 
 def _stream_progress(runtime_root, modules, now):
     result = {"status": "NOT_OBSERVED", "bar_count": 0,
-              "open_gap_count": 0, "last_event_at": None}
+              "open_gap_count": 0, "unresolved_gap_count_total": 0,
+              "last_event_at": None}
     path = os.path.join(runtime_root, "stream-health.sqlite3")
     if not os.path.isfile(path):
         return result
@@ -227,10 +228,14 @@ def _stream_progress(runtime_root, modules, now):
     connection.execute("PRAGMA query_only=ON")
     try:
         health = modules["stream_health"].health(connection, now)
+        unresolved = connection.execute(
+            "SELECT COUNT(*) FROM stream_gaps WHERE status='OPEN'",
+        ).fetchone()[0]
     finally:
         connection.close()
     return {"status": health.status, "bar_count": health.bar_count,
             "open_gap_count": len(health.open_gaps),
+            "unresolved_gap_count_total": unresolved,
             "last_event_at": health.last_event_at.isoformat()
             if health.last_event_at else None}
 
@@ -258,7 +263,8 @@ def snapshot(runtime_root, evidence_root, modules, now):
         stream = _stream_progress(runtime_root, modules, now)
     except (ValueError, sqlite3.DatabaseError):
         stream = {"status": "INVALID", "bar_count": None,
-                  "open_gap_count": None, "last_event_at": None}
+                  "open_gap_count": None, "unresolved_gap_count_total": None,
+                  "last_event_at": None}
     return {"schema_version": SCHEMA, "observed_at": now.isoformat(),
             "calendar": calendar, "availability": availability,
             "stream": stream,

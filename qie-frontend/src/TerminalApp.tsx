@@ -124,6 +124,7 @@ type ResearchProgress = {
     status: string;
     bar_count: number | null;
     open_gap_count: number | null;
+    unresolved_gap_count_total: number | null;
     last_event_at: string | null;
   };
   supervisor: { state: string; fresh: boolean; error_class: string | null };
@@ -684,7 +685,9 @@ function ResearchProgressPanel({
         </strong>
         <small>
           {progress.stream.bar_count ?? "—"} barras ·{" "}
-          {progress.stream.open_gap_count ?? "—"} gaps abiertos
+          {progress.stream.open_gap_count ?? "—"} gaps hoy ·{" "}
+          {progress.stream.unresolved_gap_count_total ?? "—"} sin resolver en
+          ledger
         </small>
       </div>
       <div>
