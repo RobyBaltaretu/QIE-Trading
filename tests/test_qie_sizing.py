@@ -52,15 +52,17 @@ def request(**overrides):
 
 
 class ResearchSizing(unittest.TestCase):
-    def test_risk_binds_fractional_research_size_under_revised_capital(self):
-        result = sizing.size_long(request(), policy.DEFAULT_POLICY.risk, fx())
+    def test_risk_binds_fractional_research_size_under_200_eur_capital(self):
+        result = sizing.size_long(
+            request(entry_price_usd="40", stop_price_usd="39"),
+            policy.DEFAULT_POLICY.risk, fx())
         self.assertEqual(result.outcome, sizing.SizingOutcome.SIZED_RESEARCH)
         self.assertEqual(result.binding_limit, "RISK")
-        self.assertEqual(result.quantity, Decimal("5.434782"))
-        self.assertLessEqual(result.notional_usd * Decimal("0.92") * 100, Decimal("75000"))
-        self.assertLessEqual(result.risk_minor, 500)
+        self.assertEqual(result.quantity, Decimal("1.086956"))
+        self.assertLessEqual(result.notional_usd * Decimal("0.92") * 100, Decimal("5000"))
+        self.assertLessEqual(result.risk_minor, 100)
 
-    def test_one_share_cap_accepts_observed_universe_only_with_valid_stops(self):
+    def test_one_share_cap_rejects_expensive_observed_universe(self):
         prices = ("735.48", "345.95", "465.85", "147.975", "667.59")
         for price in prices:
             with self.subTest(price=price):
@@ -71,13 +73,16 @@ class ResearchSizing(unittest.TestCase):
                     policy.DEFAULT_POLICY.risk, fx(), fractional_precision=0,
                     maximum_quantity=1,
                 )
-                self.assertEqual(result.outcome, sizing.SizingOutcome.SIZED_RESEARCH)
-                self.assertEqual(result.quantity, Decimal("1"))
-                self.assertLessEqual(result.risk_minor, 500)
-                self.assertLessEqual(result.notional_usd * Decimal("0.92") * 100,
-                                     Decimal("75000"))
+                self.assertEqual(result.outcome, sizing.SizingOutcome.NO_TRADE)
+        affordable = sizing.size_long(
+            request(entry_price_usd="40", stop_price_usd="39.5"),
+            policy.DEFAULT_POLICY.risk, fx(), fractional_precision=0,
+            maximum_quantity=1,
+        )
+        self.assertEqual((affordable.outcome, affordable.quantity),
+                         (sizing.SizingOutcome.SIZED_RESEARCH, Decimal("1")))
         wide_stop = sizing.size_long(
-            request(entry_price_usd="735.48", stop_price_usd="728.12"),
+            request(entry_price_usd="40", stop_price_usd="38"),
             policy.DEFAULT_POLICY.risk, fx(), fractional_precision=0,
             maximum_quantity=1,
         )
@@ -85,12 +90,13 @@ class ResearchSizing(unittest.TestCase):
 
     def test_open_risk_reduces_size_and_limit_blocks_when_exhausted(self):
         reduced = sizing.size_long(
-            request(current_open_risk_minor=875), policy.DEFAULT_POLICY.risk, fx(),
+            request(entry_price_usd="40", stop_price_usd="39",
+                    current_open_risk_minor=125), policy.DEFAULT_POLICY.risk, fx(),
         )
         self.assertEqual(reduced.binding_limit, "RISK")
-        self.assertLessEqual(reduced.risk_minor, 125)
+        self.assertLessEqual(reduced.risk_minor, 75)
         blocked = sizing.size_long(
-            request(current_open_risk_minor=1_000), policy.DEFAULT_POLICY.risk, fx(),
+            request(current_open_risk_minor=200), policy.DEFAULT_POLICY.risk, fx(),
         )
         self.assertEqual(
             (blocked.outcome, blocked.reason),
@@ -116,10 +122,10 @@ class ResearchSizing(unittest.TestCase):
 
     def test_daily_weekly_and_drawdown_stops_are_enforced(self):
         cases = (
-            ({"current_daily_loss_minor": 1_500}, sizing.SizingReason.DAILY_LOSS_LIMIT),
-            ({"current_weekly_loss_minor": 3_000}, sizing.SizingReason.WEEKLY_LOSS_LIMIT),
-            ({"current_drawdown_minor": 5_000}, sizing.SizingReason.DRAWDOWN_PAUSE),
-            ({"current_drawdown_minor": 10_000}, sizing.SizingReason.HARD_DRAWDOWN_STOP),
+            ({"current_daily_loss_minor": 300}, sizing.SizingReason.DAILY_LOSS_LIMIT),
+            ({"current_weekly_loss_minor": 600}, sizing.SizingReason.WEEKLY_LOSS_LIMIT),
+            ({"current_drawdown_minor": 1_000}, sizing.SizingReason.DRAWDOWN_PAUSE),
+            ({"current_drawdown_minor": 2_000}, sizing.SizingReason.HARD_DRAWDOWN_STOP),
         )
         for overrides, reason in cases:
             with self.subTest(reason=reason):

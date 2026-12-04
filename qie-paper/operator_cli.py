@@ -11,8 +11,8 @@ import threading
 
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-# ADR-012 changes the exact ADR-009 paper scope. Keep order readiness closed
-# until Central Brain records the owner's formal approval of the replacement.
+# ADR-009 is conditional. Keep readiness closed until the quantitative and
+# operational gates and the per-order owner permit are enforced end to end.
 PAPER_POLICY_APPROVED = False
 
 

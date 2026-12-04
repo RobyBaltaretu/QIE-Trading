@@ -70,6 +70,9 @@ def open_runtime(root, oms_module, reservations_module, risk_module,
             connection.close()
     if marker is None and _legacy_paper_activity(root):
         raise RuntimeError("legacy paper activity requires explicit policy migration")
+    if marker is not None and marker != (risk_module.POLICY_SCHEMA, risk_module.CAPITAL_MINOR):
+        if _legacy_paper_activity(root):
+            raise RuntimeError("nonempty paper activity requires explicit policy migration")
     connections = []
     try:
         for module, name in ((oms_module, "oms"), (reservations_module, "reservations"),
@@ -182,15 +185,15 @@ def dashboard_state(runtime, external_flags, now, oms_module, risk_module,
         },
         "gates": dict(external_flags),
         "limits": {
-            "capital_minor": 100_000,
-            "trade_risk_minor": 500,
-            "open_risk_minor": 1_000,
-            "gross_exposure_minor": 80_000,
-            "symbol_exposure_minor": 75_000,
-            "daily_loss_minor": 1_500,
-            "weekly_loss_minor": 3_000,
-            "drawdown_pause_minor": 5_000,
-            "hard_stop_minor": 10_000,
+            "capital_minor": 20_000,
+            "trade_risk_minor": 100,
+            "open_risk_minor": 200,
+            "gross_exposure_minor": 16_000,
+            "symbol_exposure_minor": 5_000,
+            "daily_loss_minor": 300,
+            "weekly_loss_minor": 600,
+            "drawdown_pause_minor": 1_000,
+            "hard_stop_minor": 2_000,
         },
         "blockers": sorted(set(blockers)),
     }

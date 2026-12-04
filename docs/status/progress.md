@@ -9,7 +9,8 @@ Auditoría fusionada a `main`: `0073aefabb30a09a0d4f44a655576b3de8b42e5e`.
 |---|---|---|---|---|---|
 | 0 | E1a: contrato del repositorio QIE y limpieza de dashboard | Fusionado | [PR #1](https://github.com/RobyBaltaretu/QIE-Trading/pull/1) | QIE-AUD-911; 608 tests y 95 subtests verdes | — |
 | 0 | E4: CI pytest y build reproducible del frontend | Fusionado | [PR #2](https://github.com/RobyBaltaretu/QIE-Trading/pull/2) | QIE-AUD-911, QIE-AUD-912 (CI/build); tres jobs verdes | — |
-| 1 | A1: retirar ruta heredada de órdenes | En revisión | Pendiente | QIE-AUD-604, 705, 800, 905; 801 parcial | Gate operativo A2–A9 sigue pendiente |
+| 1 | A1: retirar ruta heredada de órdenes | Fusionado | [PR #3](https://github.com/RobyBaltaretu/QIE-Trading/pull/3) | QIE-AUD-604, 705, 800, 905; 801 parcial | Gate operativo A2–A9 sigue pendiente |
+| 1 | Restaurar política escrita de EUR 200 | En curso | Pendiente | ADR-0003/0004; schema v3, migración solo ledger vacío | A2–A10 y aprobación específica para cada orden |
 | 1 | A2–A10 y correcciones auxiliares | Pendiente | Pendiente | C01–C05, C07–C09, C14 y hallazgos indicados en el handoff | A1 y discrepancia de política |
 | 1 | CHECKPOINT 1 | Pendiente | — | Informe `stage-1-report.md` y decisión escrita del propietario | Fase A completa |
 | 2 | B1–B7, D1–D2, X1, X4 | Bloqueado | — | CHECKPOINT 2 y protocolo B3 | Aprobación escrita de CHECKPOINT 1 |
@@ -24,7 +25,7 @@ Auditoría fusionada a `main`: `0073aefabb30a09a0d4f44a655576b3de8b42e5e`.
 - E06: T01 confirma el bypass del gateway; T02, T04–T14 y T16 confirman otros fallos. T03 devuelve `REFUTA` porque el propio script aparece entre los supuestos llamadores productivos de `record_settlement`; no demuestra integración real. T15 refuta correctamente el exceso concurrente del almacén SQLite heredado.
 - E09: FI-02, 05–13 y 15 fallan; FI-01, 03 y 14 pasan; FI-04 está bloqueado de forma segura pero la recuperación se degrada.
 - E07: R1 cadena rota en 5/5 ensayos, R2 kill switch bloqueado por lock, R3 dos poseedores en 2/10 ensayos, R4 reserva huérfana. R5 informa `owner_authorized=false`, a diferencia del hallazgo auditado en el commit anterior.
-- Discrepancia crítica de política: `qie-research/policy.py` todavía contiene capital de 1.000 EUR y riesgo de 5 EUR. La restricción escrita actual del propietario es 200 EUR y 1 EUR. No se habilitará ejecución; se corregirá en iniciativa separada antes de cualquier paper.
+- La propuesta de 1.000 EUR (ADR-0005 local / ADR-012 en Central Brain) no recibió aprobación formal y queda retirada por la restricción escrita posterior. La política operativa se restaura a 200 EUR y 1 EUR en una rama separada, aún sin activar ejecución. El ledger v2 de 1.000 EUR solo se migrará si todas las tablas de actividad paper están vacías.
 
 Los scripts E06/E09/E07 son pruebas aisladas sin red y sin credenciales. Sus etiquetas `CONFIRMA` o `FAIL` describen el script, no sustituyen una prueba de integración ni autorizan operaciones.
 
