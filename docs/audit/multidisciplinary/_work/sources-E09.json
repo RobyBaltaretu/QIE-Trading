@@ -1,0 +1,92 @@
+[
+ {
+  "url": "https://docs.python.org/3/library/http.server.html",
+  "author_or_org": "Python Software Foundation",
+  "date": "2026 (docs 3.x)",
+  "level": "A",
+  "claim_supported": "http.server 'is not recommended for production'",
+  "limitations": "No trata despliegue detrás de túneles",
+  "accessed": true
+ },
+ {
+  "url": "https://learn.microsoft.com/en-us/windows/win32/api/dpapi/nf-dpapi-cryptprotectdata",
+  "author_or_org": "Microsoft",
+  "date": "n/d",
+  "level": "A",
+  "claim_supported": "DPAPI: descifra el mismo usuario en la misma máquina; MAC incluido; entropía opcional",
+  "limitations": "No cubre malware del mismo usuario explícitamente",
+  "accessed": true
+ },
+ {
+  "url": "https://www.sqlite.org/wal.html",
+  "author_or_org": "SQLite",
+  "date": "n/d",
+  "level": "A",
+  "claim_supported": "WAL: sync por commit con FULL; no funciona en FS de red; checkpoints",
+  "limitations": "—",
+  "accessed": true
+ },
+ {
+  "url": "https://docs.alpaca.markets/docs/websocket-streaming",
+  "author_or_org": "Alpaca",
+  "date": "n/d",
+  "level": "A",
+  "claim_supported": "qty de fill/partial_fill = acciones del evento",
+  "limitations": "No describe reconexión ni mensajes perdidos",
+  "accessed": true
+ },
+ {
+  "url": "https://docs.alpaca.markets/docs/orders-at-alpaca",
+  "author_or_org": "Alpaca",
+  "date": "n/d",
+  "level": "A",
+  "claim_supported": "client_order_id único por orden; consultable",
+  "limitations": "No confirma rechazo de duplicados",
+  "accessed": true
+ },
+ {
+  "url": "https://github.com/alpacahq/alpaca-mcp-server",
+  "author_or_org": "Alpaca (GitHub)",
+  "date": "n/d",
+  "level": "A",
+  "claim_supported": "ALPACA_PAPER_TRADE=false habilita live; instalación vía uvx",
+  "limitations": "Sin pauta general de fijar versión V2",
+  "accessed": true
+ },
+ {
+  "url": "https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/self-hosted-public-app/",
+  "author_or_org": "Cloudflare",
+  "date": "n/d",
+  "level": "A",
+  "claim_supported": "Sin aplicación Access, la app publicada por túnel es accesible para cualquiera en Internet",
+  "limitations": "Leída parcialmente (100k de 120k caracteres)",
+  "accessed": true
+ },
+ {
+  "url": "https://github.com/nccgroup/singularity/wiki/Preventing-DNS-Rebinding-Attacks",
+  "author_or_org": "NCC Group",
+  "date": "n/d",
+  "level": "C",
+  "claim_supported": "Mitigación DNS rebinding: allowlist de Host, autenticación, TLS",
+  "limitations": "Proyecto de referencia, no norma",
+  "accessed": true
+ },
+ {
+  "url": "https://genai.owasp.org/llmrisk/llm01-prompt-injection/",
+  "author_or_org": "OWASP GenAI",
+  "date": "2025",
+  "level": "A",
+  "claim_supported": "Prompt injection indirecta; human-in-the-loop para operaciones privilegiadas",
+  "limitations": "—",
+  "accessed": true
+ },
+ {
+  "url": "https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/",
+  "author_or_org": "Cloudflare",
+  "date": "n/d",
+  "level": "A",
+  "claim_supported": "cloudflared crea conexiones salientes a Cloudflare",
+  "limitations": "No responde sobre Access por defecto",
+  "accessed": true
+ }
+]

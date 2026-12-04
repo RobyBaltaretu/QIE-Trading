@@ -1,0 +1,155 @@
+[
+ {
+  "url": "https://docs.alpaca.markets/docs/paper-trading",
+  "author_or_org": "Alpaca",
+  "date": "consultado 2026-12-03",
+  "level": "A",
+  "claim_supported": "Paper casa contra NBBO; parciales aleatorios 10 %; no modela slippage, impacto, cola, mejora de precio ni tasas regulatorias; 100k USD por defecto; solo datos IEX; no simula dividendos",
+  "limitations": "Página de documentación, puede cambiar",
+  "accessed": true
+ },
+ {
+  "url": "https://docs.alpaca.markets/docs/regulatory-fees",
+  "author_or_org": "Alpaca",
+  "date": "consultado 2026-12-03",
+  "level": "A",
+  "claim_supported": "Alpaca redondea al alza el total de tasas al céntimo; TAF solo en ventas; CAT en compras y ventas",
+  "limitations": "No da tarifas",
+  "accessed": true
+ },
+ {
+  "url": "https://alpaca.markets/support/regulatory-fees",
+  "author_or_org": "Alpaca",
+  "date": "2026-02",
+  "level": "A",
+  "claim_supported": "SEC fee y TAF en ventas, redondeo al céntimo, TAF con tope",
+  "limitations": "Sin cifras",
+  "accessed": true
+ },
+ {
+  "url": "https://www.sec.gov/rules-regulations/fee-rate-advisories/2026-2",
+  "author_or_org": "SEC",
+  "date": "2026",
+  "level": "A",
+  "claim_supported": "Section 31: 20,60 USD por millón desde 2026-04-04 (0 hasta 2026-04-03)",
+  "limitations": "Vigente hasta 60 días tras la apropiación FY2027",
+  "accessed": true
+ },
+ {
+  "url": "https://www.finra.org/rules-guidance/rulebooks/corporate-organization/section-1-member-regulatory-fees",
+  "author_or_org": "FINRA",
+  "date": "consultado 2026-12-03",
+  "level": "A",
+  "claim_supported": "TAF 0,000166 USD por acción en ventas, máximo 8,30 USD por operación",
+  "limitations": "La página tiene versiones por periodo; no confirmé que la cifra mostrada sea la del periodo oct-dic 2026",
+  "accessed": true
+ },
+ {
+  "url": "https://www.finra.org/rules-guidance/guidance/trading-activity-fee",
+  "author_or_org": "FINRA",
+  "date": "consultado 2026-12-03",
+  "level": "A",
+  "claim_supported": "Migración del sistema TAF a E-Bill el 2026-07-01 (no cambio de tarifa)",
+  "limitations": "Sin tarifas",
+  "accessed": true
+ },
+ {
+  "url": "https://www.finra.org/rules-guidance/notices/26-10",
+  "author_or_org": "FINRA",
+  "date": "2026-04",
+  "level": "A",
+  "claim_supported": "Normas de margen intradía sustituyen la PDT; elimina el mínimo de 25.000 USD; vigor 2026-06-04; implantación escalonada hasta 2027-10-20",
+  "limitations": "No trata cuentas de menos de 2.000 USD",
+  "accessed": true
+ },
+ {
+  "url": "https://docs.alpaca.markets/docs/understanding-finras-new-intraday-margin-rule-and-the-end-of-pdt",
+  "author_or_org": "Alpaca",
+  "date": "modificada 2026-11-24",
+  "level": "A",
+  "claim_supported": "Transición de 12 meses; la firma puede aplicar PDT antigua o la nueva regla",
+  "limitations": "No dice qué aplica hoy Alpaca a cada cuenta ni a paper",
+  "accessed": true
+ },
+ {
+  "url": "https://alpaca.markets/support/countries-alpaca-is-available",
+  "author_or_org": "Alpaca",
+  "date": "2026-02",
+  "level": "A",
+  "claim_supported": "No lista países; remite a soporte; brokerage por Alpaca Securities LLC (FINRA/SIPC)",
+  "limitations": "Disponibilidad para España no confirmada",
+  "accessed": true
+ },
+ {
+  "url": "https://alpaca.markets/support/international-use-fund-account",
+  "author_or_org": "Alpaca",
+  "date": "2022-11",
+  "level": "A",
+  "claim_supported": "Internacionales financian vía Rapyd o transferencia; solo se depositan USD",
+  "limitations": "Sin costes de cambio; página antigua",
+  "accessed": true
+ },
+ {
+  "url": "https://alpaca.markets/blog/alpaca-completes-eea-passporting-to-29-countries-expanding-access-to-regulated-investment-services-across-europe/",
+  "author_or_org": "Alpaca",
+  "date": "2026-07-07",
+  "level": "A",
+  "claim_supported": "WealthKernel Spain, A.V., S.L.U., CNMV n.º 328; pasaporte MiFID II a 29 países del EEE; orientado a B2B",
+  "limitations": "Blog corporativo; no describe acceso minorista directo",
+  "accessed": true
+ },
+ {
+  "url": "https://sede.agenciatributaria.gob.es/Sede/ayuda/manuales-videos-folletos/manuales-practicos/irpf-2025/c11-ganancias-perdidas-patrimoniales/ganancias-perdidas-patrimoniales-que-no-bi/perdidas-patrimoniales-que-no-se-tales.html",
+  "author_or_org": "AEAT",
+  "date": "Manual IRPF 2025",
+  "level": "A",
+  "claim_supported": "Regla de los dos meses (valores cotizados) y un año (no cotizados); integración diferida al transmitir los valores recomprados",
+  "limitations": "—",
+  "accessed": true
+ },
+ {
+  "url": "https://www3.agenciatributaria.gob.es/static_files/Sede/Procedimiento_ayuda/GI34/Recopilacion_FAQ_720_11.03.2022.pdf",
+  "author_or_org": "AEAT",
+  "date": "2022-03-11",
+  "level": "A",
+  "claim_supported": "Ejemplos de las FAQ aplican el umbral de 50.000 EUR del modelo 720",
+  "limitations": "No hay una frase única con la regla por bloque",
+  "accessed": true
+ },
+ {
+  "url": "https://sede.agenciatributaria.gob.es/Sede/todas-gestiones/impuestos-tasas/declaraciones-informativas/modelo-720-decla_____sobre-bienes-derechos-extranjero_/preguntas-frecuentes/frecuencia-presentacion-declaracion.html",
+  "author_or_org": "AEAT",
+  "date": "consultado 2026-12-03",
+  "level": "A",
+  "claim_supported": "Nueva presentación si el bloque aumenta más de 20.000 EUR",
+  "limitations": "No menciona los 50.000 EUR",
+  "accessed": true
+ },
+ {
+  "url": "https://www.cuatrecasas.com/es/portugal/fiscalidad/art/irpf-incremento-tipo-ahorro-2025",
+  "author_or_org": "Cuatrecasas",
+  "date": "2025",
+  "level": "C",
+  "claim_supported": "Ley 7/2024: tramo del ahorro de más de 300.000 EUR al 30 % desde 2025",
+  "limitations": "No reproduce la escala completa",
+  "accessed": true
+ },
+ {
+  "url": "https://www.irs.gov/instructions/iw8ben",
+  "author_or_org": "IRS",
+  "date": "—",
+  "level": "A",
+  "claim_supported": "Instrucciones del formulario W-8BEN",
+  "limitations": "No abierta (solo aparece en la búsqueda)",
+  "accessed": false
+ },
+ {
+  "url": "https://docs.alpaca.markets/docs/about-market-data-api",
+  "author_or_org": "Alpaca",
+  "date": "—",
+  "level": "A",
+  "claim_supported": "Planes de datos (Basic/IEX)",
+  "limitations": "No abierta (solo aparece en la búsqueda)",
+  "accessed": false
+ }
+]

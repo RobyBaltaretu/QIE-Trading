@@ -1,0 +1,65 @@
+[
+ {
+  "url": "https://github.com/QuantConnect/Lean",
+  "author_or_org": "QuantConnect",
+  "date": "n/d",
+  "level": "C",
+  "claim_supported": "Motor por eventos con paridad backtest/vivo y modelos enchufables",
+  "limitations": "No consultada en esta sesion; conocimiento previo del auditor",
+  "accessed": false
+ },
+ {
+  "url": "https://github.com/nautechsystems/nautilus_trader",
+  "author_or_org": "Nautech Systems",
+  "date": "n/d",
+  "level": "C",
+  "claim_supported": "Estrategia identica en backtest y live; bus de mensajes; risk engine",
+  "limitations": "No consultada en esta sesion",
+  "accessed": false
+ },
+ {
+  "url": "https://github.com/mementum/backtrader",
+  "author_or_org": "Daniel Rodriguez",
+  "date": "n/d",
+  "level": "C",
+  "claim_supported": "Bucle por barra Strategy.next() en Python puro",
+  "limitations": "No consultada en esta sesion",
+  "accessed": false
+ },
+ {
+  "url": "https://github.com/polakowo/vectorbt",
+  "author_or_org": "Oleg Polakow",
+  "date": "n/d",
+  "level": "C",
+  "claim_supported": "Backtest vectorizado NumPy/Numba para barridos de parametros",
+  "limitations": "No consultada en esta sesion",
+  "accessed": false
+ },
+ {
+  "url": "https://github.com/lballabio/QuantLib",
+  "author_or_org": "QuantLib project",
+  "date": "n/d",
+  "level": "C",
+  "claim_supported": "Biblioteca de valoracion de derivados; no relevante para QIE",
+  "limitations": "No consultada en esta sesion",
+  "accessed": false
+ },
+ {
+  "url": "https://www.sqlite.org/lang_transaction.html",
+  "author_or_org": "SQLite",
+  "date": "n/d",
+  "level": "A",
+  "claim_supported": "BEGIN IMMEDIATE adquiere el lock de escritura al iniciar la transaccion",
+  "limitations": "No consultada en esta sesion; comportamiento verificado empiricamente con R1",
+  "accessed": false
+ },
+ {
+  "url": "https://docs.python.org/3/library/msvcrt.html",
+  "author_or_org": "Python Software Foundation",
+  "date": "n/d",
+  "level": "A",
+  "claim_supported": "msvcrt.locking como lock de SO en Windows",
+  "limitations": "No consultada en esta sesion",
+  "accessed": false
+ }
+]

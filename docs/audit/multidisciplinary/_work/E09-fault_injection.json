@@ -1,0 +1,122 @@
+[
+  {
+    "id": "FI-01",
+    "title": "Variantes de endpoint live/paper",
+    "expected": "todas rechazadas, 0 envíos",
+    "observed": "validate acepta=['https://PAPER-API.ALPACA.MARKETS'] execute acepta=[] live_forbidden=False->refused envíos=0 lecturas_env=0",
+    "verdict": "PASS",
+    "detail": ""
+  },
+  {
+    "id": "FI-02",
+    "title": "Fallos HTTP/transporte durante POST /v2/orders",
+    "expected": "toda respuesta ambigua (5xx, cuerpo no JSON, URLError, IncompleteRead) -> SUBMISSION_UNKNOWN",
+    "observed": "{\"HTTP_500_json\": [\"raised\", \"AlpacaClientError\", [\"SUBMITTING\"]], \"HTTP_502_html\": [\"raised\", \"AlpacaClientError\", [\"SUBMITTING\"]], \"HTTP_504_empty\": [\"raised\", \"AlpacaClientError\", [\"SUBMITTING\"]], \"HTTP_429\": [\"returned\", \"REJECTED\", [\"REJECTED\"]], \"HTTP_422\": [\"returned\", \"REJECTED\", [\"REJECTED\"]], \"socket_timeout\": [\"returned\", \"SUBMISSION_UNKNOWN\", [\"SUBMISSION_UNKNOWN\"]], \"URLError_timeout\": [\"raised\", \"URLError\", [\"SUBMITTING\"]], \"RemoteDisconnected\": [\"returned\", \"SUBMISSION_UNKNOWN\", [\"SUBMISSION_UNKNOWN\"]], \"IncompleteRead\": [\"raised\", \"IncompleteRead\", [\"SUBMITTING\"]], \"200_non_json\": [\"raised\", \"AlpacaClientError\", [\"SUBMITTING\"]], \"200_wrong_client_id\": [\"returned\", \"SUBMISSION_UNKNOWN\", [\"SUBMISSION_UNKNOWN\"]]}",
+    "verdict": "FAIL",
+    "detail": "quedan en SUBMITTING sin marca de desconocido: ['HTTP_500_json', 'HTTP_502_html', 'HTTP_504_empty', 'URLError_timeout', 'IncompleteRead', '200_non_json']"
+  },
+  {
+    "id": "FI-03",
+    "title": "Intent en SUBMITTING (tras 503) y estado del panel",
+    "expected": "readiness BLOCKED por envío no resuelto",
+    "observed": "readiness=BLOCKED blockers=['BRACKET_PROTECTION_UNVERIFIED'] unknown_count=0",
+    "verdict": "PASS",
+    "detail": "dashboard_state solo cuenta SUBMISSION_UNKNOWN; SUBMITTING no bloquea"
+  },
+  {
+    "id": "FI-04",
+    "title": "Recuperación tras reinicio con 404 en by_client_order_id",
+    "expected": "cada intent se resuelve o se informa individualmente; nunca se libera riesgo",
+    "observed": "raised AlpacaClientError; llamadas=1; estados=['SUBMISSION_UNKNOWN', 'SUBMISSION_UNKNOWN']",
+    "verdict": "PASS (fail-closed) / disponibilidad degradada",
+    "detail": "reconcile_all aborta en el primer intent; el segundo no se consulta"
+  },
+  {
+    "id": "FI-05",
+    "title": "Permisos del propietario: falsificación, caducidad, reutilización",
+    "expected": "permiso ligado a un factor humano/secreto, de un solo uso y no reutilizable",
+    "observed": "{\"forged_from_public_hash_accepted\": true, \"expired\": \"refused\", \"future_approval\": \"refused\", \"cross_recommendation\": \"refused\", \"tampered_expiry\": \"refused\", \"reuse_same_oms\": \"refused:OmsError\", \"reuse_after_oms_loss\": \"accepted -> second POST (ACKNOWLEDGED)\", \"total_posts\": 3}",
+    "verdict": "FAIL",
+    "detail": "el permiso es SHA-256 sin clave de una frase pública; el BOUND idempotente permite un 2.º POST si se pierde oms.sqlite3 (solo el client_order_id único de Alpaca lo frenaría)"
+  },
+  {
+    "id": "FI-06",
+    "title": "Informe de preflight READY fabricado sin consultar al broker",
+    "expected": "rechazado (MAC o vínculo con respuestas del broker)",
+    "observed": "validate_report -> accepted",
+    "verdict": "FAIL",
+    "detail": "report_hash es SHA-256 sin clave; no liga hashes de respuestas del broker"
+  },
+  {
+    "id": "FI-07",
+    "title": "Reservas: caducidad de BOUND y carrera concurrente",
+    "expected": "riesgo reservado nunca > 200 céntimos mientras la orden puede seguir viva; carrera serializada",
+    "observed": "{\"risk_minor_reserved_ACTIVE_or_BOUND\": 300, \"accepted_after_expiry\": 2, \"concurrent_4x90_limit_200\": [\"PaperReservationError\", \"PaperReservationError\", \"ok\", \"ok\"]}",
+    "verdict": "FAIL/race-PASS",
+    "detail": "el agregado ignora BOUND con expires_at vencido; mitigado por preflight (0 posiciones/órdenes)"
+  },
+  {
+    "id": "FI-08",
+    "title": "Manipulación/corrupción de SQLite (risk ledger, OMS)",
+    "expected": "borrado de cola o reescritura coherente detectados",
+    "observed": "{\"kill_switch_before\": true, \"after_tail_delete\": false, \"verify_after_delete\": \"ok\", \"daily_loss_after_rewrite\": 0, \"naive_edit\": \"detected\", \"byte_corruption\": \"DatabaseError: database disk image is malformed\"}",
+    "verdict": "FAIL (sin anclaje/HMAC)",
+    "detail": "la cadena SHA-256 sin clave ni ancla externa no detecta truncado de cola ni reescritura"
+  },
+  {
+    "id": "FI-09",
+    "title": "Desfase horario: kill switch registrado con reloj adelantado",
+    "expected": "kill switch efectivo inmediatamente con independencia del reloj",
+    "observed": "kill_switch=False execution_allowed=True; submit con now inyectado aceptó 1 POST (frescura relativa al reloj del llamador)",
+    "verdict": "FAIL",
+    "detail": "risk_ledger.state ignora eventos con occurred_at > as_of"
+  },
+  {
+    "id": "FI-10",
+    "title": "TOCTOU en limpieza de lock obsoleto (dos contendientes)",
+    "expected": "solo un proceso adquiere el lock",
+    "observed": "adquirieron=['A', 'B']",
+    "verdict": "FAIL",
+    "detail": "lectura del PID, unlink y O_EXCL no son atómicos; release() borra sin comprobar propietario"
+  },
+  {
+    "id": "FI-11",
+    "title": "Kill switch mientras el dashboard mantiene qie-paper.lock",
+    "expected": "el kill switch se activa siempre",
+    "observed": "raised ProcessLockError: another QIE paper process is active; kill_switch=False",
+    "verdict": "FAIL",
+    "detail": "operator_cli dashboard retiene el mismo lock durante toda su vida (autoarranque al iniciar sesión)"
+  },
+  {
+    "id": "FI-12",
+    "title": "Panel HTTP: Host ajeno (DNS rebinding / túnel), token, métodos",
+    "expected": "Host no permitido -> 421/403; endpoints sensibles autenticados",
+    "observed": "{\"foreign_host_status\": 200, \"acao\": null, \"foreign_host_cf_like\": 200, \"private_no_token\": 401, \"private_wrong_token\": 401, \"private_ok_token\": 200, \"post\": 501, \"traversal\": 404, \"audit_bad\": 400, \"bind_0000\": \"refused\"}",
+    "verdict": "FAIL",
+    "detail": "no hay validación de Host; con cloudflared delante, 'solo loopback' no limita el alcance"
+  },
+  {
+    "id": "FI-13",
+    "title": "Secret store DPAPI en Linux, cargas malformadas, credenciales inválidas",
+    "expected": "fail-closed sin persistir secretos en claro; errores controlados",
+    "observed": "{\"save_default_linux\": \"refused: Windows DPAPI is required\", \"files_after\": [], \"operator_access_ensure\": \"SecretStoreError: Windows DPAPI is required\", \"verify_without_store\": false, \"load_list\": \"SecretStoreError\", \"load_int\": \"uncaught TypeError\", \"load_live_host\": \"SecretStoreError\", \"live_prefix_key_accepted\": true, \"repr_leak\": false, \"401_message_leak\": false, \"401_class\": \"AlpacaClientError\"}",
+    "verdict": "PASS",
+    "detail": ""
+  },
+  {
+    "id": "FI-14",
+    "title": "Preflight con datos obsoletos, WS caído, estado local≠broker",
+    "expected": "NOT_READY en todos",
+    "observed": "{\"ws_disconnected\": [\"NOT_READY\", [\"DATA_FEED_UNHEALTHY\"]], \"data_stale_60s\": [\"NOT_READY\", [\"DATA_STALE\"]], \"gap_open\": [\"NOT_READY\", [\"DATA_GAPS_OPEN\"]], \"clock_snapshot_11s\": [\"NOT_READY\", [\"CLOCK_SNAPSHOT_STALE\"]], \"future_snapshot\": [\"NOT_READY\", [\"ACCOUNT_SNAPSHOT_STALE\"]], \"broker_position_unknown_locally\": [\"NOT_READY\", [\"POSITION_RECONCILIATION_FAILED\", \"POSITION_ALREADY_OPEN\"]], \"unresolved_submission\": [\"NOT_READY\", [\"SUBMISSION_UNKNOWN_EXISTS\"]], \"live_host_account\": [\"NOT_READY\", [\"NOT_PAPER_ENDPOINT\"]]}",
+    "verdict": "PASS",
+    "detail": ""
+  },
+  {
+    "id": "FI-15",
+    "title": "Eventos duplicados, fuera de orden y sobre-fill en trade_updates",
+    "expected": "duplicado rechazado sin efectos; sobre-fill rechazado ANTES de persistir; OMS sigue legible",
+    "observed": "{\"duplicate_fill\": \"refused:OmsError\", \"overfill_qty5_on_qty1\": \"refused:OmsError\", \"late_cancel_after_fill\": \"refused:OmsError\", \"persisted_events\": [\"PREPARED\", \"SUBMIT_STARTED\", \"ACK\", \"RECONCILE\", \"FILL\", \"RECONCILE\", \"RECONCILE\", \"FILL\"], \"list_states_after\": \"raises OmsError: fills exceed order quantity\"}",
+    "verdict": "FAIL (evento venenoso persistido)",
+    "detail": "_append valida la cadena pero no el invariante de cantidad; _project lo comprueba al leer"
+  }
+]

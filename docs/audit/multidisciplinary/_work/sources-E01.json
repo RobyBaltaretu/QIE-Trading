@@ -1,0 +1,92 @@
+[
+ {
+  "url": "https://docs.alpaca.markets/docs/regulatory-fees",
+  "author_or_org": "Alpaca",
+  "date": "página mod. 2026-11-24, consultada 2026-12-03",
+  "level": "A",
+  "claim_supported": "Tasas redondeadas al céntimo hacia arriba; TAF solo ventas; CAT compras y ventas",
+  "limitations": "No da tarifas vigentes",
+  "accessed": true
+ },
+ {
+  "url": "https://econpapers.repec.org/RePEc:eee:jfinec:v:129:y:2018:i:2:p:394-414",
+  "author_or_org": "Gao, Han, Li, Zhou (JFE)",
+  "date": "2018",
+  "level": "B",
+  "claim_supported": "Market intraday momentum en SPY 1993-2013",
+  "limitations": "Muestra antigua; persistencia no verificada",
+  "accessed": true
+ },
+ {
+  "url": "https://econpapers.repec.org/RePEc:bla:jfinan:v:65:y:2010:i:4:p:1369-1407",
+  "author_or_org": "Heston, Korajczyk, Sadka (JF)",
+  "date": "2010",
+  "level": "B",
+  "claim_supported": "Periodicidad de media hora; reversión corto plazo por liquidez y rebote bid-ask",
+  "limitations": "Transversal, universo amplio",
+  "accessed": true
+ },
+ {
+  "url": "https://ideas.repec.org/a/bla/jfinan/v61y2006i5p2365-2394.html",
+  "author_or_org": "Avramov, Chordia, Goyal (JF)",
+  "date": "2006",
+  "level": "B",
+  "claim_supported": "Beneficios contrarian de corto plazo menores que costes",
+  "limitations": "Horizonte semanal",
+  "accessed": true
+ },
+ {
+  "url": "https://econpapers.repec.org/RePEc:bla:jfinan:v:71:y:2016:i:1:p:5-32",
+  "author_or_org": "McLean, Pontiff (JF)",
+  "date": "2016",
+  "level": "B",
+  "claim_supported": "Bibliografía del estudio de decaimiento",
+  "limitations": "Abstract no disponible en la página",
+  "accessed": true
+ },
+ {
+  "url": "https://rpc.cfainstitute.org/research/cfa-digest/2016/06/does-academic-research-destroy-stock-return-predictability-digest-summary",
+  "author_or_org": "CFA Institute (resumen de McLean y Pontiff)",
+  "date": "2016",
+  "level": "B",
+  "claim_supported": "-26 pp fuera de muestra, -58 pp tras publicación, 97 predictores",
+  "limitations": "Fuente secundaria",
+  "accessed": true
+ },
+ {
+  "url": "https://abarbon.com/papers/a-profitable-day-trading-strategy-for-the-u-s-equity-market",
+  "author_or_org": "Barbon (página del working paper de Zarattini, Barbon, Aziz)",
+  "date": "rev. 2024-05-28",
+  "level": "B",
+  "claim_supported": "ORB 5 min en stocks in play: >1.600 % neto 2016-2023, Sharpe 2,81",
+  "limitations": "Working paper no revisado; coautores comerciales",
+  "accessed": true
+ },
+ {
+  "url": "https://www.quantconnect.com/research/18444/opening-range-breakout-for-stocks-in-play/p1",
+  "author_or_org": "QuantConnect",
+  "date": "s.f.",
+  "level": "C",
+  "claim_supported": "Reglas detalladas (RV primeros 5 min frente a 14 días, top-20, stop ATR, EOD); Sharpe 2,4 en 2016",
+  "limitations": "Solo 2016; comentarios D sobre debilidad en otros periodos",
+  "accessed": true
+ },
+ {
+  "url": "https://concretumgroup.com/volume-weighted-average-price-vwap-the-holy-grail-for-day-trading-systems/",
+  "author_or_org": "Zarattini, Aziz (Concretum Group)",
+  "date": "2023",
+  "level": "C",
+  "claim_supported": "VWAP long/short en QQQ 2018-2023, Sharpe 2,1",
+  "limitations": "Comercial; no revisado; índice y cortos",
+  "accessed": true
+ },
+ {
+  "url": "https://ideas.repec.org/p/spa/wpaper/2019wpecon47.html",
+  "author_or_org": "Chague, De-Losso, Giovannetti (FEA-USP WP)",
+  "date": "2019",
+  "level": "B",
+  "claim_supported": "97 % de los day traders pierden; sin aprendizaje",
+  "limitations": "Futuros de Brasil; working paper",
+  "accessed": true
+ }
+]

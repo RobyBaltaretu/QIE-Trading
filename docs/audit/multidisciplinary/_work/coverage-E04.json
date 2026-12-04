@@ -1,0 +1,485 @@
+[
+ {
+  "file": "qie-paper/alpaca_client.py",
+  "lines_reviewed": "1-216",
+  "functions_reviewed": [
+   "order_submit_request",
+   "order_by_client_id_request",
+   "order_by_id_request",
+   "_validate_request",
+   "execute",
+   "urllib_sender"
+  ],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-403"
+  ],
+  "tests_run": [
+   "pytest 10 archivos del ámbito: 55 passed, 4 subtests",
+   "scripts/E04_fault_injection.py F01-F05"
+  ],
+  "limitations": ""
+ },
+ {
+  "file": "qie-paper/alpaca_stream.py",
+  "lines_reviewed": "1-195",
+  "functions_reviewed": [
+   "market_subscribe_frame",
+   "parse_market_frame",
+   "validate_market_control",
+   "_parse_bar",
+   "validate_trade_control_frame",
+   "_HeartbeatSocket.recv_stream",
+   "open_socket"
+  ],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-417",
+   "QIE-AUD-412"
+  ],
+  "tests_run": [
+   "pytest 10 archivos del ámbito: 55 passed, 4 subtests"
+  ],
+  "limitations": ""
+ },
+ {
+  "file": "qie-paper/oms.py",
+  "lines_reviewed": "1-739",
+  "functions_reviewed": [
+   "create_owner_permit",
+   "build_intent",
+   "alpaca_bracket_payload",
+   "validate_intent",
+   "connect",
+   "verify_chain",
+   "_append",
+   "_project",
+   "_bracket_status",
+   "_broker_status",
+   "mark_*",
+   "acknowledge",
+   "reconcile",
+   "sync_bracket",
+   "record_leg_update",
+   "record_fill",
+   "find_by_*",
+   "list_states"
+  ],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-400",
+   "QIE-AUD-402",
+   "QIE-AUD-405",
+   "QIE-AUD-408",
+   "QIE-AUD-409",
+   "QIE-AUD-411",
+   "QIE-AUD-414",
+   "QIE-AUD-416"
+  ],
+  "tests_run": [
+   "pytest 10 archivos del ámbito: 55 passed, 4 subtests",
+   "scripts/E04_fault_injection.py"
+  ],
+  "limitations": ""
+ },
+ {
+  "file": "qie-paper/execution.py",
+  "lines_reviewed": "1-157",
+  "functions_reviewed": [
+   "preview_submission",
+   "submit_once",
+   "reconcile_unknown",
+   "reconcile_bracket",
+   "cancel_unfilled_entry"
+  ],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-400",
+   "QIE-AUD-403",
+   "QIE-AUD-410"
+  ],
+  "tests_run": [
+   "pytest 10 archivos del ámbito: 55 passed, 4 subtests",
+   "scripts/E04_fault_injection.py"
+  ],
+  "limitations": ""
+ },
+ {
+  "file": "qie-paper/bracket_reconciliation.py",
+  "lines_reviewed": "1-110",
+  "functions_reviewed": [
+   "parse",
+   "apply"
+  ],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-410"
+  ],
+  "tests_run": [
+   "pytest 10 archivos del ámbito: 55 passed, 4 subtests",
+   "scripts/E04_fault_injection.py F14"
+  ],
+  "limitations": ""
+ },
+ {
+  "file": "qie-paper/broker_preflight.py",
+  "lines_reviewed": "1-68",
+  "functions_reviewed": [
+   "collect"
+  ],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-404"
+  ],
+  "tests_run": [
+   "pytest 10 archivos del ámbito: 55 passed, 4 subtests"
+  ],
+  "limitations": ""
+ },
+ {
+  "file": "qie-paper/preflight.py",
+  "lines_reviewed": "1-220",
+  "functions_reviewed": [
+   "evaluate_preflight",
+   "validate_report"
+  ],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-413"
+  ],
+  "tests_run": [
+   "pytest 10 archivos del ámbito: 55 passed, 4 subtests"
+  ],
+  "limitations": "report_hash es integridad, no autenticidad (fuera de mi ámbito, ver E09)"
+ },
+ {
+  "file": "qie-paper/trade_updates.py",
+  "lines_reviewed": "1-128",
+  "functions_reviewed": [
+   "parse",
+   "apply"
+  ],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-401",
+   "QIE-AUD-410",
+   "QIE-AUD-416"
+  ],
+  "tests_run": [
+   "pytest 10 archivos del ámbito: 55 passed, 4 subtests",
+   "scripts/E04_fault_injection.py F06-F11"
+  ],
+  "limitations": ""
+ },
+ {
+  "file": "qie-paper/recovery.py",
+  "lines_reviewed": "1-40",
+  "functions_reviewed": [
+   "reconcile_all"
+  ],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-400",
+   "QIE-AUD-407"
+  ],
+  "tests_run": [
+   "pytest 10 archivos del ámbito: 55 passed, 4 subtests",
+   "scripts/E04_fault_injection.py F12-F13b"
+  ],
+  "limitations": ""
+ },
+ {
+  "file": "trader-broker/ticket.py",
+  "lines_reviewed": "1-734",
+  "functions_reviewed": [
+   "fingerprint",
+   "tool_input",
+   "max_loss",
+   "parse_yes",
+   "status_of",
+   "render",
+   "apply_fill",
+   "cmd_*"
+  ],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-415"
+  ],
+  "tests_run": [
+   "pytest 10 archivos del ámbito: 55 passed, 4 subtests"
+  ],
+  "limitations": ""
+ },
+ {
+  "file": "trader-broker/SKILL.md",
+  "lines_reviewed": "1-212",
+  "functions_reviewed": [],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-415",
+   "QIE-AUD-402"
+  ],
+  "tests_run": [],
+  "limitations": ""
+ },
+ {
+  "file": "docs/contracts/paper-oms-v1.md",
+  "lines_reviewed": "1-33",
+  "functions_reviewed": [],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-410"
+  ],
+  "tests_run": [],
+  "limitations": ""
+ },
+ {
+  "file": "docs/contracts/paper-recommendation-preflight-v1.md",
+  "lines_reviewed": "1-17",
+  "functions_reviewed": [],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-413"
+  ],
+  "tests_run": [],
+  "limitations": ""
+ },
+ {
+  "file": "docs/operations/alpaca-paper-runbook.md",
+  "lines_reviewed": "1-96",
+  "functions_reviewed": [],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-404",
+   "QIE-AUD-412"
+  ],
+  "tests_run": [],
+  "limitations": ""
+ },
+ {
+  "file": "tests/test_qie_paper_oms.py",
+  "lines_reviewed": "completo (nombres de test + fixtures)",
+  "functions_reviewed": [],
+  "status": "parcial",
+  "findings": [],
+  "tests_run": [
+   "pytest 10 archivos del ámbito: 55 passed, 4 subtests"
+  ],
+  "limitations": "leídos fixtures y nombres; cuerpos de test leídos en execution/trade_updates/bracket"
+ },
+ {
+  "file": "tests/test_qie_paper_execution.py",
+  "lines_reviewed": "completo (nombres de test + fixtures)",
+  "functions_reviewed": [],
+  "status": "parcial",
+  "findings": [],
+  "tests_run": [
+   "pytest 10 archivos del ámbito: 55 passed, 4 subtests"
+  ],
+  "limitations": "leídos fixtures y nombres; cuerpos de test leídos en execution/trade_updates/bracket"
+ },
+ {
+  "file": "tests/test_qie_bracket_reconciliation.py",
+  "lines_reviewed": "completo (nombres de test + fixtures)",
+  "functions_reviewed": [],
+  "status": "parcial",
+  "findings": [],
+  "tests_run": [
+   "pytest 10 archivos del ámbito: 55 passed, 4 subtests"
+  ],
+  "limitations": "leídos fixtures y nombres; cuerpos de test leídos en execution/trade_updates/bracket"
+ },
+ {
+  "file": "tests/test_qie_broker_preflight.py",
+  "lines_reviewed": "completo (nombres de test + fixtures)",
+  "functions_reviewed": [],
+  "status": "parcial",
+  "findings": [],
+  "tests_run": [
+   "pytest 10 archivos del ámbito: 55 passed, 4 subtests"
+  ],
+  "limitations": "leídos fixtures y nombres; cuerpos de test leídos en execution/trade_updates/bracket"
+ },
+ {
+  "file": "tests/test_qie_paper_preflight.py",
+  "lines_reviewed": "completo (nombres de test + fixtures)",
+  "functions_reviewed": [],
+  "status": "parcial",
+  "findings": [],
+  "tests_run": [
+   "pytest 10 archivos del ámbito: 55 passed, 4 subtests"
+  ],
+  "limitations": "leídos fixtures y nombres; cuerpos de test leídos en execution/trade_updates/bracket"
+ },
+ {
+  "file": "tests/test_qie_trade_updates.py",
+  "lines_reviewed": "completo (nombres de test + fixtures)",
+  "functions_reviewed": [],
+  "status": "parcial",
+  "findings": [],
+  "tests_run": [
+   "pytest 10 archivos del ámbito: 55 passed, 4 subtests"
+  ],
+  "limitations": "leídos fixtures y nombres; cuerpos de test leídos en execution/trade_updates/bracket"
+ },
+ {
+  "file": "tests/test_qie_recovery.py",
+  "lines_reviewed": "completo (nombres de test + fixtures)",
+  "functions_reviewed": [],
+  "status": "parcial",
+  "findings": [],
+  "tests_run": [
+   "pytest 10 archivos del ámbito: 55 passed, 4 subtests"
+  ],
+  "limitations": "leídos fixtures y nombres; cuerpos de test leídos en execution/trade_updates/bracket"
+ },
+ {
+  "file": "tests/test_qie_alpaca_client.py",
+  "lines_reviewed": "completo (nombres de test + fixtures)",
+  "functions_reviewed": [],
+  "status": "parcial",
+  "findings": [],
+  "tests_run": [
+   "pytest 10 archivos del ámbito: 55 passed, 4 subtests"
+  ],
+  "limitations": "leídos fixtures y nombres; cuerpos de test leídos en execution/trade_updates/bracket"
+ },
+ {
+  "file": "tests/test_qie_alpaca_stream.py",
+  "lines_reviewed": "completo (nombres de test + fixtures)",
+  "functions_reviewed": [],
+  "status": "parcial",
+  "findings": [],
+  "tests_run": [
+   "pytest 10 archivos del ámbito: 55 passed, 4 subtests"
+  ],
+  "limitations": "leídos fixtures y nombres; cuerpos de test leídos en execution/trade_updates/bracket"
+ },
+ {
+  "file": "tests/test_broker.py",
+  "lines_reviewed": "completo (nombres de test + fixtures)",
+  "functions_reviewed": [],
+  "status": "parcial",
+  "findings": [],
+  "tests_run": [
+   "pytest 10 archivos del ámbito: 55 passed, 4 subtests"
+  ],
+  "limitations": "leídos fixtures y nombres; cuerpos de test leídos en execution/trade_updates/bracket"
+ },
+ {
+  "file": "qie-paper/reservations.py",
+  "lines_reviewed": "1-218",
+  "functions_reviewed": [
+   "reserve",
+   "validate_active",
+   "bind_intent",
+   "release",
+   "validate_and_bind"
+  ],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-406"
+  ],
+  "tests_run": [
+   "scripts/E04_fault_injection.py F16"
+  ],
+  "limitations": ""
+ },
+ {
+  "file": "qie-paper/paper_orchestrator.py",
+  "lines_reviewed": "1-185",
+  "functions_reviewed": [
+   "prepare",
+   "dry_run",
+   "execute"
+  ],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-404",
+   "QIE-AUD-406"
+  ],
+  "tests_run": [],
+  "limitations": ""
+ },
+ {
+  "file": "qie-paper/recommendation.py",
+  "lines_reviewed": "0",
+  "functions_reviewed": [],
+  "status": "no revisado",
+  "findings": [],
+  "tests_run": [],
+  "limitations": "no necesario para el ciclo de orden más allá de release_for_paper; queda para E01/E06"
+ },
+ {
+  "file": "qie-paper/operator_cli.py",
+  "lines_reviewed": "100-400",
+  "functions_reviewed": [
+   "_run_paper_dry",
+   "main"
+  ],
+  "status": "parcial",
+  "findings": [
+   "QIE-AUD-404",
+   "QIE-AUD-410"
+  ],
+  "tests_run": [],
+  "limitations": ""
+ },
+ {
+  "file": "qie-paper/stream_service.py",
+  "lines_reviewed": "1-159",
+  "functions_reviewed": [
+   "run"
+  ],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-401"
+  ],
+  "tests_run": [
+   "scripts/E04_fault_injection.py F10"
+  ],
+  "limitations": ""
+ },
+ {
+  "file": "qie-paper/stream_runtime.py",
+  "lines_reviewed": "1-132",
+  "functions_reviewed": [
+   "run_market_connection",
+   "run_trade_connection",
+   "supervise"
+  ],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-401"
+  ],
+  "tests_run": [
+   "scripts/E04_fault_injection.py F10"
+  ],
+  "limitations": ""
+ },
+ {
+  "file": "qie-paper/risk_ledger.py",
+  "lines_reviewed": "118-185",
+  "functions_reviewed": [
+   "record_settlement",
+   "state"
+  ],
+  "status": "parcial",
+  "findings": [
+   "QIE-AUD-405"
+  ],
+  "tests_run": [],
+  "limitations": ""
+ },
+ {
+  "file": "qie-paper/snapshots.py",
+  "lines_reviewed": "128-153",
+  "functions_reviewed": [
+   "parse_inventory"
+  ],
+  "status": "parcial",
+  "findings": [],
+  "tests_run": [],
+  "limitations": ""
+ }
+]

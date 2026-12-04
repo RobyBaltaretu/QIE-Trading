@@ -1,0 +1,663 @@
+[
+ {
+  "file": "trader-risk/gateway.py",
+  "lines_reviewed": "1-190",
+  "functions_reviewed": [
+   "evaluate",
+   "snapshot_hash",
+   "_decision",
+   "_finite_positive",
+   "_utc"
+  ],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-600",
+   "QIE-AUD-615"
+  ],
+  "tests_run": [
+   "pytest 14 archivos del ámbito (144 passed)",
+   "scripts/E06_risk_bypass_stress.py T01,T11"
+  ],
+  "limitations": ""
+ },
+ {
+  "file": "trader-risk/check.py",
+  "lines_reviewed": "1-862",
+  "functions_reviewed": [
+   "check",
+   "window_check",
+   "account",
+   "day_trades",
+   "placed_today",
+   "load_prices",
+   "main",
+   "eastern_offset"
+  ],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-604",
+   "QIE-AUD-616"
+  ],
+  "tests_run": [
+   "pytest 14 archivos del ámbito (144 passed)",
+   "scripts/E06_risk_bypass_stress.py T13,T14"
+  ],
+  "limitations": ""
+ },
+ {
+  "file": "trader-risk/reservations.py",
+  "lines_reviewed": "1-985",
+  "functions_reviewed": [
+   "ReservationBook.*",
+   "verify_event_chain",
+   "_portfolio_consistent",
+   "SQLiteReservationStore.*"
+  ],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-608",
+   "QIE-AUD-615"
+  ],
+  "tests_run": [
+   "pytest 14 archivos del ámbito (144 passed)",
+   "scripts/E06_risk_bypass_stress.py T12,T15"
+  ],
+  "limitations": ""
+ },
+ {
+  "file": "trader-risk/SKILL.md",
+  "lines_reviewed": "1-173",
+  "functions_reviewed": [],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-604"
+  ],
+  "tests_run": [],
+  "limitations": ""
+ },
+ {
+  "file": "qie-paper/reservations.py",
+  "lines_reviewed": "1-218",
+  "functions_reviewed": [
+   "reserve",
+   "validate_active",
+   "bind_intent",
+   "release",
+   "derive_reservation_id",
+   "connect"
+  ],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-607",
+   "QIE-AUD-608"
+  ],
+  "tests_run": [
+   "pytest 14 archivos del ámbito (144 passed)",
+   "scripts/E06_risk_bypass_stress.py T04,T05"
+  ],
+  "limitations": ""
+ },
+ {
+  "file": "qie-paper/risk_ledger.py",
+  "lines_reviewed": "1-185",
+  "functions_reviewed": [
+   "state",
+   "record_settlement",
+   "activate_kill_switch",
+   "verify",
+   "_append"
+  ],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-601",
+   "QIE-AUD-603",
+   "QIE-AUD-610",
+   "QIE-AUD-616"
+  ],
+  "tests_run": [
+   "pytest 14 archivos del ámbito (144 passed)",
+   "scripts/E06_risk_bypass_stress.py T03,T06,T16"
+  ],
+  "limitations": ""
+ },
+ {
+  "file": "qie-paper/snapshots.py",
+  "lines_reviewed": "1-153",
+  "functions_reviewed": [
+   "parse_account",
+   "parse_asset",
+   "parse_clock",
+   "parse_inventory"
+  ],
+  "status": "completo",
+  "findings": [],
+  "tests_run": [
+   "pytest 14 archivos del ámbito (144 passed)"
+  ],
+  "limitations": "Sin defectos de riesgo relevantes; inventario compara cantidades, no precios ni lado."
+ },
+ {
+  "file": "qie-paper/readiness.py",
+  "lines_reviewed": "1-56",
+  "functions_reviewed": [
+   "build_snapshot"
+  ],
+  "status": "completo",
+  "findings": [],
+  "tests_run": [
+   "pytest 14 archivos del ámbito (144 passed)"
+  ],
+  "limitations": ""
+ },
+ {
+  "file": "qie-paper/readiness_registry.py",
+  "lines_reviewed": "1-167",
+  "functions_reviewed": [
+   "record",
+   "verify",
+   "latest",
+   "external_flags"
+  ],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-611"
+  ],
+  "tests_run": [
+   "pytest 14 archivos del ámbito (144 passed)"
+  ],
+  "limitations": "record() lee la cabeza fuera de transacción (bifurcación detectable por verify); FX/CALENDAR/UNIVERSE no figuran en external_flags."
+ },
+ {
+  "file": "qie-paper/config.py",
+  "lines_reviewed": "1-106",
+  "functions_reviewed": [
+   "validate_config",
+   "execution_config",
+   "research_network_config",
+   "Credentials"
+  ],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-611"
+  ],
+  "tests_run": [
+   "pytest 14 archivos del ámbito (144 passed)"
+  ],
+  "limitations": ""
+ },
+ {
+  "file": "qie-research/sizing.py",
+  "lines_reviewed": "1-250",
+  "functions_reviewed": [
+   "size_long",
+   "_validate_fx",
+   "_minor_limit"
+  ],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-603",
+   "QIE-AUD-605",
+   "QIE-AUD-609",
+   "QIE-AUD-612",
+   "QIE-AUD-613"
+  ],
+  "tests_run": [
+   "pytest 14 archivos del ámbito (144 passed)",
+   "scripts/E06_risk_bypass_stress.py T02,T07,T08",
+   "scripts/E06_universe_eligibility.py"
+  ],
+  "limitations": ""
+ },
+ {
+  "file": "trader-budget/size.py",
+  "lines_reviewed": "1-881",
+  "functions_reviewed": [
+   "size_trade",
+   "bracket_order",
+   "size",
+   "allocate",
+   "whole_shares",
+   "run_plan"
+  ],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-604"
+  ],
+  "tests_run": [
+   "pytest 14 archivos del ámbito (144 passed)"
+  ],
+  "limitations": ""
+ },
+ {
+  "file": "trader-budget/SKILL.md",
+  "lines_reviewed": "1-40",
+  "functions_reviewed": [],
+  "status": "muestreo",
+  "findings": [
+   "QIE-AUD-604"
+  ],
+  "tests_run": [],
+  "limitations": "Leídas cabecera y reglas vía size.py docstring."
+ },
+ {
+  "file": "trader-budget/config.example.json",
+  "lines_reviewed": "1-25",
+  "functions_reviewed": [],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-604"
+  ],
+  "tests_run": [],
+  "limitations": ""
+ },
+ {
+  "file": "trader-budget/targets.example.json",
+  "lines_reviewed": "1-11",
+  "functions_reviewed": [],
+  "status": "muestreo",
+  "findings": [],
+  "tests_run": [],
+  "limitations": "Solo pesos de ejemplo 13F."
+ },
+ {
+  "file": "docs/contracts/risk-gateway-v1.md",
+  "lines_reviewed": "1-148",
+  "functions_reviewed": [],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-600"
+  ],
+  "tests_run": [],
+  "limitations": ""
+ },
+ {
+  "file": "docs/contracts/sizing-v1.md",
+  "lines_reviewed": "1-20",
+  "functions_reviewed": [],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-605"
+  ],
+  "tests_run": [],
+  "limitations": ""
+ },
+ {
+  "file": "docs/contracts/paper-reservation-snapshots-readiness-v1.md",
+  "lines_reviewed": "1-27",
+  "functions_reviewed": [],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-607"
+  ],
+  "tests_run": [],
+  "limitations": ""
+ },
+ {
+  "file": "docs/adr/0002-reservation-storage-backend.md",
+  "lines_reviewed": "1-112",
+  "functions_reviewed": [],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-608"
+  ],
+  "tests_run": [],
+  "limitations": ""
+ },
+ {
+  "file": "docs/adr/0004-paper-program-authorization.md",
+  "lines_reviewed": "1-23",
+  "functions_reviewed": [],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-600",
+   "QIE-AUD-612"
+  ],
+  "tests_run": [],
+  "limitations": ""
+ },
+ {
+  "file": "docs/adr/0003-research-operating-policy.md",
+  "lines_reviewed": "1-45",
+  "functions_reviewed": [],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-612"
+  ],
+  "tests_run": [],
+  "limitations": ""
+ },
+ {
+  "file": "docs/operations/sqlite-reservation-recovery.md",
+  "lines_reviewed": "1-53",
+  "functions_reviewed": [],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-610"
+  ],
+  "tests_run": [],
+  "limitations": ""
+ },
+ {
+  "file": "tests/test_gateway.py",
+  "lines_reviewed": "ejecutado",
+  "functions_reviewed": [],
+  "status": "muestreo",
+  "findings": [],
+  "tests_run": [
+   "pytest 14 archivos del ámbito (144 passed)"
+  ],
+  "limitations": "Ejecutado; lectura por muestreo. Ningún test cubre composición gateway->orquestador, liquidación ni cierre intradía."
+ },
+ {
+  "file": "tests/test_risk.py",
+  "lines_reviewed": "ejecutado",
+  "functions_reviewed": [],
+  "status": "muestreo",
+  "findings": [],
+  "tests_run": [
+   "pytest 14 archivos del ámbito (144 passed)"
+  ],
+  "limitations": "Ejecutado; lectura por muestreo. Ningún test cubre composición gateway->orquestador, liquidación ni cierre intradía."
+ },
+ {
+  "file": "tests/test_reservations.py",
+  "lines_reviewed": "ejecutado",
+  "functions_reviewed": [],
+  "status": "muestreo",
+  "findings": [],
+  "tests_run": [
+   "pytest 14 archivos del ámbito (144 passed)"
+  ],
+  "limitations": "Ejecutado; lectura por muestreo. Ningún test cubre composición gateway->orquestador, liquidación ni cierre intradía."
+ },
+ {
+  "file": "tests/reservation_store_contract.py",
+  "lines_reviewed": "ejecutado",
+  "functions_reviewed": [],
+  "status": "muestreo",
+  "findings": [],
+  "tests_run": [
+   "pytest 14 archivos del ámbito (144 passed)"
+  ],
+  "limitations": "Ejecutado; lectura por muestreo. Ningún test cubre composición gateway->orquestador, liquidación ni cierre intradía."
+ },
+ {
+  "file": "tests/test_budget.py",
+  "lines_reviewed": "ejecutado",
+  "functions_reviewed": [],
+  "status": "muestreo",
+  "findings": [],
+  "tests_run": [
+   "pytest 14 archivos del ámbito (144 passed)"
+  ],
+  "limitations": "Ejecutado; lectura por muestreo. Ningún test cubre composición gateway->orquestador, liquidación ni cierre intradía."
+ },
+ {
+  "file": "tests/test_qie_sizing.py",
+  "lines_reviewed": "1-136",
+  "functions_reviewed": [],
+  "status": "completo",
+  "findings": [],
+  "tests_run": [
+   "pytest 14 archivos del ámbito (144 passed)"
+  ],
+  "limitations": ""
+ },
+ {
+  "file": "tests/test_qie_risk_ledger.py",
+  "lines_reviewed": "1-43",
+  "functions_reviewed": [],
+  "status": "completo",
+  "findings": [],
+  "tests_run": [
+   "pytest 14 archivos del ámbito (144 passed)"
+  ],
+  "limitations": ""
+ },
+ {
+  "file": "tests/test_qie_paper_reservations.py",
+  "lines_reviewed": "1-75",
+  "functions_reviewed": [],
+  "status": "completo",
+  "findings": [],
+  "tests_run": [
+   "pytest 14 archivos del ámbito (144 passed)"
+  ],
+  "limitations": ""
+ },
+ {
+  "file": "tests/test_qie_paper_snapshots.py",
+  "lines_reviewed": "ejecutado",
+  "functions_reviewed": [],
+  "status": "muestreo",
+  "findings": [],
+  "tests_run": [
+   "pytest 14 archivos del ámbito (144 passed)"
+  ],
+  "limitations": "Ejecutado; lectura por muestreo. Ningún test cubre composición gateway->orquestador, liquidación ni cierre intradía."
+ },
+ {
+  "file": "tests/test_qie_paper_readiness.py",
+  "lines_reviewed": "ejecutado",
+  "functions_reviewed": [],
+  "status": "muestreo",
+  "findings": [],
+  "tests_run": [
+   "pytest 14 archivos del ámbito (144 passed)"
+  ],
+  "limitations": "Ejecutado; lectura por muestreo. Ningún test cubre composición gateway->orquestador, liquidación ni cierre intradía."
+ },
+ {
+  "file": "tests/test_qie_readiness_registry.py",
+  "lines_reviewed": "ejecutado",
+  "functions_reviewed": [],
+  "status": "muestreo",
+  "findings": [],
+  "tests_run": [
+   "pytest 14 archivos del ámbito (144 passed)"
+  ],
+  "limitations": "Ejecutado; lectura por muestreo. Ningún test cubre composición gateway->orquestador, liquidación ni cierre intradía."
+ },
+ {
+  "file": "tests/test_qie_paper_config.py",
+  "lines_reviewed": "ejecutado",
+  "functions_reviewed": [],
+  "status": "muestreo",
+  "findings": [],
+  "tests_run": [
+   "pytest 14 archivos del ámbito (144 passed)"
+  ],
+  "limitations": "Ejecutado; lectura por muestreo. Ningún test cubre composición gateway->orquestador, liquidación ni cierre intradía."
+ },
+ {
+  "file": "qie-research/policy.py",
+  "lines_reviewed": "1-186",
+  "functions_reviewed": [
+   "DEFAULT_POLICY",
+   "validate_policy"
+  ],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-612",
+   "QIE-AUD-617"
+  ],
+  "tests_run": [
+   "pytest 14 archivos del ámbito (144 passed)"
+  ],
+  "limitations": ""
+ },
+ {
+  "file": "qie-paper/recommendation.py",
+  "lines_reviewed": "1-269",
+  "functions_reviewed": [
+   "build_card",
+   "validate_card",
+   "release_for_paper"
+  ],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-606",
+   "QIE-AUD-611"
+  ],
+  "tests_run": [
+   "scripts/E06_risk_bypass_stress.py T09,T10"
+  ],
+  "limitations": ""
+ },
+ {
+  "file": "qie-paper/execution.py",
+  "lines_reviewed": "1-157",
+  "functions_reviewed": [
+   "preview_submission",
+   "submit_once",
+   "reconcile_unknown",
+   "reconcile_bracket",
+   "cancel_unfilled_entry"
+  ],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-602"
+  ],
+  "tests_run": [],
+  "limitations": ""
+ },
+ {
+  "file": "qie-paper/oms.py",
+  "lines_reviewed": "1-739",
+  "functions_reviewed": [
+   "create_owner_permit",
+   "build_intent",
+   "alpaca_bracket_payload",
+   "_project",
+   "reconcile",
+   "sync_bracket"
+  ],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-602",
+   "QIE-AUD-606",
+   "QIE-AUD-612"
+  ],
+  "tests_run": [
+   "scripts/E06_risk_bypass_stress.py T09"
+  ],
+  "limitations": ""
+ },
+ {
+  "file": "qie-paper/paper_orchestrator.py",
+  "lines_reviewed": "1-185",
+  "functions_reviewed": [
+   "prepare",
+   "dry_run",
+   "execute"
+  ],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-600",
+   "QIE-AUD-607"
+  ],
+  "tests_run": [
+   "scripts/E06_risk_bypass_stress.py T01,T10"
+  ],
+  "limitations": ""
+ },
+ {
+  "file": "qie-paper/operator_cli.py",
+  "lines_reviewed": "1-448",
+  "functions_reviewed": [
+   "_run_paper_dry",
+   "_flags",
+   "main"
+  ],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-600",
+   "QIE-AUD-610",
+   "QIE-AUD-611",
+   "QIE-AUD-612"
+  ],
+  "tests_run": [],
+  "limitations": ""
+ },
+ {
+  "file": "qie-paper/preflight.py",
+  "lines_reviewed": "1-220",
+  "functions_reviewed": [
+   "evaluate_preflight",
+   "validate_report"
+  ],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-612",
+   "QIE-AUD-617"
+  ],
+  "tests_run": [],
+  "limitations": ""
+ },
+ {
+  "file": "qie-paper/broker_preflight.py",
+  "lines_reviewed": "1-68",
+  "functions_reviewed": [
+   "collect"
+  ],
+  "status": "completo",
+  "findings": [],
+  "tests_run": [],
+  "limitations": ""
+ },
+ {
+  "file": "qie-paper/recovery.py",
+  "lines_reviewed": "1-40",
+  "functions_reviewed": [
+   "reconcile_all"
+  ],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-601"
+  ],
+  "tests_run": [],
+  "limitations": ""
+ },
+ {
+  "file": "qie-paper/runtime.py",
+  "lines_reviewed": "1-161",
+  "functions_reviewed": [
+   "open_runtime",
+   "dashboard_state"
+  ],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-610",
+   "QIE-AUD-612"
+  ],
+  "tests_run": [],
+  "limitations": ""
+ },
+ {
+  "file": "trader-broker/SKILL.md",
+  "lines_reviewed": "1-60,170-215",
+  "functions_reviewed": [],
+  "status": "parcial",
+  "findings": [
+   "QIE-AUD-604"
+  ],
+  "tests_run": [],
+  "limitations": "Líneas 1-60 y 170-215."
+ },
+ {
+  "file": "qie-research/strategies.py",
+  "lines_reviewed": "55-80,236-284,304-355",
+  "functions_reviewed": [
+   "orb stop",
+   "vwap stop",
+   "mean reversion stop",
+   "_vwap_and_atr"
+  ],
+  "status": "parcial",
+  "findings": [
+   "QIE-AUD-613"
+  ],
+  "tests_run": [],
+  "limitations": "Solo geometría de stops."
+ }
+]

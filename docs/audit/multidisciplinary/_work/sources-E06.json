@@ -1,0 +1,38 @@
+[
+ {
+  "url": "https://docs.alpaca.markets/us/docs/orders-at-alpaca",
+  "author_or_org": "Alpaca",
+  "date": "desconocida",
+  "level": "A",
+  "claim_supported": "Semántica de bracket/TIF (a verificar)",
+  "limitations": "Solo título en resultados de WebSearch; WebFetch bloqueado por límite de uso",
+  "accessed": false
+ },
+ {
+  "url": "https://docs.alpaca.markets/us/reference/postorder.md",
+  "author_or_org": "Alpaca",
+  "date": "desconocida",
+  "level": "A",
+  "claim_supported": "Parámetros de POST /v2/orders (a verificar)",
+  "limitations": "No accedido",
+  "accessed": false
+ },
+ {
+  "url": "https://forum.alpaca.markets/t/bracket-limit-order-time-in-force-applies-to-tp-and-sl-orders-too/7334",
+  "author_or_org": "Foro Alpaca (usuarios)",
+  "date": "desconocida",
+  "level": "D",
+  "claim_supported": "Si la TIF de la bracket se aplica a las piernas TP/SL (a verificar)",
+  "limitations": "No accedido; el hallazgo QIE-AUD-602 no depende de ello",
+  "accessed": false
+ },
+ {
+  "url": "https://forum.alpaca.markets/t/bracket-orders-should-be-able-to-specify-time-in-force/15060",
+  "author_or_org": "Foro Alpaca (usuarios)",
+  "date": "desconocida",
+  "level": "D",
+  "claim_supported": "Limitaciones de TIF en brackets (a verificar)",
+  "limitations": "No accedido",
+  "accessed": false
+ }
+]

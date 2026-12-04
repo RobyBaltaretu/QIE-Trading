@@ -1,0 +1,16 @@
+[
+ {
+  "dimension": "Seguridad y resiliencia",
+  "score_0_10": 4,
+  "criteria": "Separación paper/live, autenticación/autorización, exposición, integridad, resiliencia ante fallos, controles de emergencia, supply chain",
+  "coverage_pct": 80,
+  "justification": "Separación paper/live en qie-paper robusta (FI-01) y redacción de secretos correcta, pero 5 P1: panel publicado sin Host/auth (900), autorización falsificable (901), envíos ambiguos (902), kill switch bloqueado (903), ruta live heredada (905); hashes sin clave; 10/15 escenarios FI fallan."
+ },
+ {
+  "dimension": "Testing y observabilidad",
+  "score_0_10": 4,
+  "criteria": "Cobertura y calidad de pruebas negativas, CI, auditoría, alertas, logs, backups",
+  "coverage_pct": 75,
+  "justification": "589 tests con cobertura alta en OMS/preflight, pero validadores mock, puntos de entrada CLI ~14 % cubiertos, sin CI, suite roja, auditoría no cableada, sin alertas ni backups de ledgers qie-paper."
+ }
+]

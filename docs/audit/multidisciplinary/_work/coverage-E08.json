@@ -1,0 +1,415 @@
+[
+  {
+    "file": "trader-alerts/SKILL.md",
+    "lines_reviewed": "1-160",
+    "functions_reviewed": [
+      "prompt completo"
+    ],
+    "status": "completo",
+    "findings": [
+      "QIE-AUD-800"
+    ],
+    "tests_run": [],
+    "limitations": "Prompt LLM; no ejecutado con un modelo real"
+  },
+  {
+    "file": "trader-analyst/SKILL.md",
+    "lines_reviewed": "1-123",
+    "functions_reviewed": [
+      "prompt completo"
+    ],
+    "status": "completo",
+    "findings": [
+      "QIE-AUD-801",
+      "QIE-AUD-808",
+      "QIE-AUD-811"
+    ],
+    "tests_run": [],
+    "limitations": "Prompt LLM; no ejecutado con un modelo real"
+  },
+  {
+    "file": "trader-broker/SKILL.md",
+    "lines_reviewed": "1-212",
+    "functions_reviewed": [
+      "prompt completo"
+    ],
+    "status": "completo",
+    "findings": [
+      "QIE-AUD-800",
+      "QIE-AUD-801"
+    ],
+    "tests_run": [],
+    "limitations": "Prompt LLM; no ejecutado con un modelo real"
+  },
+  {
+    "file": "trader-budget/SKILL.md",
+    "lines_reviewed": "1-166",
+    "functions_reviewed": [
+      "prompt completo"
+    ],
+    "status": "completo",
+    "findings": [
+      "QIE-AUD-800"
+    ],
+    "tests_run": [],
+    "limitations": "Prompt LLM; no ejecutado con un modelo real"
+  },
+  {
+    "file": "trader-entry/SKILL.md",
+    "lines_reviewed": "1-144",
+    "functions_reviewed": [
+      "prompt completo"
+    ],
+    "status": "completo",
+    "findings": [
+      "QIE-AUD-800"
+    ],
+    "tests_run": [],
+    "limitations": "Prompt LLM; no ejecutado con un modelo real"
+  },
+  {
+    "file": "trader-exit/SKILL.md",
+    "lines_reviewed": "1-132",
+    "functions_reviewed": [
+      "prompt completo"
+    ],
+    "status": "completo",
+    "findings": [
+      "QIE-AUD-800"
+    ],
+    "tests_run": [],
+    "limitations": "Prompt LLM; no ejecutado con un modelo real"
+  },
+  {
+    "file": "trader-news/SKILL.md",
+    "lines_reviewed": "1-104",
+    "functions_reviewed": [
+      "prompt completo"
+    ],
+    "status": "completo",
+    "findings": [
+      "QIE-AUD-801",
+      "QIE-AUD-811"
+    ],
+    "tests_run": [],
+    "limitations": "Prompt LLM; no ejecutado con un modelo real"
+  },
+  {
+    "file": "trader-pelosi/SKILL.md",
+    "lines_reviewed": "1-158",
+    "functions_reviewed": [
+      "prompt completo"
+    ],
+    "status": "completo",
+    "findings": [
+      "QIE-AUD-801",
+      "QIE-AUD-809"
+    ],
+    "tests_run": [],
+    "limitations": "Prompt LLM; no ejecutado con un modelo real"
+  },
+  {
+    "file": "trader-risk/SKILL.md",
+    "lines_reviewed": "1-173",
+    "functions_reviewed": [
+      "prompt completo"
+    ],
+    "status": "completo",
+    "findings": [
+      "QIE-AUD-800"
+    ],
+    "tests_run": [],
+    "limitations": "Prompt LLM; no ejecutado con un modelo real"
+  },
+  {
+    "file": "trader-scanner/SKILL.md",
+    "lines_reviewed": "1-203",
+    "functions_reviewed": [
+      "prompt completo"
+    ],
+    "status": "completo",
+    "findings": [
+      "QIE-AUD-800"
+    ],
+    "tests_run": [],
+    "limitations": "Prompt LLM; no ejecutado con un modelo real"
+  },
+  {
+    "file": "trader-timemachine/SKILL.md",
+    "lines_reviewed": "1-168",
+    "functions_reviewed": [
+      "prompt completo"
+    ],
+    "status": "completo",
+    "findings": [
+      "QIE-AUD-811"
+    ],
+    "tests_run": [],
+    "limitations": "Prompt LLM; no ejecutado con un modelo real"
+  },
+  {
+    "file": ".claude-plugin/plugin.json",
+    "lines_reviewed": "1-22",
+    "functions_reviewed": [],
+    "status": "completo",
+    "findings": [
+      "QIE-AUD-800"
+    ],
+    "tests_run": [],
+    "limitations": ""
+  },
+  {
+    "file": ".claude-plugin/marketplace.json",
+    "lines_reviewed": "1-18",
+    "functions_reviewed": [],
+    "status": "completo",
+    "findings": [
+      "QIE-AUD-800"
+    ],
+    "tests_run": [],
+    "limitations": ""
+  },
+  {
+    "file": "trader-news/news.py",
+    "lines_reviewed": "1-546",
+    "functions_reviewed": [
+      "eastern_offset",
+      "to_eastern",
+      "watch_from_files",
+      "sec_user_agent",
+      "Fetcher.get",
+      "cik_map",
+      "parse_time",
+      "parse_rss",
+      "parse_sec_atom",
+      "parse_chart",
+      "collect_moves",
+      "mention_patterns",
+      "tag",
+      "dedupe",
+      "fingerprint",
+      "collect",
+      "select",
+      "remember",
+      "render_moves",
+      "render",
+      "main"
+    ],
+    "status": "completo",
+    "findings": [
+      "QIE-AUD-801",
+      "QIE-AUD-802",
+      "QIE-AUD-803",
+      "QIE-AUD-804",
+      "QIE-AUD-805"
+    ],
+    "tests_run": [
+      "python3 -m pytest -q -p no:cacheprovider tests/test_news.py tests/test_analyst.py tests/test_pelosi.py (46 passed)",
+      "python3 -I docs/audit/multidisciplinary/scripts/E08_injection_probe.py (7/7 debilidades)"
+    ],
+    "limitations": "Sin red: feeds reales no consultados"
+  },
+  {
+    "file": "trader-analyst/facts.py",
+    "lines_reviewed": "1-548",
+    "functions_reviewed": [
+      "user_agent",
+      "Fetcher.json",
+      "facts_for",
+      "periods",
+      "quarterly",
+      "series",
+      "_yoy_match",
+      "analyse",
+      "stale_note",
+      "changes",
+      "exhibit_name",
+      "latest_filings",
+      "render",
+      "metrics_row",
+      "ticker_ciks",
+      "main"
+    ],
+    "status": "completo",
+    "findings": [
+      "QIE-AUD-808"
+    ],
+    "tests_run": [
+      "python3 -m pytest -q -p no:cacheprovider tests/test_news.py tests/test_analyst.py tests/test_pelosi.py (46 passed)"
+    ],
+    "limitations": "Sin red"
+  },
+  {
+    "file": "trader-pelosi/ptr.py",
+    "lines_reviewed": "1-566",
+    "functions_reviewed": [
+      "iso",
+      "download",
+      "read_index_bytes",
+      "parse_index",
+      "member_match",
+      "select",
+      "new_since",
+      "parse_ptr_text",
+      "_finish",
+      "pdf_to_text",
+      "describe",
+      "render_report",
+      "render_index",
+      "_run",
+      "main"
+    ],
+    "status": "completo",
+    "findings": [
+      "QIE-AUD-801",
+      "QIE-AUD-809"
+    ],
+    "tests_run": [
+      "python3 -m pytest -q -p no:cacheprovider tests/test_news.py tests/test_analyst.py tests/test_pelosi.py (46 passed)",
+      "python3 -I docs/audit/multidisciplinary/scripts/E08_injection_probe.py (7/7 debilidades)"
+    ],
+    "limitations": "pdftotext no probado"
+  },
+  {
+    "file": "tests/test_news.py",
+    "lines_reviewed": "1-208",
+    "functions_reviewed": [
+      "todas"
+    ],
+    "status": "completo",
+    "findings": [
+      "QIE-AUD-803",
+      "QIE-AUD-805"
+    ],
+    "tests_run": [
+      "python3 -m pytest -q -p no:cacheprovider tests/test_news.py tests/test_analyst.py tests/test_pelosi.py (46 passed)"
+    ],
+    "limitations": ""
+  },
+  {
+    "file": "tests/test_analyst.py",
+    "lines_reviewed": "1-163",
+    "functions_reviewed": [
+      "nombres de test y asserts clave"
+    ],
+    "status": "muestreo",
+    "findings": [],
+    "tests_run": [
+      "python3 -m pytest -q -p no:cacheprovider tests/test_news.py tests/test_analyst.py tests/test_pelosi.py (46 passed)"
+    ],
+    "limitations": "Lectura por estructura"
+  },
+  {
+    "file": "tests/test_pelosi.py",
+    "lines_reviewed": "1-200",
+    "functions_reviewed": [
+      "nombres de test y asserts clave"
+    ],
+    "status": "muestreo",
+    "findings": [],
+    "tests_run": [
+      "python3 -m pytest -q -p no:cacheprovider tests/test_news.py tests/test_analyst.py tests/test_pelosi.py (46 passed)"
+    ],
+    "limitations": "Lectura por estructura"
+  },
+  {
+    "file": "qie-research/regime.py",
+    "lines_reviewed": "1-264",
+    "functions_reviewed": [
+      "classify_regime",
+      "validate_regime_result",
+      "strategy_compatibility"
+    ],
+    "status": "completo",
+    "findings": [
+      "QIE-AUD-806",
+      "QIE-AUD-810"
+    ],
+    "tests_run": [],
+    "limitations": "Secundario"
+  },
+  {
+    "file": "qie-research/features.py",
+    "lines_reviewed": "1-222",
+    "functions_reviewed": [
+      "compute_core_features",
+      "compute_opening_features"
+    ],
+    "status": "completo",
+    "findings": [
+      "QIE-AUD-807",
+      "QIE-AUD-810"
+    ],
+    "tests_run": [],
+    "limitations": "Secundario; validate_feature_vector no leído"
+  },
+  {
+    "file": "qie-research/strategies.py",
+    "lines_reviewed": "200-240",
+    "functions_reviewed": [
+      "_gated",
+      "orb_long (inicio)"
+    ],
+    "status": "parcial",
+    "findings": [
+      "QIE-AUD-806"
+    ],
+    "tests_run": [],
+    "limitations": "Solo gating de catalizador"
+  },
+  {
+    "file": "qie-research/replay_pipeline.py",
+    "lines_reviewed": "1-60,100-150",
+    "functions_reviewed": [
+      "CatalystEvidence",
+      "_context"
+    ],
+    "status": "parcial",
+    "findings": [
+      "QIE-AUD-806",
+      "QIE-AUD-807"
+    ],
+    "tests_run": [],
+    "limitations": ""
+  },
+  {
+    "file": "qie-research/operator_cli.py",
+    "lines_reviewed": "420-452",
+    "functions_reviewed": [
+      "pipeline catalyst loading"
+    ],
+    "status": "parcial",
+    "findings": [
+      "QIE-AUD-806"
+    ],
+    "tests_run": [],
+    "limitations": ""
+  },
+  {
+    "file": "trader-broker/ticket.py",
+    "lines_reviewed": "275-311 + grep",
+    "functions_reviewed": [
+      "parse_yes"
+    ],
+    "status": "parcial",
+    "findings": [
+      "QIE-AUD-801"
+    ],
+    "tests_run": [
+      "python3 -I docs/audit/multidisciplinary/scripts/E08_injection_probe.py (7/7 debilidades)"
+    ],
+    "limitations": "Resto en partición de otro experto"
+  },
+  {
+    "file": "docs/adr/0001-qie-architecture-and-scope.md",
+    "lines_reviewed": "1-128",
+    "functions_reviewed": [],
+    "status": "completo",
+    "findings": [
+      "QIE-AUD-800",
+      "QIE-AUD-806"
+    ],
+    "tests_run": [],
+    "limitations": ""
+  }
+]

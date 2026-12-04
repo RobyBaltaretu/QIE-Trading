@@ -1,0 +1,7 @@
+{
+ "dimension": "Ventaja cuantitativa y estrategias",
+ "score_0_10": 2,
+ "criteria": "0 sin estrategias ni evidencia; 2 estrategias trazables sin fundamento validado y con evaluación defectuosa; 5 hipótesis fundamentada con backtest correcto y costes realistas, sin OOS; 8 gates OOS superados con costes estresados y paper coherente; 10 ventaja persistente demostrada en paper",
+ "coverage_pct": 85,
+ "justification": "Determinismo, trazabilidad y abstención correctos (+). Sin resultados con datos reales; P0 de horizonte (QIE-AUD-100); costes subestimados (103); estabilidad vacía (102); régimen sin valor demostrado (104); universo incompatible con 1 acción (106); fundamento económico débil (107). La expectativa no es medible: el 15 % no cubierto corresponde a la evaluación con datos reales."
+}

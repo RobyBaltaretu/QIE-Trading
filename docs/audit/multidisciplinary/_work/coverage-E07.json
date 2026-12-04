@@ -1,0 +1,2143 @@
+[
+ {
+  "file": "qie-paper/alpaca_client.py",
+  "lines_reviewed": "estructural (AST completo)",
+  "functions_reviewed": [
+   "order_submit_request",
+   "order_by_client_id_request",
+   "order_by_id_request",
+   "account_request",
+   "clock_request",
+   "calendar_request",
+   "asset_request",
+   "orders_request",
+   "positions_request",
+   "cancel_order_request",
+   "_validate_request",
+   "request_url",
+   "execute",
+   "urllib_sender",
+   "__init__",
+   "redirect_request"
+  ],
+  "status": "muestreo",
+  "findings": [],
+  "tests_run": [
+   "E07_structure.py"
+  ],
+  "limitations": "Revision estructural (AST: complejidad, dependencias, excepciones, llamadores); logica de dominio asignada a otros expertos"
+ },
+ {
+  "file": "qie-paper/alpaca_stream.py",
+  "lines_reviewed": "estructural (AST completo)",
+  "functions_reviewed": [
+   "_credentials",
+   "market_auth_frame",
+   "market_subscribe_frame",
+   "trading_auth_frame",
+   "trade_updates_listen_frame",
+   "_decode",
+   "parse_market_frame",
+   "validate_market_control",
+   "_decimal",
+   "_parse_bar",
+   "validate_trade_control_frame",
+   "open_socket",
+   "__init__",
+   "__getattr__",
+   "recv_stream"
+  ],
+  "status": "muestreo",
+  "findings": [],
+  "tests_run": [
+   "E07_structure.py"
+  ],
+  "limitations": "Revision estructural (AST: complejidad, dependencias, excepciones, llamadores); logica de dominio asignada a otros expertos"
+ },
+ {
+  "file": "qie-paper/bracket_reconciliation.py",
+  "lines_reviewed": "estructural (AST completo)",
+  "functions_reviewed": [
+   "_decimal",
+   "parse",
+   "apply"
+  ],
+  "status": "muestreo",
+  "findings": [],
+  "tests_run": [
+   "E07_structure.py"
+  ],
+  "limitations": "Revision estructural (AST: complejidad, dependencias, excepciones, llamadores); logica de dominio asignada a otros expertos"
+ },
+ {
+  "file": "qie-paper/broker_preflight.py",
+  "lines_reviewed": "estructural (AST completo)",
+  "functions_reviewed": [
+   "_notional_usd",
+   "collect"
+  ],
+  "status": "muestreo",
+  "findings": [],
+  "tests_run": [
+   "E07_structure.py"
+  ],
+  "limitations": "Revision estructural (AST: complejidad, dependencias, excepciones, llamadores); logica de dominio asignada a otros expertos"
+ },
+ {
+  "file": "qie-paper/chart_history.py",
+  "lines_reviewed": "estructural (AST completo)",
+  "functions_reviewed": [
+   "_utc",
+   "_canonical",
+   "_hash",
+   "_number",
+   "_parse_bar",
+   "_request_url",
+   "fetch_series",
+   "capture",
+   "_write",
+   "publish",
+   "_read",
+   "record_failure",
+   "project",
+   "summary",
+   "observe_forever"
+  ],
+  "status": "muestreo",
+  "findings": [],
+  "tests_run": [
+   "E07_structure.py"
+  ],
+  "limitations": "Revision estructural (AST: complejidad, dependencias, excepciones, llamadores); logica de dominio asignada a otros expertos"
+ },
+ {
+  "file": "qie-paper/config.py",
+  "lines_reviewed": "estructural (AST completo)",
+  "functions_reviewed": [
+   "credentials_from_environment",
+   "_validate_https_url",
+   "validate_config",
+   "execution_config",
+   "research_network_config",
+   "__init__",
+   "__repr__",
+   "headers"
+  ],
+  "status": "muestreo",
+  "findings": [],
+  "tests_run": [
+   "E07_structure.py"
+  ],
+  "limitations": "Revision estructural (AST: complejidad, dependencias, excepciones, llamadores); logica de dominio asignada a otros expertos"
+ },
+ {
+  "file": "qie-paper/dashboard.py",
+  "lines_reviewed": "grep rutas/limites",
+  "functions_reviewed": [
+   "_record_http_error",
+   "_safe",
+   "handler",
+   "create_server",
+   "serve",
+   "do_GET",
+   "_route_get",
+   "_send",
+   "log_message"
+  ],
+  "status": "parcial",
+  "findings": [],
+  "tests_run": [
+   "E07_structure.py"
+  ],
+  "limitations": "Revision estructural (AST: complejidad, dependencias, excepciones, llamadores); logica de dominio asignada a otros expertos"
+ },
+ {
+  "file": "qie-paper/dashboard_reads.py",
+  "lines_reviewed": "estructural (AST completo)",
+  "functions_reviewed": [
+   "_read_only",
+   "bars",
+   "audit"
+  ],
+  "status": "muestreo",
+  "findings": [],
+  "tests_run": [
+   "E07_structure.py"
+  ],
+  "limitations": "Revision estructural (AST: complejidad, dependencias, excepciones, llamadores); logica de dominio asignada a otros expertos"
+ },
+ {
+  "file": "qie-paper/execution.py",
+  "lines_reviewed": "1-157",
+  "functions_reviewed": [
+   "preview_submission",
+   "submit_once",
+   "reconcile_unknown",
+   "reconcile_bracket",
+   "cancel_unfilled_entry"
+  ],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-708"
+  ],
+  "tests_run": [
+   "E07_structure.py",
+   "E07_repro.py"
+  ],
+  "limitations": "Sin ejecucion en Windows real"
+ },
+ {
+  "file": "qie-paper/observability.py",
+  "lines_reviewed": "60-130",
+  "functions_reviewed": [
+   "_utc",
+   "_canonical",
+   "_hash",
+   "_validate_payload",
+   "connect",
+   "_head",
+   "record",
+   "verify",
+   "health"
+  ],
+  "status": "parcial",
+  "findings": [],
+  "tests_run": [
+   "E07_structure.py"
+  ],
+  "limitations": "Revision estructural (AST: complejidad, dependencias, excepciones, llamadores); logica de dominio asignada a otros expertos"
+ },
+ {
+  "file": "qie-paper/oms.py",
+  "lines_reviewed": "estructural (AST completo)",
+  "functions_reviewed": [
+   "_utc",
+   "_decimal",
+   "_is_hash",
+   "_jsonable",
+   "_canonical",
+   "_hash",
+   "create_owner_permit",
+   "build_intent",
+   "alpaca_bracket_payload",
+   "validate_intent",
+   "connect",
+   "_rows",
+   "verify_chain",
+   "_append",
+   "register_intent",
+   "_project",
+   "_bracket_status",
+   "_broker_status",
+   "mark_submit_started",
+   "mark_submission_unknown",
+   "mark_definitive_reject",
+   "acknowledge",
+   "reconcile",
+   "sync_bracket",
+   "record_leg_update",
+   "record_fill",
+   "get_state",
+   "find_by_client_order_id",
+   "find_by_group_id",
+   "list_states"
+  ],
+  "status": "muestreo",
+  "findings": [],
+  "tests_run": [
+   "E07_structure.py"
+  ],
+  "limitations": "Revision estructural (AST: complejidad, dependencias, excepciones, llamadores); logica de dominio asignada a otros expertos"
+ },
+ {
+  "file": "qie-paper/operator_access.py",
+  "lines_reviewed": "estructural (AST completo)",
+  "functions_reviewed": [
+   "default_path",
+   "ensure",
+   "load",
+   "verify"
+  ],
+  "status": "muestreo",
+  "findings": [],
+  "tests_run": [
+   "E07_structure.py"
+  ],
+  "limitations": "Revision estructural (AST: complejidad, dependencias, excepciones, llamadores); logica de dominio asignada a otros expertos"
+ },
+ {
+  "file": "qie-paper/operator_cli.py",
+  "lines_reviewed": "1-448",
+  "functions_reviewed": [
+   "_load",
+   "_modules",
+   "_observe_stream",
+   "_credentials_ready",
+   "_read_verified_artifact",
+   "_run_paper_dry",
+   "_flags",
+   "_dashboard_evidence",
+   "main",
+   "dashboard_provider"
+  ],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-700",
+   "QIE-AUD-702",
+   "QIE-AUD-704",
+   "QIE-AUD-715",
+   "QIE-AUD-711"
+  ],
+  "tests_run": [
+   "E07_structure.py",
+   "E07_repro.py"
+  ],
+  "limitations": "Sin ejecucion en Windows real"
+ },
+ {
+  "file": "qie-paper/paper_observation.py",
+  "lines_reviewed": "1-112",
+  "functions_reviewed": [
+   "capture",
+   "_write",
+   "record_success",
+   "record_failure",
+   "_read_document",
+   "snapshot",
+   "observe_forever"
+  ],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-710"
+  ],
+  "tests_run": [
+   "E07_structure.py",
+   "E07_repro.py"
+  ],
+  "limitations": "Sin ejecucion en Windows real"
+ },
+ {
+  "file": "qie-paper/paper_orchestrator.py",
+  "lines_reviewed": "1-185",
+  "functions_reviewed": [
+   "_jsonable",
+   "_hash",
+   "prepare",
+   "dry_run",
+   "execute",
+   "get_only_sender"
+  ],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-700"
+  ],
+  "tests_run": [
+   "E07_structure.py",
+   "E07_repro.py"
+  ],
+  "limitations": "Sin ejecucion en Windows real"
+ },
+ {
+  "file": "qie-paper/paper_private.py",
+  "lines_reviewed": "estructural (AST completo)",
+  "functions_reviewed": [
+   "_number",
+   "_symbol",
+   "_date",
+   "capture"
+  ],
+  "status": "muestreo",
+  "findings": [],
+  "tests_run": [
+   "E07_structure.py"
+  ],
+  "limitations": "Revision estructural (AST: complejidad, dependencias, excepciones, llamadores); logica de dominio asignada a otros expertos"
+ },
+ {
+  "file": "qie-paper/performance.py",
+  "lines_reviewed": "1-217",
+  "functions_reviewed": [
+   "_utc",
+   "_is_hash",
+   "_decimal",
+   "_canonical",
+   "_hash",
+   "connect",
+   "_head",
+   "_append",
+   "record_recommendation",
+   "record_outcome",
+   "verify",
+   "progress"
+  ],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-700"
+  ],
+  "tests_run": [
+   "E07_structure.py",
+   "E07_repro.py"
+  ],
+  "limitations": "Sin ejecucion en Windows real"
+ },
+ {
+  "file": "qie-paper/preflight.py",
+  "lines_reviewed": "estructural (AST completo)",
+  "functions_reviewed": [
+   "_utc",
+   "_decimal",
+   "_is_hash",
+   "_hash",
+   "evaluate_preflight",
+   "validate_report",
+   "convert"
+  ],
+  "status": "muestreo",
+  "findings": [],
+  "tests_run": [
+   "E07_structure.py"
+  ],
+  "limitations": "Revision estructural (AST: complejidad, dependencias, excepciones, llamadores); logica de dominio asignada a otros expertos"
+ },
+ {
+  "file": "qie-paper/process_lock.py",
+  "lines_reviewed": "1-73",
+  "functions_reviewed": [
+   "__init__",
+   "_alive",
+   "acquire",
+   "release",
+   "__enter__",
+   "__exit__"
+  ],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-703",
+   "QIE-AUD-702"
+  ],
+  "tests_run": [
+   "E07_structure.py",
+   "E07_repro.py"
+  ],
+  "limitations": "Sin ejecucion en Windows real"
+ },
+ {
+  "file": "qie-paper/read_only_validation.py",
+  "lines_reviewed": "estructural (AST completo)",
+  "functions_reviewed": [
+   "_utc",
+   "collect",
+   "redacted_dict"
+  ],
+  "status": "muestreo",
+  "findings": [],
+  "tests_run": [
+   "E07_structure.py"
+  ],
+  "limitations": "Revision estructural (AST: complejidad, dependencias, excepciones, llamadores); logica de dominio asignada a otros expertos"
+ },
+ {
+  "file": "qie-paper/readiness.py",
+  "lines_reviewed": "estructural (AST completo)",
+  "functions_reviewed": [
+   "build_snapshot"
+  ],
+  "status": "muestreo",
+  "findings": [],
+  "tests_run": [
+   "E07_structure.py"
+  ],
+  "limitations": "Revision estructural (AST: complejidad, dependencias, excepciones, llamadores); logica de dominio asignada a otros expertos"
+ },
+ {
+  "file": "qie-paper/readiness_registry.py",
+  "lines_reviewed": "1-167",
+  "functions_reviewed": [
+   "_utc",
+   "_hash",
+   "connect",
+   "record",
+   "verify",
+   "_artifact_matches",
+   "latest",
+   "external_flags"
+  ],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-701",
+   "QIE-AUD-704"
+  ],
+  "tests_run": [
+   "E07_structure.py",
+   "E07_repro.py"
+  ],
+  "limitations": "Sin ejecucion en Windows real"
+ },
+ {
+  "file": "qie-paper/recommendation.py",
+  "lines_reviewed": "estructural (AST completo)",
+  "functions_reviewed": [
+   "_utc",
+   "_decimal",
+   "_is_hash",
+   "_hash",
+   "build_card",
+   "validate_card",
+   "release_for_paper",
+   "convert"
+  ],
+  "status": "muestreo",
+  "findings": [],
+  "tests_run": [
+   "E07_structure.py"
+  ],
+  "limitations": "Revision estructural (AST: complejidad, dependencias, excepciones, llamadores); logica de dominio asignada a otros expertos"
+ },
+ {
+  "file": "qie-paper/recovery.py",
+  "lines_reviewed": "1-40",
+  "functions_reviewed": [
+   "reconcile_all"
+  ],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-708"
+  ],
+  "tests_run": [
+   "E07_structure.py",
+   "E07_repro.py"
+  ],
+  "limitations": "Sin ejecucion en Windows real"
+ },
+ {
+  "file": "qie-paper/research_supervisor.py",
+  "lines_reviewed": "1-427",
+  "functions_reviewed": [
+   "_utc",
+   "_write",
+   "_state",
+   "calendar_window",
+   "refresh_calendar",
+   "fx_due",
+   "refresh_fx",
+   "_availability_progress",
+   "_stream_progress",
+   "snapshot",
+   "_register_availability",
+   "_collect_availability",
+   "observe_forever",
+   "interruptible_sleep",
+   "observe",
+   "heartbeat"
+  ],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-710",
+   "QIE-AUD-713",
+   "QIE-AUD-715"
+  ],
+  "tests_run": [
+   "E07_structure.py",
+   "E07_repro.py"
+  ],
+  "limitations": "Sin ejecucion en Windows real"
+ },
+ {
+  "file": "qie-paper/reservations.py",
+  "lines_reviewed": "1-218",
+  "functions_reviewed": [
+   "_utc",
+   "_is_hash",
+   "_hash",
+   "connect",
+   "_projection",
+   "derive_reservation_id",
+   "reserve",
+   "validate_active",
+   "bind_intent",
+   "release",
+   "validate_and_bind"
+  ],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-707",
+   "QIE-AUD-708"
+  ],
+  "tests_run": [
+   "E07_structure.py",
+   "E07_repro.py"
+  ],
+  "limitations": "Sin ejecucion en Windows real"
+ },
+ {
+  "file": "qie-paper/risk_ledger.py",
+  "lines_reviewed": "estructural (AST completo)",
+  "functions_reviewed": [
+   "_utc",
+   "_canonical",
+   "_hash",
+   "connect",
+   "verify",
+   "_append",
+   "record_settlement",
+   "activate_kill_switch",
+   "state"
+  ],
+  "status": "muestreo",
+  "findings": [],
+  "tests_run": [
+   "E07_structure.py"
+  ],
+  "limitations": "Revision estructural (AST: complejidad, dependencias, excepciones, llamadores); logica de dominio asignada a otros expertos"
+ },
+ {
+  "file": "qie-paper/runtime.py",
+  "lines_reviewed": "1-161",
+  "functions_reviewed": [
+   "default_root",
+   "open_runtime",
+   "close_runtime",
+   "open_read_connection",
+   "open_read_runtime",
+   "dashboard_state"
+  ],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-704",
+   "QIE-AUD-714",
+   "QIE-AUD-707"
+  ],
+  "tests_run": [
+   "E07_structure.py",
+   "E07_repro.py"
+  ],
+  "limitations": "Sin ejecucion en Windows real"
+ },
+ {
+  "file": "qie-paper/secret_store.py",
+  "lines_reviewed": "estructural (AST completo)",
+  "functions_reviewed": [
+   "_blob",
+   "_dpapi_protect",
+   "_dpapi_unprotect",
+   "default_path",
+   "save",
+   "save_from_environment",
+   "load",
+   "delete"
+  ],
+  "status": "muestreo",
+  "findings": [],
+  "tests_run": [
+   "E07_structure.py"
+  ],
+  "limitations": "Revision estructural (AST: complejidad, dependencias, excepciones, llamadores); logica de dominio asignada a otros expertos"
+ },
+ {
+  "file": "qie-paper/snapshots.py",
+  "lines_reviewed": "estructural (AST completo)",
+  "functions_reviewed": [
+   "_utc",
+   "_timestamp",
+   "_is_hash",
+   "_decimal",
+   "parse_account",
+   "parse_asset",
+   "parse_clock",
+   "parse_inventory"
+  ],
+  "status": "muestreo",
+  "findings": [],
+  "tests_run": [
+   "E07_structure.py"
+  ],
+  "limitations": "Revision estructural (AST: complejidad, dependencias, excepciones, llamadores); logica de dominio asignada a otros expertos"
+ },
+ {
+  "file": "qie-paper/stream_health.py",
+  "lines_reviewed": "40-120",
+  "functions_reviewed": [
+   "_utc",
+   "_canonical",
+   "connect",
+   "_append",
+   "record_component",
+   "record_bar",
+   "open_gaps",
+   "repair_gap",
+   "verify",
+   "health"
+  ],
+  "status": "parcial",
+  "findings": [],
+  "tests_run": [
+   "E07_structure.py"
+  ],
+  "limitations": "Revision estructural (AST: complejidad, dependencias, excepciones, llamadores); logica de dominio asignada a otros expertos"
+ },
+ {
+  "file": "qie-paper/stream_runtime.py",
+  "lines_reviewed": "estructural (AST completo)",
+  "functions_reviewed": [
+   "_minute_sequence",
+   "run_market_connection",
+   "run_trade_connection",
+   "supervise"
+  ],
+  "status": "muestreo",
+  "findings": [],
+  "tests_run": [
+   "E07_structure.py"
+  ],
+  "limitations": "Revision estructural (AST: complejidad, dependencias, excepciones, llamadores); logica de dominio asignada a otros expertos"
+ },
+ {
+  "file": "qie-paper/stream_service.py",
+  "lines_reviewed": "estructural (AST completo)",
+  "functions_reviewed": [
+   "run",
+   "health_call",
+   "on_state",
+   "persist_bar",
+   "on_bar",
+   "on_trade",
+   "failure",
+   "market_loop",
+   "trade_loop"
+  ],
+  "status": "muestreo",
+  "findings": [],
+  "tests_run": [
+   "E07_structure.py"
+  ],
+  "limitations": "Revision estructural (AST: complejidad, dependencias, excepciones, llamadores); logica de dominio asignada a otros expertos"
+ },
+ {
+  "file": "qie-paper/stream_supervisor.py",
+  "lines_reviewed": "estructural (AST completo)",
+  "functions_reviewed": [
+   "_utc",
+   "_sequences",
+   "begin_connect",
+   "authenticated",
+   "subscribed",
+   "on_event",
+   "close_gap",
+   "heartbeat_check",
+   "disconnected"
+  ],
+  "status": "muestreo",
+  "findings": [],
+  "tests_run": [
+   "E07_structure.py"
+  ],
+  "limitations": "Revision estructural (AST: complejidad, dependencias, excepciones, llamadores); logica de dominio asignada a otros expertos"
+ },
+ {
+  "file": "qie-paper/trade_updates.py",
+  "lines_reviewed": "estructural (AST completo)",
+  "functions_reviewed": [
+   "_timestamp",
+   "_positive",
+   "parse",
+   "apply"
+  ],
+  "status": "muestreo",
+  "findings": [],
+  "tests_run": [
+   "E07_structure.py"
+  ],
+  "limitations": "Revision estructural (AST: complejidad, dependencias, excepciones, llamadores); logica de dominio asignada a otros expertos"
+ },
+ {
+  "file": "qie-research/alpaca_adapter.py",
+  "lines_reviewed": "estructural (AST completo)",
+  "functions_reviewed": [
+   "_utc",
+   "_iso",
+   "_decimal",
+   "_hash",
+   "build_historical_request",
+   "request_url",
+   "parse_request_url",
+   "request_fingerprint",
+   "_parse_timestamp",
+   "parse_bars_page"
+  ],
+  "status": "muestreo",
+  "findings": [],
+  "tests_run": [
+   "E07_structure.py"
+  ],
+  "limitations": "Revision estructural (AST: complejidad, dependencias, excepciones, llamadores); logica de dominio asignada a otros expertos"
+ },
+ {
+  "file": "qie-research/alpaca_calendar.py",
+  "lines_reviewed": "estructural (AST completo)",
+  "functions_reviewed": [
+   "_utc",
+   "_local_timestamp",
+   "parse_snapshot"
+  ],
+  "status": "muestreo",
+  "findings": [],
+  "tests_run": [
+   "E07_structure.py"
+  ],
+  "limitations": "Revision estructural (AST: complejidad, dependencias, excepciones, llamadores); logica de dominio asignada a otros expertos"
+ },
+ {
+  "file": "qie-research/alpaca_dataset.py",
+  "lines_reviewed": "100-222",
+  "functions_reviewed": [
+   "_utc",
+   "_is_hash",
+   "_decimal",
+   "_jsonable",
+   "_hash",
+   "build_dataset",
+   "validate_dataset"
+  ],
+  "status": "parcial",
+  "findings": [],
+  "tests_run": [
+   "E07_structure.py",
+   "E07_perf.py"
+  ],
+  "limitations": "Revision estructural (AST: complejidad, dependencias, excepciones, llamadores); logica de dominio asignada a otros expertos"
+ },
+ {
+  "file": "qie-research/alpaca_fetch.py",
+  "lines_reviewed": "estructural (AST completo)",
+  "functions_reviewed": [
+   "_utc",
+   "fetch_all",
+   "urllib_sender",
+   "redirect_request"
+  ],
+  "status": "muestreo",
+  "findings": [],
+  "tests_run": [
+   "E07_structure.py"
+  ],
+  "limitations": "Revision estructural (AST: complejidad, dependencias, excepciones, llamadores); logica de dominio asignada a otros expertos"
+ },
+ {
+  "file": "qie-research/alpaca_minute.py",
+  "lines_reviewed": "estructural (AST completo)",
+  "functions_reviewed": [
+   "_iso",
+   "fetch_gap"
+  ],
+  "status": "muestreo",
+  "findings": [],
+  "tests_run": [
+   "E07_structure.py"
+  ],
+  "limitations": "Revision estructural (AST: complejidad, dependencias, excepciones, llamadores); logica de dominio asignada a otros expertos"
+ },
+ {
+  "file": "qie-research/artifact_io.py",
+  "lines_reviewed": "1-72",
+  "functions_reviewed": [
+   "_jsonable",
+   "persist",
+   "load"
+  ],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-709"
+  ],
+  "tests_run": [
+   "E07_structure.py",
+   "E07_perf.py"
+  ],
+  "limitations": ""
+ },
+ {
+  "file": "qie-research/availability_collector.py",
+  "lines_reviewed": "estructural (AST completo)",
+  "functions_reviewed": [
+   "next_five_minute_event_start",
+   "_utc",
+   "observe"
+  ],
+  "status": "muestreo",
+  "findings": [],
+  "tests_run": [
+   "E07_structure.py"
+  ],
+  "limitations": "Revision estructural (AST: complejidad, dependencias, excepciones, llamadores); logica de dominio asignada a otros expertos"
+ },
+ {
+  "file": "qie-research/availability_probe.py",
+  "lines_reviewed": "estructural (AST completo)",
+  "functions_reviewed": [
+   "_utc",
+   "_is_hash",
+   "_jsonable",
+   "_hash",
+   "_validate_observation",
+   "build_evidence",
+   "validate_evidence",
+   "to_dataset_model",
+   "persist",
+   "load"
+  ],
+  "status": "muestreo",
+  "findings": [],
+  "tests_run": [
+   "E07_structure.py"
+  ],
+  "limitations": "Revision estructural (AST: complejidad, dependencias, excepciones, llamadores); logica de dominio asignada a otros expertos"
+ },
+ {
+  "file": "qie-research/availability_store.py",
+  "lines_reviewed": "1-71",
+  "functions_reviewed": [
+   "connect",
+   "add",
+   "all_observations"
+  ],
+  "status": "completo",
+  "findings": [],
+  "tests_run": [
+   "E07_structure.py",
+   "E07_perf.py"
+  ],
+  "limitations": ""
+ },
+ {
+  "file": "qie-research/backtest.py",
+  "lines_reviewed": "estructural (AST completo)",
+  "functions_reviewed": [
+   "_utc",
+   "_decimal",
+   "_jsonable",
+   "canonical_hash",
+   "_is_hash",
+   "_bar_time",
+   "_validate_bar",
+   "build_replay_dataset",
+   "validate_replay_dataset",
+   "_validate_plan",
+   "_cost_breakdown",
+   "_abstain",
+   "simulate_trade",
+   "__init__"
+  ],
+  "status": "muestreo",
+  "findings": [],
+  "tests_run": [
+   "E07_structure.py",
+   "E07_perf.py"
+  ],
+  "limitations": "Revision estructural (AST: complejidad, dependencias, excepciones, llamadores); logica de dominio asignada a otros expertos"
+ },
+ {
+  "file": "qie-research/bootstrap.py",
+  "lines_reviewed": "estructural (AST completo)",
+  "functions_reviewed": [
+   "_decimal",
+   "_utc",
+   "_is_hash",
+   "_hash",
+   "_format",
+   "_quantile",
+   "_validate_spec",
+   "block_bootstrap",
+   "validate_bootstrap_result",
+   "convert"
+  ],
+  "status": "muestreo",
+  "findings": [],
+  "tests_run": [
+   "E07_structure.py"
+  ],
+  "limitations": "Revision estructural (AST: complejidad, dependencias, excepciones, llamadores); logica de dominio asignada a otros expertos"
+ },
+ {
+  "file": "qie-research/certification.py",
+  "lines_reviewed": "estructural (AST completo)",
+  "functions_reviewed": [
+   "_decimal",
+   "_is_hash",
+   "_validate_metric",
+   "_validate_spec",
+   "_metric_failures",
+   "evaluate_strategy"
+  ],
+  "status": "muestreo",
+  "findings": [],
+  "tests_run": [
+   "E07_structure.py"
+  ],
+  "limitations": "Revision estructural (AST: complejidad, dependencias, excepciones, llamadores); logica de dominio asignada a otros expertos"
+ },
+ {
+  "file": "qie-research/code_provenance.py",
+  "lines_reviewed": "1-46",
+  "functions_reviewed": [
+   "snapshot"
+  ],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-709"
+  ],
+  "tests_run": [
+   "E07_structure.py",
+   "E07_perf.py"
+  ],
+  "limitations": ""
+ },
+ {
+  "file": "qie-research/dataset_store.py",
+  "lines_reviewed": "1-163",
+  "functions_reviewed": [
+   "_sha256",
+   "_canonical",
+   "persist_bundle",
+   "verify_bundle",
+   "load_bundle"
+  ],
+  "status": "completo",
+  "findings": [],
+  "tests_run": [
+   "E07_structure.py",
+   "E07_perf.py"
+  ],
+  "limitations": ""
+ },
+ {
+  "file": "qie-research/ecb_fx.py",
+  "lines_reviewed": "estructural (AST completo)",
+  "functions_reviewed": [
+   "_utc",
+   "parse_history",
+   "rate_at",
+   "fetch",
+   "urllib_sender"
+  ],
+  "status": "muestreo",
+  "findings": [],
+  "tests_run": [
+   "E07_structure.py"
+  ],
+  "limitations": "Revision estructural (AST: complejidad, dependencias, excepciones, llamadores); logica de dominio asignada a otros expertos"
+ },
+ {
+  "file": "qie-research/experiment_registry.py",
+  "lines_reviewed": "estructural (AST completo)",
+  "functions_reviewed": [
+   "_is_hash",
+   "_timestamp",
+   "_canonical",
+   "_event_hash",
+   "connect",
+   "_validate_spec",
+   "_events",
+   "verify_chain",
+   "_append",
+   "register_experiment",
+   "read_state",
+   "record_fold",
+   "evaluate_holdout",
+   "finalize_experiment"
+  ],
+  "status": "muestreo",
+  "findings": [],
+  "tests_run": [
+   "E07_structure.py"
+  ],
+  "limitations": "Revision estructural (AST: complejidad, dependencias, excepciones, llamadores); logica de dominio asignada a otros expertos"
+ },
+ {
+  "file": "qie-research/features.py",
+  "lines_reviewed": "estructural (AST completo)",
+  "functions_reviewed": [
+   "_jsonable",
+   "canonical_hash",
+   "_decimal",
+   "_format",
+   "_validate_snapshot",
+   "compute_core_features",
+   "compute_opening_features",
+   "validate_feature_vector"
+  ],
+  "status": "muestreo",
+  "findings": [],
+  "tests_run": [
+   "E07_structure.py",
+   "E07_perf.py"
+  ],
+  "limitations": "Revision estructural (AST: complejidad, dependencias, excepciones, llamadores); logica de dominio asignada a otros expertos"
+ },
+ {
+  "file": "qie-research/market_clock.py",
+  "lines_reviewed": "estructural (AST completo)",
+  "functions_reviewed": [
+   "_utc",
+   "_nth_weekday",
+   "_new_york_local",
+   "_jsonable",
+   "canonical_hash",
+   "_is_hash",
+   "build_calendar_snapshot",
+   "validate_calendar",
+   "market_phase",
+   "require_regular_session",
+   "build_stream_batch",
+   "validate_stream_batch",
+   "__init__"
+  ],
+  "status": "muestreo",
+  "findings": [],
+  "tests_run": [
+   "E07_structure.py"
+  ],
+  "limitations": "Revision estructural (AST: complejidad, dependencias, excepciones, llamadores); logica de dominio asignada a otros expertos"
+ },
+ {
+  "file": "qie-research/operator_cli.py",
+  "lines_reviewed": "1-589",
+  "functions_reviewed": [
+   "_load",
+   "_timestamp",
+   "default_dataset_root",
+   "default_evidence_root",
+   "default_runtime_root",
+   "_readiness_connection",
+   "_trade_outcomes",
+   "_evaluation_series",
+   "fetch_unverified",
+   "fetch_certification_dataset",
+   "main",
+   "collect",
+   "rows"
+  ],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-709",
+   "QIE-AUD-711"
+  ],
+  "tests_run": [
+   "E07_structure.py",
+   "E07_perf.py"
+  ],
+  "limitations": ""
+ },
+ {
+  "file": "qie-research/point_in_time.py",
+  "lines_reviewed": "estructural (AST completo)",
+  "functions_reviewed": [
+   "_utc",
+   "_jsonable",
+   "canonical_hash",
+   "_is_hash",
+   "_finite",
+   "validate_source",
+   "_validate_bar",
+   "build_market_snapshot",
+   "validate_market_snapshot",
+   "select_universe",
+   "validate_fx_rate",
+   "usd_to_eur_minor",
+   "__init__"
+  ],
+  "status": "muestreo",
+  "findings": [],
+  "tests_run": [
+   "E07_structure.py",
+   "E07_perf.py"
+  ],
+  "limitations": "Revision estructural (AST: complejidad, dependencias, excepciones, llamadores); logica de dominio asignada a otros expertos"
+ },
+ {
+  "file": "qie-research/policy.py",
+  "lines_reviewed": "estructural (AST completo)",
+  "functions_reviewed": [
+   "validate_policy"
+  ],
+  "status": "muestreo",
+  "findings": [],
+  "tests_run": [
+   "E07_structure.py"
+  ],
+  "limitations": "Revision estructural (AST: complejidad, dependencias, excepciones, llamadores); logica de dominio asignada a otros expertos"
+ },
+ {
+  "file": "qie-research/quant_metrics.py",
+  "lines_reviewed": "estructural (AST completo)",
+  "functions_reviewed": [
+   "_decimal",
+   "_hash",
+   "_select",
+   "_profit_factor",
+   "_max_drawdown",
+   "_stability",
+   "build_fold_evidence",
+   "convert"
+  ],
+  "status": "muestreo",
+  "findings": [],
+  "tests_run": [
+   "E07_structure.py"
+  ],
+  "limitations": "Revision estructural (AST: complejidad, dependencias, excepciones, llamadores); logica de dominio asignada a otros expertos"
+ },
+ {
+  "file": "qie-research/quant_orchestrator.py",
+  "lines_reviewed": "estructural (AST completo)",
+  "functions_reviewed": [
+   "_hash",
+   "run",
+   "convert"
+  ],
+  "status": "muestreo",
+  "findings": [],
+  "tests_run": [
+   "E07_structure.py"
+  ],
+  "limitations": "Revision estructural (AST: complejidad, dependencias, excepciones, llamadores); logica de dominio asignada a otros expertos"
+ },
+ {
+  "file": "qie-research/regime.py",
+  "lines_reviewed": "estructural (AST completo)",
+  "functions_reviewed": [
+   "_decimal",
+   "_utc",
+   "_is_hash",
+   "_canonical_hash",
+   "_validate_spec",
+   "classify_regime",
+   "validate_regime_result",
+   "strategy_compatibility",
+   "convert"
+  ],
+  "status": "muestreo",
+  "findings": [],
+  "tests_run": [
+   "E07_structure.py",
+   "E07_perf.py"
+  ],
+  "limitations": "Revision estructural (AST: complejidad, dependencias, excepciones, llamadores); logica de dominio asignada a otros expertos"
+ },
+ {
+  "file": "qie-research/replay_pipeline.py",
+  "lines_reviewed": "1-289",
+  "functions_reviewed": [
+   "_hash",
+   "_is_hash",
+   "_values",
+   "_snapshot",
+   "_session_groups",
+   "_benchmark_return",
+   "_context",
+   "_strategy_function",
+   "_one_series",
+   "generate",
+   "convert"
+  ],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-712"
+  ],
+  "tests_run": [
+   "E07_structure.py",
+   "E07_perf.py"
+  ],
+  "limitations": ""
+ },
+ {
+  "file": "qie-research/sizing.py",
+  "lines_reviewed": "estructural (AST completo)",
+  "functions_reviewed": [
+   "_utc",
+   "_decimal",
+   "_is_hash",
+   "_minor_limit",
+   "_empty",
+   "_validate_fx",
+   "size_long"
+  ],
+  "status": "muestreo",
+  "findings": [],
+  "tests_run": [
+   "E07_structure.py"
+  ],
+  "limitations": "Revision estructural (AST: complejidad, dependencias, excepciones, llamadores); logica de dominio asignada a otros expertos"
+ },
+ {
+  "file": "qie-research/strategies.py",
+  "lines_reviewed": "estructural (AST completo)",
+  "functions_reviewed": [
+   "_decimal",
+   "_utc",
+   "_is_hash",
+   "_jsonable",
+   "_hash",
+   "_validate_context",
+   "_signal",
+   "_gated",
+   "orb_long",
+   "_vwap_and_atr",
+   "vwap_pullback_long",
+   "mean_reversion_long",
+   "validate_signal"
+  ],
+  "status": "muestreo",
+  "findings": [],
+  "tests_run": [
+   "E07_structure.py",
+   "E07_perf.py"
+  ],
+  "limitations": "Revision estructural (AST: complejidad, dependencias, excepciones, llamadores); logica de dominio asignada a otros expertos"
+ },
+ {
+  "file": "qie-research/universe.py",
+  "lines_reviewed": "1-40",
+  "functions_reviewed": [
+   "_decimal",
+   "_hash",
+   "select",
+   "convert"
+  ],
+  "status": "parcial",
+  "findings": [],
+  "tests_run": [
+   "E07_structure.py"
+  ],
+  "limitations": "Revision estructural (AST: complejidad, dependencias, excepciones, llamadores); logica de dominio asignada a otros expertos"
+ },
+ {
+  "file": "qie-research/validation.py",
+  "lines_reviewed": "estructural (AST completo)",
+  "functions_reviewed": [
+   "_jsonable",
+   "canonical_hash",
+   "_validate_spec",
+   "_validate_sessions",
+   "_assert_disjoint",
+   "build_walk_forward_plan",
+   "validate_walk_forward_plan"
+  ],
+  "status": "muestreo",
+  "findings": [],
+  "tests_run": [
+   "E07_structure.py"
+  ],
+  "limitations": "Revision estructural (AST: complejidad, dependencias, excepciones, llamadores); logica de dominio asignada a otros expertos"
+ },
+ {
+  "file": "trader-alerts/alerts.py",
+  "lines_reviewed": "estructural (AST completo)",
+  "functions_reviewed": [
+   "_nth_sunday",
+   "eastern_offset",
+   "to_eastern",
+   "eastern_to_utc",
+   "parse_now",
+   "trading_day",
+   "session",
+   "market_status",
+   "stooq_url",
+   "yahoo_url",
+   "parse_stooq",
+   "parse_yahoo",
+   "_get",
+   "fetch",
+   "fetch_yahoo",
+   "_offline_text",
+   "get_quotes",
+   "write_prices",
+   "_write",
+   "_read",
+   "_hhmm",
+   "validate",
+   "active",
+   "_rang_today",
+   "ring_time",
+   "evaluate",
+   "_n",
+   "rules_from_plan",
+   "holdings",
+   "_dedupe",
+   "cmd_clock",
+   "cmd_quote",
+   "cmd_check",
+   "cmd_add",
+   "cmd_list",
+   "cmd_reset",
+   "main",
+   "f",
+   "net"
+  ],
+  "status": "muestreo",
+  "findings": [
+   "QIE-AUD-706"
+  ],
+  "tests_run": [
+   "E07_structure.py"
+  ],
+  "limitations": "Revision estructural (AST: complejidad, dependencias, excepciones, llamadores); logica de dominio asignada a otros expertos"
+ },
+ {
+  "file": "trader-analyst/facts.py",
+  "lines_reviewed": "estructural (AST completo)",
+  "functions_reviewed": [
+   "user_agent",
+   "_date",
+   "facts_for",
+   "periods",
+   "quarterly",
+   "series",
+   "_yoy_match",
+   "pct",
+   "margin",
+   "analyse",
+   "stale_note",
+   "changes",
+   "exhibit_name",
+   "latest_filings",
+   "_m",
+   "_p",
+   "_pm",
+   "render",
+   "metrics_row",
+   "clean_title",
+   "ticker_ciks",
+   "main",
+   "__init__",
+   "json",
+   "money"
+  ],
+  "status": "muestreo",
+  "findings": [
+   "QIE-AUD-706"
+  ],
+  "tests_run": [
+   "E07_structure.py"
+  ],
+  "limitations": "Revision estructural (AST: complejidad, dependencias, excepciones, llamadores); logica de dominio asignada a otros expertos"
+ },
+ {
+  "file": "trader-broker/ticket.py",
+  "lines_reviewed": "1-60,355-380",
+  "functions_reviewed": [
+   "_nth_sunday",
+   "eastern_offset",
+   "to_eastern",
+   "eastern_to_utc",
+   "parse_now",
+   "ny_iso",
+   "read_json",
+   "write_json",
+   "rec_day",
+   "fingerprint",
+   "_str_num",
+   "_f",
+   "tool_input",
+   "_money",
+   "_p",
+   "is_bracket",
+   "max_loss",
+   "plain_parts",
+   "plain",
+   "amount_numbers",
+   "parse_yes",
+   "load_state",
+   "latest",
+   "risk_verdict",
+   "status_of",
+   "kind_of",
+   "render",
+   "ticket_json",
+   "apply_fill",
+   "log_fill",
+   "_clock",
+   "_load",
+   "_pick",
+   "cmd_show",
+   "cmd_approve",
+   "cmd_decline",
+   "cmd_result",
+   "cmd_fill",
+   "cmd_flatten",
+   "cmd_log",
+   "main",
+   "clock",
+   "common"
+  ],
+  "status": "parcial",
+  "findings": [
+   "QIE-AUD-706",
+   "QIE-AUD-705"
+  ],
+  "tests_run": [
+   "E07_structure.py"
+  ],
+  "limitations": "Revision estructural (AST: complejidad, dependencias, excepciones, llamadores); logica de dominio asignada a otros expertos"
+ },
+ {
+  "file": "trader-budget/size.py",
+  "lines_reviewed": "estructural (AST completo)",
+  "functions_reviewed": [
+   "_nth_sunday",
+   "eastern_offset",
+   "to_eastern",
+   "eastern_to_utc",
+   "parse_now",
+   "parse_utc",
+   "utc_iso",
+   "read_json",
+   "load_config",
+   "_f",
+   "parse_weights",
+   "weights_from_arg",
+   "load_prices",
+   "price_time",
+   "fresh_price",
+   "round_cent",
+   "shares_for",
+   "_price",
+   "_num",
+   "money",
+   "size_trade",
+   "bracket_order",
+   "plan_report",
+   "normalise",
+   "allocate",
+   "round_to_unit",
+   "whole_shares",
+   "size",
+   "orders_from",
+   "report",
+   "write_orders",
+   "run_plan",
+   "run_weights",
+   "main",
+   "units"
+  ],
+  "status": "muestreo",
+  "findings": [
+   "QIE-AUD-706"
+  ],
+  "tests_run": [
+   "E07_structure.py"
+  ],
+  "limitations": "Revision estructural (AST: complejidad, dependencias, excepciones, llamadores); logica de dominio asignada a otros expertos"
+ },
+ {
+  "file": "trader-entry/entry.py",
+  "lines_reviewed": "estructural (AST completo)",
+  "functions_reviewed": [
+   "_nth_sunday",
+   "eastern_offset",
+   "to_eastern",
+   "eastern_to_utc",
+   "utc_now",
+   "utc_of",
+   "ts_of",
+   "iso",
+   "parse_now",
+   "parse_hhmm",
+   "hm",
+   "short",
+   "ampm",
+   "trading_day",
+   "session",
+   "next_open",
+   "yahoo_symbol",
+   "chart_path",
+   "chart_range",
+   "_open_url",
+   "_sleep",
+   "yahoo_get",
+   "parse_chart",
+   "read_text",
+   "offline_file",
+   "get_chart",
+   "read_config",
+   "r2",
+   "early_cutoff",
+   "evaluate",
+   "public",
+   "entry_doc",
+   "write_json",
+   "setup_name",
+   "describe",
+   "bar_line",
+   "watch_loop",
+   "_opts",
+   "_load",
+   "cmd_check",
+   "cmd_watch",
+   "cmd_watchlist",
+   "main",
+   "at",
+   "__init__",
+   "now",
+   "sleep",
+   "provider",
+   "on_trigger",
+   "emit",
+   "common"
+  ],
+  "status": "muestreo",
+  "findings": [
+   "QIE-AUD-706"
+  ],
+  "tests_run": [
+   "E07_structure.py"
+  ],
+  "limitations": "Revision estructural (AST: complejidad, dependencias, excepciones, llamadores); logica de dominio asignada a otros expertos"
+ },
+ {
+  "file": "trader-exit/exit.py",
+  "lines_reviewed": "estructural (AST completo)",
+  "functions_reviewed": [
+   "_nth_sunday",
+   "eastern_offset",
+   "to_eastern",
+   "eastern_to_utc",
+   "utc_now",
+   "utc_of",
+   "parse_now",
+   "parse_hhmm",
+   "parse_clock",
+   "hm",
+   "ampm",
+   "session",
+   "D",
+   "cents",
+   "floor_cents",
+   "money",
+   "num",
+   "ratio",
+   "parse_stop",
+   "parse_target",
+   "r_label",
+   "compute",
+   "_open_url",
+   "_sleep",
+   "yahoo_get",
+   "read_text",
+   "load_chart",
+   "session_bars",
+   "atr_of",
+   "read_json",
+   "read_config",
+   "resolve_flat_by",
+   "gather",
+   "build_plan",
+   "describe",
+   "cmd_plan",
+   "cmd_show",
+   "main",
+   "at"
+  ],
+  "status": "muestreo",
+  "findings": [
+   "QIE-AUD-706"
+  ],
+  "tests_run": [
+   "E07_structure.py"
+  ],
+  "limitations": "Revision estructural (AST: complejidad, dependencias, excepciones, llamadores); logica de dominio asignada a otros expertos"
+ },
+ {
+  "file": "trader-news/news.py",
+  "lines_reviewed": "estructural (AST completo)",
+  "functions_reviewed": [
+   "_nth_sunday",
+   "eastern_offset",
+   "to_eastern",
+   "load_json",
+   "watch_from_files",
+   "sec_user_agent",
+   "yahoo_symbol",
+   "cik_map",
+   "_local",
+   "_text",
+   "parse_time",
+   "parse_rss",
+   "parse_sec_atom",
+   "parse_chart",
+   "collect_moves",
+   "mention_patterns",
+   "tag",
+   "dedupe",
+   "fingerprint",
+   "collect",
+   "select",
+   "remember",
+   "render_moves",
+   "render",
+   "_json_ready",
+   "main",
+   "__init__",
+   "get"
+  ],
+  "status": "muestreo",
+  "findings": [
+   "QIE-AUD-706"
+  ],
+  "tests_run": [
+   "E07_structure.py"
+  ],
+  "limitations": "Revision estructural (AST: complejidad, dependencias, excepciones, llamadores); logica de dominio asignada a otros expertos"
+ },
+ {
+  "file": "trader-pelosi/ptr.py",
+  "lines_reviewed": "estructural (AST completo)",
+  "functions_reviewed": [
+   "iso",
+   "download",
+   "read_index_bytes",
+   "parse_index",
+   "load_index",
+   "member_match",
+   "select",
+   "load_state",
+   "save_state",
+   "new_since",
+   "_amount",
+   "_finish",
+   "parse_ptr_text",
+   "pdf_to_text",
+   "watchlist",
+   "describe",
+   "render_report",
+   "render_index",
+   "_parser",
+   "_fetch_and_read",
+   "main",
+   "_run",
+   "common"
+  ],
+  "status": "muestreo",
+  "findings": [
+   "QIE-AUD-706"
+  ],
+  "tests_run": [
+   "E07_structure.py"
+  ],
+  "limitations": "Revision estructural (AST: complejidad, dependencias, excepciones, llamadores); logica de dominio asignada a otros expertos"
+ },
+ {
+  "file": "trader-risk/check.py",
+  "lines_reviewed": "estructural (AST completo)",
+  "functions_reviewed": [
+   "_nth_sunday",
+   "eastern_offset",
+   "to_eastern",
+   "eastern_to_utc",
+   "parse_now",
+   "parse_utc",
+   "trading_day",
+   "hhmm",
+   "_shift",
+   "window_check",
+   "business_days",
+   "read_json",
+   "fingerprint",
+   "_f",
+   "money",
+   "_cent",
+   "_p",
+   "account",
+   "rec_day",
+   "rec_is_entry",
+   "placed_today",
+   "day_trades",
+   "check",
+   "_pct",
+   "_num",
+   "report",
+   "load_prices",
+   "main",
+   "quote_issue",
+   "fresh"
+  ],
+  "status": "muestreo",
+  "findings": [
+   "QIE-AUD-706"
+  ],
+  "tests_run": [
+   "E07_structure.py"
+  ],
+  "limitations": "Revision estructural (AST: complejidad, dependencias, excepciones, llamadores); logica de dominio asignada a otros expertos"
+ },
+ {
+  "file": "trader-risk/gateway.py",
+  "lines_reviewed": "1-60",
+  "functions_reviewed": [
+   "_utc",
+   "_finite_positive",
+   "snapshot_hash",
+   "_decision",
+   "evaluate"
+  ],
+  "status": "parcial",
+  "findings": [
+   "QIE-AUD-706"
+  ],
+  "tests_run": [
+   "E07_structure.py"
+  ],
+  "limitations": "Revision estructural (AST: complejidad, dependencias, excepciones, llamadores); logica de dominio asignada a otros expertos"
+ },
+ {
+  "file": "trader-risk/reservations.py",
+  "lines_reviewed": "1-40",
+  "functions_reviewed": [
+   "_utc",
+   "_finite",
+   "_jsonable",
+   "_canonical_json",
+   "_canonical_hash",
+   "collection_hash",
+   "_event_hash",
+   "verify_event_chain",
+   "_portfolio_consistent",
+   "_file_sha256",
+   "_payload_from_json",
+   "reserve",
+   "issue_authorization",
+   "consume_authorization",
+   "release",
+   "events",
+   "head_hash",
+   "__init__",
+   "events",
+   "head_hash",
+   "_append",
+   "rebuild",
+   "_expire",
+   "_totals",
+   "_result",
+   "reserve",
+   "issue_authorization",
+   "consume_authorization",
+   "release",
+   "__init__",
+   "_connect",
+   "_initialize",
+   "_load_verified",
+   "_persist_new_events",
+   "_transact",
+   "reserve",
+   "issue_authorization",
+   "consume_authorization",
+   "release",
+   "events",
+   "head_hash",
+   "integrity_check",
+   "_inspect_database_file",
+   "create_backup",
+   "verify_backup",
+   "restore_backup",
+   "close"
+  ],
+  "status": "parcial",
+  "findings": [
+   "QIE-AUD-706"
+  ],
+  "tests_run": [
+   "E07_structure.py"
+  ],
+  "limitations": "Revision estructural (AST: complejidad, dependencias, excepciones, llamadores); logica de dominio asignada a otros expertos"
+ },
+ {
+  "file": "trader-scanner/scan.py",
+  "lines_reviewed": "estructural (AST completo)",
+  "functions_reviewed": [
+   "_nth_sunday",
+   "eastern_offset",
+   "to_eastern",
+   "eastern_to_utc",
+   "ts_to_eastern",
+   "parse_now",
+   "parse_hhmm",
+   "trading_day",
+   "session",
+   "clock_label",
+   "day_label",
+   "http_get",
+   "yahoo_get",
+   "to_yahoo",
+   "spark_path",
+   "chart_path",
+   "series_from_result",
+   "parse_spark",
+   "parse_chart",
+   "_read_maybe_gz",
+   "_stem",
+   "_absorb",
+   "load_offline",
+   "classify",
+   "parse_symdir",
+   "build_universe",
+   "rsi",
+   "daily_closes",
+   "find_setups",
+   "scan_daily",
+   "slot",
+   "session_bars",
+   "usable",
+   "orb_candidate",
+   "orb_hit",
+   "orb_window",
+   "scan_orb",
+   "progress",
+   "fetch_spark",
+   "read_symbols",
+   "symbols_from_file",
+   "read_config",
+   "write_json",
+   "money",
+   "cmd_universe",
+   "cmd_daily",
+   "_n",
+   "cmd_orb",
+   "_p",
+   "main",
+   "col",
+   "common",
+   "confirm"
+  ],
+  "status": "muestreo",
+  "findings": [
+   "QIE-AUD-706"
+  ],
+  "tests_run": [
+   "E07_structure.py"
+  ],
+  "limitations": "Revision estructural (AST: complejidad, dependencias, excepciones, llamadores); logica de dominio asignada a otros expertos"
+ },
+ {
+  "file": "trader-timemachine/timemachine.py",
+  "lines_reviewed": "estructural (AST completo)",
+  "functions_reviewed": [
+   "_nth_sunday",
+   "eastern_offset",
+   "to_eastern",
+   "eastern_to_utc",
+   "parse_now",
+   "utc_of",
+   "parse_clock",
+   "clock12",
+   "clock24",
+   "chart_url",
+   "_sleep",
+   "_get",
+   "fetch_chart",
+   "read_offline",
+   "chart_result",
+   "parse_bars",
+   "split_sessions",
+   "full_sessions",
+   "build_pool",
+   "pct",
+   "simulate",
+   "cents_away",
+   "opening_range",
+   "rule_stop",
+   "history_replay",
+   "_num",
+   "load_plan",
+   "normalize_plan",
+   "resolve_rule",
+   "_until12",
+   "lean",
+   "verdict",
+   "verdict_notes",
+   "time_machine",
+   "pc",
+   "report",
+   "render_chart",
+   "_write",
+   "compute",
+   "cmd_run",
+   "cmd_chart",
+   "main",
+   "slot",
+   "row",
+   "common"
+  ],
+  "status": "muestreo",
+  "findings": [
+   "QIE-AUD-706"
+  ],
+  "tests_run": [
+   "E07_structure.py"
+  ],
+  "limitations": "Revision estructural (AST: complejidad, dependencias, excepciones, llamadores); logica de dominio asignada a otros expertos"
+ },
+ {
+  "file": "README.md",
+  "lines_reviewed": "1-30",
+  "functions_reviewed": [],
+  "status": "parcial",
+  "findings": [
+   "QIE-AUD-705"
+  ],
+  "tests_run": [],
+  "limitations": ""
+ },
+ {
+  "file": "docs/adr/0001-qie-architecture-and-scope.md",
+  "lines_reviewed": "1-60",
+  "functions_reviewed": [],
+  "status": "parcial",
+  "findings": [],
+  "tests_run": [],
+  "limitations": ""
+ },
+ {
+  "file": ".claude-plugin/plugin.json",
+  "lines_reviewed": "1-21",
+  "functions_reviewed": [],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-705"
+  ],
+  "tests_run": [],
+  "limitations": ""
+ },
+ {
+  "file": ".claude-plugin/marketplace.json",
+  "lines_reviewed": "1-18",
+  "functions_reviewed": [],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-705"
+  ],
+  "tests_run": [],
+  "limitations": ""
+ },
+ {
+  "file": "requirements-paper.txt",
+  "lines_reviewed": "1",
+  "functions_reviewed": [],
+  "status": "completo",
+  "findings": [],
+  "tests_run": [],
+  "limitations": ""
+ },
+ {
+  "file": ".gitignore",
+  "lines_reviewed": "1-4",
+  "functions_reviewed": [],
+  "status": "completo",
+  "findings": [],
+  "tests_run": [],
+  "limitations": ""
+ },
+ {
+  "file": "tests/_load.py",
+  "lines_reviewed": "1-15",
+  "functions_reviewed": [],
+  "status": "completo",
+  "findings": [],
+  "tests_run": [],
+  "limitations": ""
+ },
+ {
+  "file": "trader-broker/SKILL.md",
+  "lines_reviewed": "grep live/paper",
+  "functions_reviewed": [],
+  "status": "parcial",
+  "findings": [
+   "QIE-AUD-705"
+  ],
+  "tests_run": [],
+  "limitations": ""
+ },
+ {
+  "file": "tests/test_qie_replay_pipeline.py",
+  "lines_reviewed": "1-90",
+  "functions_reviewed": [],
+  "status": "completo",
+  "findings": [],
+  "tests_run": [],
+  "limitations": ""
+ },
+ {
+  "file": "tests/test_qie_runtime.py",
+  "lines_reviewed": "no leido linea a linea",
+  "functions_reviewed": [],
+  "status": "muestreo",
+  "findings": [],
+  "tests_run": [
+   "baseline coordinador (589 passed)"
+  ],
+  "limitations": "Tests asociados no revisados en detalle por limite de uso; ninguno cubre concurrencia multiproceso de readiness ni kill switch con dashboard activo"
+ },
+ {
+  "file": "tests/test_qie_paper_orchestrator.py",
+  "lines_reviewed": "no leido linea a linea",
+  "functions_reviewed": [],
+  "status": "muestreo",
+  "findings": [],
+  "tests_run": [
+   "baseline coordinador (589 passed)"
+  ],
+  "limitations": "Tests asociados no revisados en detalle por limite de uso; ninguno cubre concurrencia multiproceso de readiness ni kill switch con dashboard activo"
+ },
+ {
+  "file": "tests/test_qie_research_supervisor.py",
+  "lines_reviewed": "no leido linea a linea",
+  "functions_reviewed": [],
+  "status": "muestreo",
+  "findings": [],
+  "tests_run": [
+   "baseline coordinador (589 passed)"
+  ],
+  "limitations": "Tests asociados no revisados en detalle por limite de uso; ninguno cubre concurrencia multiproceso de readiness ni kill switch con dashboard activo"
+ },
+ {
+  "file": "tests/test_qie_research_operator.py",
+  "lines_reviewed": "no leido linea a linea",
+  "functions_reviewed": [],
+  "status": "muestreo",
+  "findings": [],
+  "tests_run": [
+   "baseline coordinador (589 passed)"
+  ],
+  "limitations": "Tests asociados no revisados en detalle por limite de uso; ninguno cubre concurrencia multiproceso de readiness ni kill switch con dashboard activo"
+ },
+ {
+  "file": "tests/test_qie_process_lock.py",
+  "lines_reviewed": "no leido linea a linea",
+  "functions_reviewed": [],
+  "status": "muestreo",
+  "findings": [],
+  "tests_run": [
+   "baseline coordinador (589 passed)"
+  ],
+  "limitations": "Tests asociados no revisados en detalle por limite de uso; ninguno cubre concurrencia multiproceso de readiness ni kill switch con dashboard activo"
+ },
+ {
+  "file": "tests/test_qie_paper_performance.py",
+  "lines_reviewed": "no leido linea a linea",
+  "functions_reviewed": [],
+  "status": "muestreo",
+  "findings": [],
+  "tests_run": [
+   "baseline coordinador (589 passed)"
+  ],
+  "limitations": "Tests asociados no revisados en detalle por limite de uso; ninguno cubre concurrencia multiproceso de readiness ni kill switch con dashboard activo"
+ },
+ {
+  "file": "tests/test_qie_paper_observation.py",
+  "lines_reviewed": "no leido linea a linea",
+  "functions_reviewed": [],
+  "status": "muestreo",
+  "findings": [],
+  "tests_run": [
+   "baseline coordinador (589 passed)"
+  ],
+  "limitations": "Tests asociados no revisados en detalle por limite de uso; ninguno cubre concurrencia multiproceso de readiness ni kill switch con dashboard activo"
+ }
+]

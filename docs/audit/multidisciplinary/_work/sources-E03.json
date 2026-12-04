@@ -1,0 +1,74 @@
+[
+ {
+  "url": "https://papers.ssrn.com/abstract=2460551",
+  "author_or_org": "Bailey, López de Prado",
+  "date": "2014 (J. Portfolio Management)",
+  "level": "B",
+  "claim_supported": "Deflated Sharpe Ratio corrige sesgo de selección por número de ensayos y no normalidad",
+  "limitations": "Solo resultado de buscador (título/URL); WebFetch no disponible por límite de uso: contenido no leído en esta sesión.",
+  "accessed": false
+ },
+ {
+  "url": "https://papers.ssrn.com/abstract=2326253",
+  "author_or_org": "Bailey, Borwein, López de Prado, Zhu",
+  "date": "2014-2017 (J. Computational Finance)",
+  "level": "B",
+  "claim_supported": "PBO mediante CSCV",
+  "limitations": "Solo resultado de buscador (título/URL); WebFetch no disponible por límite de uso: contenido no leído en esta sesión.",
+  "accessed": false
+ },
+ {
+  "url": "https://nber.org/papers/w20592",
+  "author_or_org": "Harvey, Liu, Zhu",
+  "date": "2014 WP / RFS 29(1) 2016",
+  "level": "B",
+  "claim_supported": "Umbral t≈3 por multiple testing en factores",
+  "limitations": "Solo resultado de buscador (título/URL); WebFetch no disponible por límite de uso: contenido no leído en esta sesión.",
+  "accessed": false
+ },
+ {
+  "url": "https://econometricsociety.org/publications/econometrica/browse/2000/09/01/reality-check-data-snooping",
+  "author_or_org": "White",
+  "date": "2000, Econometrica 68(5)",
+  "level": "B",
+  "claim_supported": "Reality Check para data snooping sobre el mejor de muchos modelos",
+  "limitations": "Solo resultado de buscador (título/URL); WebFetch no disponible por límite de uso: contenido no leído en esta sesión.",
+  "accessed": false
+ },
+ {
+  "url": "https://typeset.io/pdf/a-test-for-superior-predictive-ability-1fbgz05jht",
+  "author_or_org": "Hansen",
+  "date": "2005, JBES",
+  "level": "B",
+  "claim_supported": "Test SPA, más potente que Reality Check",
+  "limitations": "Solo resultado de buscador (título/URL); WebFetch no disponible por límite de uso: contenido no leído en esta sesión.",
+  "accessed": false
+ },
+ {
+  "url": "https://ideas.repec.org/a/taf/emetrv/v23y2004i1p53-70.html",
+  "author_or_org": "Politis, White",
+  "date": "2004, Econometric Reviews 23(1)",
+  "level": "B",
+  "claim_supported": "Selección automática de longitud de bloque",
+  "limitations": "Solo resultado de buscador (título/URL); WebFetch no disponible por límite de uso: contenido no leído en esta sesión.",
+  "accessed": false
+ },
+ {
+  "url": "https://public.econ.duke.edu/~ap172/Patton_Politis_White_2009.pdf",
+  "author_or_org": "Patton, Politis, White",
+  "date": "2009, Econometric Reviews 28(4)",
+  "level": "B",
+  "claim_supported": "Corrección de la longitud de bloque del stationary bootstrap",
+  "limitations": "Solo resultado de buscador (título/URL); WebFetch no disponible por límite de uso: contenido no leído en esta sesión.",
+  "accessed": false
+ },
+ {
+  "url": "https://projecteuclid.org/journals/statistical-science/volume-18/issue-2/The-Impact-of-Bootstrap-Methods-on-Time-Series-Analysis/10.1214/ss/1063994977.pdf",
+  "author_or_org": "Politis",
+  "date": "2003, Statistical Science 18(2)",
+  "level": "B",
+  "claim_supported": "Revisión de bootstrap de bloques / stationary bootstrap (Politis-Romano 1994)",
+  "limitations": "Solo resultado de buscador (título/URL); WebFetch no disponible por límite de uso: contenido no leído en esta sesión.",
+  "accessed": false
+ }
+]

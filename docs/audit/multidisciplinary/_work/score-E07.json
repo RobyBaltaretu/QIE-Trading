@@ -1,0 +1,16 @@
+{
+ "dimension": "Arquitectura y calidad de codigo",
+ "score_0_10": 4.5,
+ "criteria": "0-10 ponderando: modularidad/cohesion (2), integracion extremo a extremo (2), persistencia/transacciones/concurrencia (2), duplicacion/codigo muerto (1,5), manejo de errores/validacion (1), rendimiento (0,5), mantenibilidad/dependencias (1)",
+ "subscores": {
+  "modularidad_cohesion": 7,
+  "integracion_e2e": 2,
+  "persistencia_concurrencia": 5,
+  "duplicacion_codigo_muerto": 2,
+  "errores_validacion": 7,
+  "rendimiento": 5,
+  "mantenibilidad_dependencias": 5
+ },
+ "coverage_pct": "100 % estructural de 77 .py productivos; 17 ficheros leidos integros (~3.200 lineas); logica de dominio del resto por muestreo",
+ "justification": "Componentes QIE pequenos, puros, fail-closed y con dependencias minimas; pero el flujo de recomendacion no esta conectado (QIE-AUD-700), hay defectos reproducidos de integridad/concurrencia (701, 703, 708) y de control (702), la certificacion carece de cadena de custodia (709), y ~44 % del Python productivo es codigo heredado sin uso con una ruta de ordenes paralela (705, 706)."
+}

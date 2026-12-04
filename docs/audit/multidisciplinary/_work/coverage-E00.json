@@ -1,0 +1,7 @@
+[
+ {"file": "trader-broker/claude_desktop_config.example.json", "lines_reviewed": "1-14", "functions_reviewed": [], "status": "completo", "findings": ["QIE-AUD-905"], "tests_run": [], "limitations": "Coordinador. Ejemplo paper (ALPACA_PAPER_TRADE=true) con toolset 'trading'; uvx sin versión fijada."},
+ {"file": "qie-frontend/package-lock.json", "lines_reviewed": "1-1266 (análisis estructural)", "functions_reviewed": [], "status": "completo", "findings": [], "tests_run": ["json parse: lockfileVersion 3, 75 paquetes, 0 sin campo integrity, todos resueltos en registry.npmjs.org"], "limitations": "Coordinador. Sin npm audit (red de paquetes bloqueada)."},
+ {"file": "trader-alerts/alerts.example.json", "lines_reviewed": "1-9", "functions_reviewed": [], "status": "completo", "findings": [], "tests_run": [], "limitations": "Coordinador. Contiene la regla flat-by 15:55 que QIE no heredó (ver C03)."},
+ {"file": "trader-analyst/metrics.example.json", "lines_reviewed": "1-85", "functions_reviewed": [], "status": "muestreo", "findings": ["QIE-AUD-808"], "tests_run": [], "limitations": "Coordinador. Ejemplo estático sin as-of por campo."},
+ {"file": "LICENSE", "lines_reviewed": "1-21", "functions_reviewed": [], "status": "completo", "findings": [], "tests_run": [], "limitations": "Coordinador. MIT heredada del proyecto original."}
+]

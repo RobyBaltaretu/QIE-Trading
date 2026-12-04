@@ -1,0 +1,14 @@
+{
+ "dimension": "Ejecución y microestructura",
+ "score_0_10": 3.0,
+ "criteria": [
+  "Corrección del ciclo de vida y matriz de estados (25 %)",
+  "Idempotencia y manejo de fallos ambiguos (20 %)",
+  "Reconciliación y recuperación (20 %)",
+  "Protección de posiciones y gestión intradía (15 %)",
+  "Realismo microestructural (datos, fills, spread, tick, halts) (10 %)",
+  "Evidencia de ejecución real E2E (10 %)"
+ ],
+ "coverage_pct": 95,
+ "justification": "Diseño defensivo valioso (allowlist paper, gates independientes, client_order_id determinista, no-reenvío tras timeout, cadena SQLite append-only, dedupe de execution_id, verificación exacta del bracket). Pero: la ruta de envío no está cableada y nunca se ejecutó E2E; carrera cancel/fill deja posición fantasma (P1); el stream de trading cae ante cualquier evento no previsto y no reconcilia tras reconexión (P1); no hay cancelación por expiración ni cierre de fin de día, con riesgo overnight sin protección (P1); cantidades/P&L sin fuente de verdad ni liquidación en el ledger (P1); protección bracket depende de 'recover' manual y de campos opcionales (P1 probable); preflight sin checks de mercado. Puntuación por criterio aprox.: 3, 6, 3, 1, 3, 0 -> media ponderada 3,0."
+}

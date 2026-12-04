@@ -1,0 +1,41 @@
+{
+ "command": "E03_negative_control.py --seeds 0:100 --costs zero --out /tmp/qie-audit-E03/neg_zero_640.json",
+ "seeds": [
+  0,
+  100
+ ],
+ "sessions": 640,
+ "costs": "zero",
+ "drift_bps": 0.0,
+ "variants": 20,
+ "experiments": 2000,
+ "pass_rate_per_experiment": 0.0,
+ "seeds_with_any_pass": 0,
+ "holdout_opened_rate": 0.0,
+ "seeds_with_any_holdout_opened": 0,
+ "outcomes": {
+  "QUANT_GATE_PASS": 0,
+  "REJECT": 2000,
+  "INSUFFICIENT_EVIDENCE": 0
+ },
+ "mean_trades_per_experiment": 557.236,
+ "mean_net_r_all": 0.020341441074888365,
+ "best_variant_mean_r_avg": 0.08878517132582671,
+ "fold_level": {
+  "folds": 5984,
+  "ci_lower_positive_rate": 0.013536096256684492,
+  "pf_ge_1_3_rate": 0.23462566844919786,
+  "dd_le_10_rate": 0.9376671122994652,
+  "stability_pass_rate": 0.5105280748663101
+ },
+ "verify_checked": 1500,
+ "verify_mismatches": 0,
+ "replay_reasons": {
+  "NO_ENTRY": 163324,
+  "EXPIRED": 917262,
+  "STOP": 164084,
+  "TARGET": 33126,
+  "PLAN_INVALID": 2204
+ },
+ "duration_seconds": 206.3
+}

@@ -1,0 +1,13 @@
+{
+ "dimension": "Datos y fuentes de información",
+ "score_0_10": 4.5,
+ "criteria": {
+  "procedencia_reproducibilidad (25%)": 8.5,
+  "point_in_time (20%)": 6,
+  "robustez_feed (20%)": 3,
+  "cobertura_fuentes_necesarias (20%)": 1.5,
+  "representatividad (15%)": 3
+ },
+ "coverage_pct": 90,
+ "justification": "Procedencia y hashing ejemplares y medición empírica de disponibilidad; pero el stream IEX falla ante minutos sin operaciones (P1 reproducido), catalizadores/universo sin fuente (P1), IEX ~2,5% del volumen y exclusiones silenciosas. No se observó la API real ni licencias de redistribución."
+}

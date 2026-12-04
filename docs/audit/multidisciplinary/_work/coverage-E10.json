@@ -1,0 +1,435 @@
+[
+ {
+  "file": "qie-frontend/src/TerminalApp.tsx",
+  "lines_reviewed": "1-1829",
+  "functions_reviewed": [
+   "useRead",
+   "useWatchBars",
+   "GateList",
+   "OrdersTable",
+   "EvidenceTable",
+   "ResearchProgressPanel",
+   "BrokerStatus",
+   "Watchlist",
+   "RiskMeters",
+   "Overview",
+   "HeaderFreshness",
+   "TerminalApp",
+   "Metric"
+  ],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-1004",
+   "QIE-AUD-1005",
+   "QIE-AUD-1006",
+   "QIE-AUD-1011"
+  ],
+  "tests_run": [],
+  "limitations": ""
+ },
+ {
+  "file": "qie-frontend/src/FunctionalViews.tsx",
+  "lines_reviewed": "1-491",
+  "functions_reviewed": [
+   "GateMatrix",
+   "EvidenceList",
+   "FunctionalView"
+  ],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-1004",
+   "QIE-AUD-1005",
+   "QIE-AUD-1007",
+   "QIE-AUD-1010",
+   "QIE-AUD-1011"
+  ],
+  "tests_run": [],
+  "limitations": ""
+ },
+ {
+  "file": "qie-frontend/src/PrivatePaper.tsx",
+  "lines_reviewed": "1-236",
+  "functions_reviewed": [
+   "PrivatePaper"
+  ],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-1010"
+  ],
+  "tests_run": [],
+  "limitations": ""
+ },
+ {
+  "file": "qie-frontend/src/ReadViews.tsx",
+  "lines_reviewed": "1-108",
+  "functions_reviewed": [
+   "AuditReadView"
+  ],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-1006"
+  ],
+  "tests_run": [],
+  "limitations": ""
+ },
+ {
+  "file": "qie-frontend/src/BrokerChart.tsx",
+  "lines_reviewed": "1-755",
+  "functions_reviewed": [
+   "parsePoints",
+   "isRegularBar",
+   "InteractiveChart",
+   "MarketReadView"
+  ],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-1000"
+  ],
+  "tests_run": [],
+  "limitations": ""
+ },
+ {
+  "file": "qie-frontend/src/main.tsx",
+  "lines_reviewed": "1-7",
+  "functions_reviewed": [],
+  "status": "completo",
+  "findings": [],
+  "tests_run": [],
+  "limitations": ""
+ },
+ {
+  "file": "qie-frontend/src/concept.css",
+  "lines_reviewed": "grep (1841 líneas)",
+  "functions_reviewed": [],
+  "status": "muestreo",
+  "findings": [],
+  "tests_run": [],
+  "limitations": "Hojas de estilo sin lógica; revisadas por búsqueda de media queries de accesibilidad y backdrop-filter"
+ },
+ {
+  "file": "qie-frontend/src/liquid-glass.css",
+  "lines_reviewed": "grep (472)",
+  "functions_reviewed": [],
+  "status": "muestreo",
+  "findings": [],
+  "tests_run": [],
+  "limitations": "idem"
+ },
+ {
+  "file": "qie-frontend/src/functional-views.css",
+  "lines_reviewed": "grep (559)",
+  "functions_reviewed": [],
+  "status": "muestreo",
+  "findings": [],
+  "tests_run": [],
+  "limitations": "idem"
+ },
+ {
+  "file": "qie-frontend/src/broker-chart.css",
+  "lines_reviewed": "grep (334)",
+  "functions_reviewed": [],
+  "status": "muestreo",
+  "findings": [],
+  "tests_run": [],
+  "limitations": "idem"
+ },
+ {
+  "file": "qie-frontend/index.html",
+  "lines_reviewed": "1",
+  "functions_reviewed": [],
+  "status": "completo",
+  "findings": [],
+  "tests_run": [],
+  "limitations": ""
+ },
+ {
+  "file": "qie-frontend/package.json",
+  "lines_reviewed": "1",
+  "functions_reviewed": [],
+  "status": "completo",
+  "findings": [],
+  "tests_run": [],
+  "limitations": "No se pudo ejecutar npm install/build"
+ },
+ {
+  "file": "qie-frontend/tsconfig.json",
+  "lines_reviewed": "1",
+  "functions_reviewed": [],
+  "status": "completo",
+  "findings": [],
+  "tests_run": [],
+  "limitations": ""
+ },
+ {
+  "file": "qie-frontend/vite.config.ts",
+  "lines_reviewed": "1-2",
+  "functions_reviewed": [],
+  "status": "completo",
+  "findings": [],
+  "tests_run": [],
+  "limitations": ""
+ },
+ {
+  "file": "qie-frontend/README.md",
+  "lines_reviewed": "1-47",
+  "functions_reviewed": [],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-1002"
+  ],
+  "tests_run": [],
+  "limitations": ""
+ },
+ {
+  "file": "qie-frontend/dist/index.html",
+  "lines_reviewed": "1-3",
+  "functions_reviewed": [],
+  "status": "completo",
+  "findings": [],
+  "tests_run": [],
+  "limitations": ""
+ },
+ {
+  "file": "qie-frontend/dist/assets/index-CFR7jq8B.js",
+  "lines_reviewed": "grep de 23 marcadores + 5 símbolos",
+  "functions_reviewed": [],
+  "status": "muestreo",
+  "findings": [],
+  "tests_run": [],
+  "limitations": "Correspondencia src↔dist por cadenas, no byte a byte (sin npm)"
+ },
+ {
+  "file": "qie-frontend/dist/assets/index-Ds5hbPgc.css",
+  "lines_reviewed": "existencia",
+  "functions_reviewed": [],
+  "status": "muestreo",
+  "findings": [],
+  "tests_run": [],
+  "limitations": ""
+ },
+ {
+  "file": "qie-paper/dashboard.py",
+  "lines_reviewed": "1-256",
+  "functions_reviewed": [
+   "_record_http_error",
+   "_safe",
+   "handler",
+   "create_server",
+   "serve",
+   "HTML legado"
+  ],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-1002",
+   "QIE-AUD-1005",
+   "QIE-AUD-1008"
+  ],
+  "tests_run": [],
+  "limitations": ""
+ },
+ {
+  "file": "qie-paper/dashboard_reads.py",
+  "lines_reviewed": "1-85",
+  "functions_reviewed": [
+   "bars",
+   "audit"
+  ],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-1006"
+  ],
+  "tests_run": [],
+  "limitations": ""
+ },
+ {
+  "file": "README.md",
+  "lines_reviewed": "muestreo",
+  "functions_reviewed": [],
+  "status": "muestreo",
+  "findings": [
+   "QIE-AUD-1012"
+  ],
+  "tests_run": [],
+  "limitations": "Describe day-trader-skill"
+ },
+ {
+  "file": "docs/operations/operator-console.md",
+  "lines_reviewed": "1-111",
+  "functions_reviewed": [],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-1012"
+  ],
+  "tests_run": [],
+  "limitations": ""
+ },
+ {
+  "file": "docs/status/first-paper-readiness.md",
+  "lines_reviewed": "1-87",
+  "functions_reviewed": [],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-1003"
+  ],
+  "tests_run": [],
+  "limitations": ""
+ },
+ {
+  "file": "docs/adr/0004-paper-program-authorization.md",
+  "lines_reviewed": "1-23",
+  "functions_reviewed": [],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-1000"
+  ],
+  "tests_run": [],
+  "limitations": ""
+ },
+ {
+  "file": "qie-paper/runtime.py",
+  "lines_reviewed": "1-161",
+  "functions_reviewed": [
+   "dashboard_state"
+  ],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-1004",
+   "QIE-AUD-1007"
+  ],
+  "tests_run": [],
+  "limitations": "secundario"
+ },
+ {
+  "file": "qie-paper/recommendation.py",
+  "lines_reviewed": "150-269",
+  "functions_reviewed": [
+   "build_card",
+   "validate_card",
+   "release_for_paper"
+  ],
+  "status": "parcial",
+  "findings": [
+   "QIE-AUD-1000"
+  ],
+  "tests_run": [
+   "python3 -I docs/audit/multidisciplinary/scripts/E10_viability.py (0.07 s, OK)"
+  ],
+  "limitations": "secundario"
+ },
+ {
+  "file": "qie-research/replay_pipeline.py",
+  "lines_reviewed": "150-215",
+  "functions_reviewed": [
+   "_one_series"
+  ],
+  "status": "parcial",
+  "findings": [
+   "QIE-AUD-1000",
+   "QIE-AUD-1001",
+   "QIE-AUD-1003"
+  ],
+  "tests_run": [],
+  "limitations": "secundario"
+ },
+ {
+  "file": "qie-research/backtest.py",
+  "lines_reviewed": "40-70,280-350",
+  "functions_reviewed": [
+   "_cost_breakdown",
+   "simulate_trade"
+  ],
+  "status": "parcial",
+  "findings": [
+   "QIE-AUD-1000",
+   "QIE-AUD-1001"
+  ],
+  "tests_run": [
+   "python3 -I docs/audit/multidisciplinary/scripts/E10_viability.py (0.07 s, OK)"
+  ],
+  "limitations": "secundario"
+ },
+ {
+  "file": "qie-research/universe.py",
+  "lines_reviewed": "1-128",
+  "functions_reviewed": [
+   "select"
+  ],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-1009"
+  ],
+  "tests_run": [],
+  "limitations": "secundario"
+ },
+ {
+  "file": "qie-research/policy.py",
+  "lines_reviewed": "60-175",
+  "functions_reviewed": [
+   "DEFAULT_POLICY",
+   "validate_policy"
+  ],
+  "status": "parcial",
+  "findings": [
+   "QIE-AUD-1009"
+  ],
+  "tests_run": [],
+  "limitations": "secundario"
+ },
+ {
+  "file": "qie-research/sizing.py",
+  "lines_reviewed": "1-250",
+  "functions_reviewed": [
+   "size_long"
+  ],
+  "status": "completo",
+  "findings": [],
+  "tests_run": [],
+  "limitations": "secundario"
+ },
+ {
+  "file": "qie-paper/performance.py",
+  "lines_reviewed": "10-30,185-215",
+  "functions_reviewed": [
+   "progress"
+  ],
+  "status": "parcial",
+  "findings": [
+   "QIE-AUD-1007"
+  ],
+  "tests_run": [],
+  "limitations": "secundario"
+ },
+ {
+  "file": "qie-paper/paper_observation.py",
+  "lines_reviewed": "76-96",
+  "functions_reviewed": [
+   "snapshot"
+  ],
+  "status": "parcial",
+  "findings": [],
+  "tests_run": [],
+  "limitations": "secundario"
+ },
+ {
+  "file": "qie-paper/risk_ledger.py",
+  "lines_reviewed": "1-80",
+  "functions_reviewed": [],
+  "status": "parcial",
+  "findings": [
+   "QIE-AUD-1004"
+  ],
+  "tests_run": [],
+  "limitations": "secundario"
+ },
+ {
+  "file": "qie-paper/start-local.ps1",
+  "lines_reviewed": "grep",
+  "functions_reviewed": [],
+  "status": "muestreo",
+  "findings": [
+   "QIE-AUD-1002"
+  ],
+  "tests_run": [],
+  "limitations": "secundario"
+ }
+]
