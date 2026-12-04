@@ -1,6 +1,6 @@
 # ADR-0005: Staged Alpaca Paper capital revision
 
-- Status: Owner selected; Central Brain ADR-012 PROPOSED, formal approval pending.
+- Status: Withdrawn. The later written owner policy restores ADR-0003 and ADR-0004; Central Brain ADR-012 remains a historical PROPOSED record and must not be approved or activated.
 - Date: 2026-12-03.
 - Scope: simulated QIE Alpaca Paper ledger only.
 - Replaces the EUR 200 / EUR 50 operational envelope of ADR-0003 and ADR-0004 only after formal approval. ADR-010 and ADR-011 are obsolete proposals.
@@ -13,8 +13,8 @@ The 75% symbol cap is deliberate concentration. It allows a single expensive sha
 
 ## Activation and migration
 
-The v2 research policy and paper component limits are staged in code. The operator owner-authorization flag is false until Central Brain records ADR-012 as APPROVED via its local owner-token CLI; the token must never be shown to an agent or stored in QIE. No paper order can be released under the staged policy before that event and the quantitative/operational gates.
+The EUR 1,000 policy was staged but never formally approved. The current executable policy is EUR 200 and uses `qie.research-policy.v3` and `qie.paper-risk.v3`. The operator owner-authorization flag remains false. No paper order can be released until the quantitative and operational gates pass and the owner gives the separate exact permit for that order.
 
-The risk ledger stores `qie.paper-risk.v2` and capital in an atomic policy marker. An unversioned ledger with risk events is rejected. Runtime also rejects an unversioned ledger with OMS or reservation activity. The observed local risk, OMS and reservation ledgers all contained zero rows before the change, so the existing local installation is eligible for an empty-ledger migration on next open. Any nonempty deployment requires explicit reconciliation and migration instead of silent revaluation.
+The risk ledger stores the schema and capital in an atomic marker. An unversioned ledger with risk events is rejected. Runtime rejects migration when OMS, reservation or risk activity exists. The observed local risk, OMS and reservation ledgers contained zero rows before this restoration, so that installation is eligible for an empty-ledger migration on next open. Any nonempty deployment requires explicit reconciliation and migration instead of silent revaluation.
 
 Central Brain approval is a governance event, not an instruction to place an order. Each later paper recommendation still needs its separate exact short-lived permit. QIE remains `RESEARCH_ONLY` and live remains NO-GO.

@@ -8,12 +8,12 @@ import sqlite3
 from typing import NamedTuple
 
 
-CAPITAL_MINOR = 100_000
-POLICY_SCHEMA = "qie.paper-risk.v2"
-DAILY_STOP_MINOR = 1_500
-WEEKLY_STOP_MINOR = 3_000
-DRAWDOWN_PAUSE_MINOR = 5_000
-HARD_STOP_MINOR = 10_000
+CAPITAL_MINOR = 20_000
+POLICY_SCHEMA = "qie.paper-risk.v3"
+DAILY_STOP_MINOR = 300
+WEEKLY_STOP_MINOR = 600
+DRAWDOWN_PAUSE_MINOR = 1_000
+HARD_STOP_MINOR = 2_000
 GENESIS = "0" * 64
 
 
@@ -89,7 +89,12 @@ def connect(path):
                 (POLICY_SCHEMA, CAPITAL_MINOR),
             )
         elif marker != (POLICY_SCHEMA, CAPITAL_MINOR):
-            raise RiskLedgerError("paper risk policy version mismatch")
+            if (marker == ("qie.paper-risk.v2", 100_000)
+                    and connection.execute("SELECT COUNT(*) FROM paper_risk_events").fetchone()[0] == 0):
+                connection.execute("UPDATE paper_risk_policy SET schema_version=?, capital_minor=? WHERE id=1",
+                                   (POLICY_SCHEMA, CAPITAL_MINOR))
+            else:
+                raise RiskLedgerError("paper risk policy version mismatch")
         connection.execute("COMMIT")
     except Exception:
         connection.execute("ROLLBACK")

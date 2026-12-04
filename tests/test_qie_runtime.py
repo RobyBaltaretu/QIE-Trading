@@ -81,7 +81,7 @@ class RuntimeTests(unittest.TestCase):
                         (state["limits"]["capital_minor"],
                          state["limits"]["symbol_exposure_minor"],
                          state["limits"]["trade_risk_minor"]),
-                        (100_000, 75_000, 500),
+                        (20_000, 5_000, 100),
                     )
                     with self.assertRaises(sqlite3.OperationalError):
                         reader.risk.execute("CREATE TABLE reader_must_not_write(x)")

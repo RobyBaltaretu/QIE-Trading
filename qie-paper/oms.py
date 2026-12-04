@@ -217,11 +217,11 @@ def build_intent(release, permit, now):
     if (target - entry) / (entry - stop) < MIN_REWARD_RISK:
         raise OmsError("paper bracket reward/risk is below the minimum")
     if (not isinstance(release.risk_minor, int) or isinstance(release.risk_minor, bool)
-            or release.risk_minor <= 0 or release.risk_minor > 500
+            or release.risk_minor <= 0 or release.risk_minor > 100
             or not isinstance(release.notional_minor, int)
             or isinstance(release.notional_minor, bool)
-            or release.notional_minor <= 0 or release.notional_minor > 75_000):
-        raise OmsError("paper release exceeds EUR 5 risk or EUR 750 symbol exposure")
+            or release.notional_minor <= 0 or release.notional_minor > 5_000):
+        raise OmsError("paper release exceeds EUR 1 risk or EUR 50 symbol exposure")
     core = {
         "recommendation_hash": release.recommendation_hash,
         "symbol": release.symbol.strip().upper(),

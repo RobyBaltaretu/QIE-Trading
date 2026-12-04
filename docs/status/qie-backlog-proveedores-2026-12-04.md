@@ -53,7 +53,7 @@ Segundo avance: [14 barras IEX recuperadas parcialmente; siete minutos siguen ab
 
 | ADR | Estado | Decisión pendiente |
 | --- | --- | --- |
-| ADR-012 — Capital paper EUR 1.000 y concentración EUR 750 | PROPOSED | Aprobación formal del alcance paper seleccionado por el owner. |
+| ADR-012 — Capital paper EUR 1.000 y concentración EUR 750 | PROPOSED en Brain; retirada localmente | No aprobar: la instrucción escrita posterior restaura EUR 200 y los límites de ADR-0003/0004. |
 | ADR-013 — Feed primario live US | PROPOSED | IEX condicionado a gates o suspensión de paper hasta feed consolidado. |
 | ADR-014 — SIP histórico retrasado | PROPOSED | Referencia retrospectiva con available_at; nunca como IEX live. |
 | ADR-015 — Histórico independiente | PROPOSED | Massive Basic opcional tras entitlement/licencia; día anterior. |
@@ -63,13 +63,13 @@ Segundo avance: [14 barras IEX recuperadas parcialmente; siete minutos siguen ab
 | ADR-019 — Display y redistribución | PROPOSED | Panel privado para owner; sin terceros sin licencia escrita. |
 | ADR-020 — Minutos sin IEX | PROPOSED | No relajar gate hasta probar ausencia legítima separada de transporte. |
 
-ADR-010 y ADR-011 continúan formalmente `PROPOSED` en Central Brain, pero sus alternativas de capital quedaron superadas por la elección posterior del owner descrita en ADR-012. No deben aprobarse como política concurrente. ADR-002 aprobó presupuesto mensual EUR 0 y ADR-004 seleccionó Alpaca como broker paper; ninguna propuesta anterior altera esas decisiones automáticamente.
+ADR-010, ADR-011 y ADR-012 continúan formalmente `PROPOSED` en Central Brain, pero sus alternativas de capital quedan superadas por la instrucción escrita posterior de EUR 200. No deben aprobarse como política concurrente. ADR-002 aprobó presupuesto mensual EUR 0 y ADR-004 seleccionó Alpaca como broker paper; ninguna propuesta anterior altera esas decisiones automáticamente.
 
 ## Secuencia de cierre
 
 1. **Datos operativos (P0):** observar la sesión regular del 4 de diciembre de 2026; medir disponibilidad v2 por símbolo, stream, ausencia IEX y quotes, con `event_at`, `available_at`, feed y hash. QIE-004/005/006/033/034/035/036 y ADR-013/014/016/019/020.
 2. **Dataset y estrategia (P0):** completar las 100 observaciones en cinco sesiones por símbolo, contrastar IEX/SIP sin lookahead, modelar costes conservadores y ejecutar walk-forward/holdout/vecinos; emitir PASS o REJECT por estrategia. QIE-005/008/009/010–016.
-3. **Paper condicionado (P1):** cerrar ADR-012, preflight y stream sano, y solo entonces comenzar la certificación paper de 60 sesiones. QIE-017/018/019/024–027. La revisión live QIE-031 permanece bloqueada.
+3. **Paper condicionado (P1):** completar los checkpoints 1–4, el preflight y el stream sano con la política de EUR 200, y solo entonces iniciar paper supervisado con permiso por orden. Las 60 sesiones validan ejecución, no rentabilidad. QIE-017/018/019/024–027. La revisión live QIE-031 permanece bloqueada.
 4. **Inteligencia adicional (P1–P3):** SEC/news/macro, IA, ranking, ML, estrategias adicionales y Congreso/Pelosi solo tras datos point-in-time y mejora incremental OOS. QIE-020–023/028/030. La integración QIE-029 continúa fuera de alcance.
 
 ## Evidencia y límites de proveedor

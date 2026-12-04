@@ -205,8 +205,8 @@ def build_card(item, now):
         (item.paper_program_authorized, "PAPER_PROGRAM_NOT_AUTHORIZED"),
         ((not item.paper_program_authorized) or _is_hash(item.paper_authorization_hash),
          "PAPER_AUTHORIZATION_PROVENANCE_INVALID"),
-        (item.risk_minor > 0 and item.risk_minor <= 500, "RISK_LIMIT_EXCEEDED"),
-        (item.notional_minor > 0 and item.notional_minor <= 75_000, "SYMBOL_LIMIT_EXCEEDED"),
+        (item.risk_minor > 0 and item.risk_minor <= 100, "RISK_LIMIT_EXCEEDED"),
+        (item.notional_minor > 0 and item.notional_minor <= 5_000, "SYMBOL_LIMIT_EXCEEDED"),
         (quantity == quantity.to_integral_value(), "WHOLE_SHARE_REQUIRED"),
         (quantity == 1, "ONE_SHARE_LIMIT"),
     )

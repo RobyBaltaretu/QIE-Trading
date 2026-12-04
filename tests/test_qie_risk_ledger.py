@@ -1,5 +1,6 @@
 import datetime
 import os
+import sqlite3
 import tempfile
 import unittest
 
@@ -21,7 +22,7 @@ class RiskLedgerTests(unittest.TestCase):
         self.temp.cleanup()
 
     def test_daily_weekly_drawdown_and_duplicate_settlement(self):
-        ledger.record_settlement(self.connection, "a" * 64, "2026-12-01", -1_500, NOW)
+        ledger.record_settlement(self.connection, "a" * 64, "2026-12-01", -300, NOW)
         state = ledger.state(self.connection, NOW)
         self.assertFalse(state.execution_allowed)
         self.assertIn("DAILY_LOSS_STOP", state.reasons)
@@ -29,10 +30,10 @@ class RiskLedgerTests(unittest.TestCase):
             ledger.record_settlement(self.connection, "a" * 64, "2026-12-01", -1, NOW)
 
     def test_high_water_drawdown_and_one_way_kill_switch(self):
-        ledger.record_settlement(self.connection, "a" * 64, "2026-11-30", 2_500, NOW)
-        ledger.record_settlement(self.connection, "b" * 64, "2026-12-01", -5_000, NOW)
+        ledger.record_settlement(self.connection, "a" * 64, "2026-11-30", 500, NOW)
+        ledger.record_settlement(self.connection, "b" * 64, "2026-12-01", -1_000, NOW)
         state = ledger.state(self.connection, NOW)
-        self.assertEqual(state.drawdown_minor, 5_000)
+        self.assertEqual(state.drawdown_minor, 1_000)
         self.assertIn("DRAWDOWN_PAUSE", state.reasons)
         ledger.activate_kill_switch(self.connection, "operator test", NOW)
         self.assertTrue(ledger.state(self.connection, NOW).kill_switch)
@@ -46,6 +47,36 @@ class RiskLedgerTests(unittest.TestCase):
         connection.close()
         with self.assertRaises(ledger.RiskLedgerError):
             ledger.connect(path)
+
+    def test_empty_staged_policy_migrates_but_activity_blocks(self):
+        empty_path = os.path.join(self.temp.name, "empty-v2.sqlite3")
+        connection = ledger.connect(empty_path)
+        connection.execute("UPDATE paper_risk_policy SET schema_version=?,capital_minor=? WHERE id=1",
+                           ("qie.paper-risk.v2", 100_000))
+        connection.close()
+        migrated = ledger.connect(empty_path)
+        try:
+            self.assertEqual(migrated.execute(
+                "SELECT schema_version,capital_minor FROM paper_risk_policy"
+            ).fetchone(), (ledger.POLICY_SCHEMA, 20_000))
+        finally:
+            migrated.close()
+
+        active_path = os.path.join(self.temp.name, "active-v2.sqlite3")
+        connection = ledger.connect(active_path)
+        ledger.record_settlement(connection, "d" * 64, "2026-12-01", -1, NOW)
+        connection.execute("UPDATE paper_risk_policy SET schema_version=?,capital_minor=? WHERE id=1",
+                           ("qie.paper-risk.v2", 100_000))
+        connection.close()
+        with self.assertRaises(ledger.RiskLedgerError):
+            ledger.connect(active_path)
+        check = sqlite3.connect(active_path)
+        try:
+            self.assertEqual(check.execute(
+                "SELECT schema_version,capital_minor FROM paper_risk_policy"
+            ).fetchone(), ("qie.paper-risk.v2", 100_000))
+        finally:
+            check.close()
 
 
 if __name__ == "__main__":
