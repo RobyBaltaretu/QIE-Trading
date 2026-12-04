@@ -102,6 +102,7 @@ def r2():
             import io
             with contextlib.redirect_stdout(io.StringIO()):
                 result = cli_module.main(["--runtime-root", os.path.dirname(path),
+                                          "--secret-path", os.path.join(WORK, "unused.dpapi"),
                                           "kill-switch", "--reason", "E07 R2 test"])
             outcome = "kill-switch CLI result=%s" % result
         except Exception as exc:

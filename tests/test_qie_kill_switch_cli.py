@@ -18,7 +18,9 @@ class KillSwitchCliTests(unittest.TestCase):
             held = locks.ProcessLock(os.path.join(root, "qie-paper.lock")).acquire()
             try:
                 with contextlib.redirect_stdout(io.StringIO()):
-                    result = cli.main(["--runtime-root", root, "kill-switch",
+                    result = cli.main(["--runtime-root", root,
+                                       "--secret-path", os.path.join(root, "unused.dpapi"),
+                                       "kill-switch",
                                        "--reason", "test while panel lock held"])
                 self.assertEqual(result, 0)
                 connection = ledger.connect(os.path.join(root, "risk.sqlite3"))
