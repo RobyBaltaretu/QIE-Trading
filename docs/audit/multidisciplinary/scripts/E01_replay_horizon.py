@@ -3,9 +3,9 @@
 
 Builds a synthetic certification-eligible dataset (no network, no repo changes),
 runs qie-research/replay_pipeline.generate and records every simulate_trade call
-through a proxy module. Then replays the same ORB signal with the plan's
-expires_at moved to the session close, which approximates the paper bracket
-(time_in_force=day, no time exit) in qie-paper/oms.py.
+through a proxy module. The second replay uses the paper flat-by deadline
+computed from the same synthetic session close. This checks horizon parity;
+the actual paper flattening supervisor belongs to A4.
 
 Run: python3 -I docs/audit/multidisciplinary/scripts/E01_replay_horizon.py
 """
@@ -27,6 +27,7 @@ def load(folder, name):
 R = {n: load("qie-research", n) for n in (
     "replay_pipeline", "alpaca_dataset", "alpaca_adapter", "features", "point_in_time",
     "regime", "strategies", "backtest", "bootstrap", "quant_metrics")}
+OMS = load("qie-paper", "oms")
 UTC = datetime.timezone.utc
 START = datetime.datetime(2026, 11, 30, 14, 30, tzinfo=UTC)
 N = 30  # 150-minute synthetic session
@@ -84,7 +85,8 @@ def run(kind):
 
     def recording(plan, replay, costs, assumptions):
         result = bt.simulate_trade(plan, replay, costs, assumptions)
-        held = bt.simulate_trade(plan._replace(expires_at=replay.bars[-1].event_end), replay, costs, assumptions)
+        paper_deadline = OMS.flat_by(START + datetime.timedelta(minutes=5 * N))
+        held = bt.simulate_trade(plan._replace(flat_by=paper_deadline), replay, costs, assumptions)
         calls.append((plan, result, held))
         return result
     proxy.simulate_trade = recording
@@ -104,13 +106,13 @@ def run(kind):
     for plan, res, held in calls:
         if plan.signal_id and res is not None:
             hm = lambda t: t.astimezone(UTC).strftime("%H:%M:%S") if t else None
-            print("  signal decision=%s expires=%s limit=%s stop=%s target=%s" % (
-                hm(plan.decision_at), hm(plan.expires_at), plan.entry_limit, plan.stop_price, plan.target_price))
+            print("  signal decision=%s entry_valid_until=%s flat_by=%s limit=%s stop=%s target=%s" % (
+                hm(plan.decision_at), hm(plan.entry_valid_until), hm(plan.flat_by), plan.entry_limit, plan.stop_price, plan.target_price))
             print("    PIPELINE  : outcome=%s reason=%s entry_at=%s exit_at=%s entry=%s exit=%s bars=%s net_R=%s" % (
                 res.outcome.value, res.reason.value, hm(res.entry_at), hm(res.exit_at), res.entry_reference,
                 res.exit_reference, res.bars_evaluated,
                 None if res.net_r_multiple is None else round(res.net_r_multiple, 3)))
-            print("    HELD-DAY  : outcome=%s reason=%s exit_at=%s exit=%s bars=%s net_R=%s" % (
+            print("    OMS-DEADLINE: outcome=%s reason=%s exit_at=%s exit=%s bars=%s net_R=%s" % (
                 held.outcome.value, held.reason.value, hm(held.exit_at), held.exit_reference,
                 held.bars_evaluated, None if held.net_r_multiple is None else round(held.net_r_multiple, 3)))
 
