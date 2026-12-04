@@ -38,7 +38,7 @@ Hay **34 tareas abiertas** de 36; QIE-001 y QIE-002 están DONE. Prioridad y dep
 | QIE-030 | P3 | TODO | QIE-020 | Congreso/Pelosi |
 | QIE-031 | P2 | BLOCKED | QIE-027 | Revisión live independiente |
 | QIE-032 | P1 | IN_PROGRESS | QIE-007,QIE-025 | Subtarea QIE-025: regresión adversarial y portabilidad CLI |
-| QIE-033 | P0 | TODO | QIE-004, QIE-005, QIE-006, QIE-008, QIE-010, QIE-011, QIE-012, QIE-013, QIE-015 | Comparativa multisesión IEX/SIP y desacuerdo de señales |
+| QIE-033 | P0 | IN_PROGRESS | QIE-004, QIE-005, QIE-006, QIE-008, QIE-010, QIE-011, QIE-012, QIE-013, QIE-015 | Comparador retrospectivo IEX/SIP preparado; muestra multisesión y señales pendientes |
 | QIE-034 | P0 | IN_PROGRESS | QIE-006, QIE-033 | Semántica verificable de minutos sin barra IEX; clasificación GET sin relajar gate |
 | QIE-035 | P0 | IN_PROGRESS | QIE-004, QIE-005, QIE-009 | Captura GET IEX de bid/ask/spread con acceso privado; falta muestra multisesión y coste validado |
 | QIE-036 | P0 | TODO | QIE-004, QIE-025 | Entitlements, licencias y exposición remota de market data |
@@ -46,6 +46,8 @@ Hay **34 tareas abiertas** de 36; QIE-001 y QIE-002 están DONE. Prioridad y dep
 QIE-033 a QIE-036 son las cuatro carencias añadidas en esta revisión: comparación multisesión IEX/SIP y desacuerdo de señales; ausencia IEX frente a pérdida de transporte; quotes/spread/coste; y entitlement/licencia del panel remoto. Sus criterios de aceptación completos están en las tareas individuales de Central Brain. Las tareas existentes QIE-004/005/006/009/016/017/020/025/027 se enriquecieron con el nuevo diagnóstico; no se duplicaron.
 
 Avance incremental del 4 de diciembre: [captura y diagnóstico observados](../research/iex-quotes-and-gap-diagnostics-2026-12-04.md). QIE-034 y QIE-035 pasan a trabajo en curso; las clasificaciones y las quotes cerradas no certifican datos para operar. El endpoint de quotes exige código local de operador mientras se aclaran derechos de visualización.
+
+Segundo avance: [14 barras IEX recuperadas parcialmente; siete minutos siguen abiertos](../research/iex-gap-partial-recovery-2026-12-04.md). [Comparador retrospectivo](../contracts/feed-comparison-v1.md) implementado sin habilitar SIP en dataset, panel ni live. El análisis de quotes de sesión regular sigue en cero muestras elegibles antes de la apertura.
 
 ## Decisiones abiertas
 

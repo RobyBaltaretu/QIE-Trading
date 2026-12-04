@@ -55,6 +55,28 @@ class StreamHealthTests(unittest.TestCase):
         with self.assertRaises(health.StreamHealthError):
             health.health(self.connection, NOW)
 
+    def test_partial_iex_repair_splits_gap_and_keeps_uncovered_minutes_open(self):
+        health.record_bar(self.connection, bar(0), NOW)
+        original = health.record_bar(self.connection, bar(6), NOW)[0]
+        remaining = health.repair_partial_gap(
+            self.connection, original, (bar(2), bar(4)),
+            NOW + datetime.timedelta(seconds=1))
+        self.assertEqual([(item.first_minute - original.first_minute,
+                           item.last_minute - original.first_minute)
+                          for item in remaining], [(0, 0), (2, 2), (4, 4)])
+        self.assertEqual(health.all_open_gaps(self.connection), remaining)
+        self.assertEqual(health.verify(self.connection)[1], 3)
+        self.assertEqual(self.connection.execute(
+            "SELECT status FROM stream_gaps WHERE symbol=? AND first_minute=? "
+            "AND last_minute=?",
+            (original.symbol, original.first_minute, original.last_minute)
+        ).fetchone()[0], "SPLIT")
+        for child, value in zip(remaining, (1, 3, 5)):
+            health.repair_gap(self.connection, child, (bar(value),),
+                              NOW + datetime.timedelta(seconds=2))
+        self.assertEqual(health.all_open_gaps(self.connection), ())
+        self.assertEqual(health.verify(self.connection)[1], 6)
+
     def test_bar_projection_tampering_is_detected(self):
         health.record_bar(self.connection, bar(0), NOW)
         self.connection.execute("UPDATE minute_bars SET bar_json='{}'")

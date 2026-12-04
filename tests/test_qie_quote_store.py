@@ -26,6 +26,46 @@ def sender(method, url, headers, body, timeout):
 
 
 class QuoteStoreTests(unittest.TestCase):
+    def test_analysis_excludes_closed_stale_and_duplicate_quotes(self):
+        session = (NOW.replace(hour=14, minute=30), NOW.replace(hour=21))
+
+        def capture(at, quoted, ask):
+            def dynamic_sender(method, url, headers, body, timeout):
+                return fetch.HttpResponse(200, json.dumps({"quotes": {
+                    "SPY": {"t": quoted.isoformat(), "bp": 100, "ap": ask,
+                            "bs": 5, "as": 6},
+                }}).encode())
+            return quotes.capture(Credentials(), dynamic_sender, at)
+
+        with tempfile.TemporaryDirectory() as root:
+            connection = store.connect(os.path.join(root, "quotes.sqlite3"))
+            try:
+                for document in (
+                    capture(NOW.replace(hour=13), NOW.replace(hour=12), 100.1),
+                    capture(NOW, NOW - datetime.timedelta(seconds=5), 100.1),
+                    capture(NOW + datetime.timedelta(seconds=10),
+                            NOW - datetime.timedelta(seconds=5), 100.1),
+                    capture(NOW + datetime.timedelta(seconds=60), NOW, 100.1),
+                    capture(NOW + datetime.timedelta(seconds=120),
+                            NOW + datetime.timedelta(seconds=115), 100.2),
+                ):
+                    store.append(connection, document)
+                report = store.analyze(connection, (session,),
+                                       NOW + datetime.timedelta(seconds=130))
+                spy = report["by_symbol"][0]
+                self.assertEqual(report["status"], "INSUFFICIENT_SAMPLE")
+                self.assertEqual(report["ledger_events"], 5)
+                self.assertEqual(spy["valid_distinct_quotes"], 2)
+                self.assertEqual(spy["regular_sessions"], 1)
+                self.assertEqual(spy["duplicate_timestamps"], 1)
+                self.assertEqual(spy["stale_in_session"], 1)
+                self.assertEqual(spy["outside_session_captures"], 1)
+                self.assertEqual(spy["spread_bps_p50"], "9.9950")
+                self.assertEqual(spy["spread_bps_p95"], "19.9800")
+                self.assertFalse(spy["review_sample_ready"])
+            finally:
+                connection.close()
+
     def test_append_verify_reject_tampering_and_duplicate_time(self):
         with tempfile.TemporaryDirectory() as root:
             path = os.path.join(root, "quotes.sqlite3")

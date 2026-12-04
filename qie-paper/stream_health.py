@@ -189,6 +189,68 @@ def repair_gap(connection, gap, bars, repaired_at):
                 {"gap": gap._asdict(), "bars": repaired})
 
 
+def _remaining_ranges(gap, covered_minutes):
+    remaining = sorted(set(range(gap.first_minute, gap.last_minute + 1))
+                       - set(covered_minutes))
+    ranges = []
+    for minute in remaining:
+        if ranges and minute == ranges[-1][1] + 1:
+            ranges[-1] = (ranges[-1][0], minute)
+        else:
+            ranges.append((minute, minute))
+    return tuple(Gap(gap.symbol, first, last) for first, last in ranges)
+
+
+def repair_partial_gap(connection, gap, bars, repaired_at):
+    """Recover available IEX bars while retaining exact unresolved subranges."""
+    if not isinstance(gap, Gap):
+        raise StreamHealthError("gap identity is invalid")
+    bars = tuple(bars)
+    timestamps = [_utc(getattr(bar, "timestamp", None)) for bar in bars]
+    if any(value is None for value in timestamps):
+        raise StreamHealthError("partial repair bar timestamps are invalid")
+    minutes = [int(value.timestamp() // 60) for value in timestamps]
+    expected = list(range(gap.first_minute, gap.last_minute + 1))
+    if (not bars or minutes == expected or minutes != sorted(set(minutes))
+            or any(minute not in expected or getattr(bar, "symbol", None) != gap.symbol
+                   or timestamp.second != 0 or timestamp.microsecond != 0
+                   for minute, bar, timestamp in zip(minutes, bars, timestamps))):
+        raise StreamHealthError("partial repair bars are invalid")
+    repaired_at = _utc(repaired_at)
+    if repaired_at is None:
+        raise StreamHealthError("gap repair timestamp is invalid")
+    remaining = _remaining_ranges(gap, minutes)
+    with connection:
+        connection.execute("BEGIN IMMEDIATE")
+        row = connection.execute(
+            "SELECT opened_at FROM stream_gaps WHERE symbol=? AND first_minute=? "
+            "AND last_minute=? AND status='OPEN'",
+            (gap.symbol, gap.first_minute, gap.last_minute)).fetchone()
+        if row is None:
+            raise StreamHealthError("open stream gap was not found")
+        repaired = []
+        for bar, minute in zip(bars, minutes):
+            payload = {field: (getattr(bar, field).isoformat() if field == "timestamp"
+                               else getattr(bar, field)) for field in bar._fields}
+            connection.execute(
+                "INSERT INTO minute_bars(symbol,minute,source,bar_json) VALUES(?,?,?,?)",
+                (gap.symbol, minute, "HISTORICAL_REPAIR", _canonical(payload)))
+            repaired.append(payload)
+        connection.execute(
+            "UPDATE stream_gaps SET status='SPLIT',closed_at=? WHERE symbol=? "
+            "AND first_minute=? AND last_minute=? AND status='OPEN'",
+            (repaired_at.isoformat(), gap.symbol, gap.first_minute, gap.last_minute))
+        for child in remaining:
+            connection.execute(
+                "INSERT INTO stream_gaps VALUES(?,?,?,?,?,NULL)",
+                (child.symbol, child.first_minute, child.last_minute,
+                 "OPEN", row[0]))
+        _append(connection, "GAP_PARTIALLY_REPAIRED", repaired_at,
+                {"gap": gap._asdict(), "bars": repaired,
+                 "remaining": [child._asdict() for child in remaining]})
+    return remaining
+
+
 def verify(connection):
     previous = GENESIS
     count = 0
@@ -220,6 +282,25 @@ def verify(connection):
                 raise StreamHealthError("stream gap was repaired more than once")
             expected_gaps[gap] = ("CLOSED", opened_at, observed_at)
             for minute, bar in zip(range(gap.first_minute, gap.last_minute + 1), payload["bars"]):
+                expected_bars[(gap.symbol, minute)] = ("HISTORICAL_REPAIR", _canonical(bar))
+        elif event_type == "GAP_PARTIALLY_REPAIRED":
+            gap = Gap(**payload["gap"])
+            status, opened_at, unused_closed = expected_gaps[gap]
+            if status != "OPEN":
+                raise StreamHealthError("stream gap was split more than once")
+            minutes = [int(datetime.datetime.fromisoformat(bar["timestamp"])
+                           .timestamp() // 60) for bar in payload["bars"]]
+            if (not minutes or minutes != sorted(set(minutes))
+                    or any(minute < gap.first_minute or minute > gap.last_minute
+                           for minute in minutes)):
+                raise StreamHealthError("stream split bars are invalid")
+            remaining = _remaining_ranges(gap, minutes)
+            if payload["remaining"] != [child._asdict() for child in remaining]:
+                raise StreamHealthError("stream split ranges are invalid")
+            expected_gaps[gap] = ("SPLIT", opened_at, observed_at)
+            for child in remaining:
+                expected_gaps[child] = ("OPEN", opened_at, None)
+            for minute, bar in zip(minutes, payload["bars"]):
                 expected_bars[(gap.symbol, minute)] = ("HISTORICAL_REPAIR", _canonical(bar))
         previous = event_hash
         count += 1

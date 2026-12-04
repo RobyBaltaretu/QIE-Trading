@@ -1,5 +1,7 @@
 # IEX stream gap recovery, 2026-12-03
 
+**Actualización 2026-12-04:** [la reparación parcial posterior](iex-gap-partial-recovery-2026-12-04.md) recuperó las 14 barras IEX disponibles en tres intervalos; quedan siete minutos individuales abiertos. El texto siguiente conserva el estado de la primera auditoría.
+
 The local stream ledger had 86 open gaps. A GET-only retry against Alpaca's
 single-symbol historical IEX minute endpoint recovered 79 gaps with exact
 minute coverage. Each recovery wrote `HISTORICAL_REPAIR` bars and a

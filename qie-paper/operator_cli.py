@@ -239,6 +239,62 @@ def _dashboard_evidence(runtime_root, modules):
         connection.close()
 
 
+def _quote_quality(runtime_root, modules, now):
+    readiness_path = os.path.join(runtime_root, "readiness.sqlite3")
+    readiness = modules["runtime"].open_read_connection(readiness_path)
+    try:
+        calendar = modules["readiness_registry"].latest(readiness, now).get("CALENDAR")
+    finally:
+        readiness.close()
+    if not calendar or not calendar["valid"] or calendar["status"] != "VERIFIED":
+        raise ValueError("quote analysis requires a verified calendar")
+    payload, digest = modules["artifact_io"].load(calendar["artifact_path"])
+    if (digest != calendar["artifact_hash"]
+            or payload.get("schema_version") != modules["market_clock"].CALENDAR_SCHEMA):
+        raise ValueError("quote analysis calendar integrity failed")
+    sessions = tuple((datetime.datetime.fromisoformat(row["open_at"]),
+                      datetime.datetime.fromisoformat(row["close_at"]))
+                     for row in payload["sessions"])
+    quote_path = os.path.join(runtime_root, "quote-observations.sqlite3")
+    quotes = modules["runtime"].open_read_connection(quote_path, begin_snapshot=False)
+    try:
+        return modules["quote_store"].analyze(quotes, sessions, now)
+    finally:
+        quotes.close()
+
+
+def _probe_gaps(runtime_root, secret_path, modules, limit, now):
+    credentials = modules["secret_store"].load(
+        secret_path, modules["config"].Credentials)
+    stream_path = os.path.join(runtime_root, "stream-health.sqlite3")
+    ledger = modules["runtime"].open_read_connection(stream_path)
+    try:
+        head, event_count = modules["stream_health"].verify(ledger)
+        gaps = modules["stream_health"].all_open_gaps(ledger, limit)
+    finally:
+        ledger.close()
+    results = []
+    for gap in gaps:
+        segments = []
+        for first in range(gap.first_minute, gap.last_minute + 1, 30):
+            last = min(first + 29, gap.last_minute)
+            try:
+                segments.append(modules["alpaca_minute"].probe_gap(
+                    gap.symbol, first, last, credentials,
+                    modules["alpaca_fetch"].urllib_sender,
+                    lambda: datetime.datetime.now(datetime.timezone.utc),
+                    modules["alpaca_stream"], modules["alpaca_fetch"]))
+            except modules["alpaca_minute"].MinuteRepairError:
+                segments.append({"symbol": gap.symbol, "first_minute": first,
+                                 "last_minute": last, "status": "PROBE_FAILED"})
+        results.append({"symbol": gap.symbol, "first_minute": gap.first_minute,
+                        "last_minute": gap.last_minute, "segments": segments})
+    return {"scope": "GET_ONLY_IEX_DIAGNOSTIC", "observed_at": now.isoformat(),
+            "source_ledger_head": head, "source_ledger_events": event_count,
+            "gap_count": len(gaps), "gaps": results,
+            "gate_effect": "NONE"}
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description="QIE local paper operator")
     parser.add_argument("--runtime-root")
@@ -256,11 +312,15 @@ def main(argv=None):
     stream.add_argument("--evidence-root")
     repair = commands.add_parser("stream-repair-gaps")
     repair.add_argument("--limit", type=int, default=100)
+    probe = commands.add_parser("stream-probe-gaps")
+    probe.add_argument("--limit", type=int, default=100)
+    probe.add_argument("--evidence-root")
     dry = commands.add_parser("paper-dry-run")
     dry.add_argument("--proposal", required=True)
     dry.add_argument("--evidence-root")
     commands.add_parser("status")
     commands.add_parser("research-status")
+    commands.add_parser("quote-quality")
     dashboard_command = commands.add_parser("dashboard")
     dashboard_command.add_argument("--port", type=int, default=8765)
     kill = commands.add_parser("kill-switch")
@@ -312,6 +372,16 @@ def main(argv=None):
                 runtime_root, credentials, modules, limit=args.limit)
         print(json.dumps(result, sort_keys=True, indent=2))
         return 0
+    if args.command == "stream-probe-gaps":
+        report = _probe_gaps(
+            runtime_root, secret_path, modules, args.limit,
+            datetime.datetime.now(datetime.timezone.utc))
+        artifact = modules["artifact_io"].persist(
+            args.evidence_root or os.path.join(os.path.dirname(runtime_root), "evidence"),
+            "iex-gap-probe", report)
+        print(json.dumps({"report": report, "artifact": artifact},
+                         sort_keys=True, indent=2))
+        return 0
     if args.command == "alpaca-validate-readonly":
         credentials = modules["secret_store"].load(
             secret_path, modules["config"].Credentials,
@@ -332,6 +402,11 @@ def main(argv=None):
         print(json.dumps(modules["research_supervisor"].snapshot(
             runtime_root, os.path.join(os.path.dirname(runtime_root), "evidence"),
             modules, datetime.datetime.now(datetime.timezone.utc)),
+            sort_keys=True, indent=2))
+        return 0
+    if args.command == "quote-quality":
+        print(json.dumps(_quote_quality(
+            runtime_root, modules, datetime.datetime.now(datetime.timezone.utc)),
             sort_keys=True, indent=2))
         return 0
     item = modules["runtime"].open_runtime(

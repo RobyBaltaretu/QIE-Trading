@@ -1,4 +1,5 @@
 import datetime
+import hashlib
 import json
 import unittest
 
@@ -49,6 +50,20 @@ class AlpacaMinuteRepairTests(unittest.TestCase):
                 "SPY", 29935621, 29935621, config.Credentials("id", "secret"),
                 sender, lambda: datetime.datetime.now(UTC), protocol, client,
             )
+
+    def test_probe_records_exact_response_hash_and_missing_minutes(self):
+        raw = b'{"bars":null,"next_page_token":null}'
+        def sender(method, url, headers, body, timeout):
+            self.assertEqual((method, body), ("GET", None))
+            return client.HttpResponse(200, raw)
+        result = minute.probe_gap(
+            "SPY", 29935621, 29935621, config.Credentials("id", "secret"),
+            sender, lambda: datetime.datetime(2026, 12, 4, tzinfo=UTC),
+            protocol, client)
+        self.assertEqual(result["status"], "NO_IEX_BAR_RETURNED")
+        self.assertEqual(result["missing_minutes"], [29935621])
+        self.assertEqual(result["response_hash"], hashlib.sha256(raw).hexdigest())
+        self.assertNotIn("bars", result)
 
 
 if __name__ == "__main__":
