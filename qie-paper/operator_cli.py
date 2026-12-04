@@ -29,7 +29,7 @@ def _modules():
              "runtime", "oms", "reservations",
              "risk_ledger", "observability", "performance", "dashboard",
              "dashboard_reads", "paper_observation", "chart_history",
-             "quote_observation",
+             "quote_observation", "quote_store",
              "research_supervisor",
              "alpaca_client", "snapshots", "read_only_validation",
              "readiness_registry", "execution", "bracket_reconciliation",

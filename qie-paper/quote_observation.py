@@ -199,12 +199,23 @@ def snapshot(path, now):
 
 
 def observe_forever(stop, path, secret_path, modules):
+    store_path = os.path.join(os.path.dirname(path), "quote-observations.sqlite3")
+    store = modules["quote_store"].connect(store_path)
+    try:
+        modules["quote_store"].verify(store)
+        _observe_loop(stop, path, secret_path, modules, store)
+    finally:
+        store.close()
+
+
+def _observe_loop(stop, path, secret_path, modules, store):
     while not stop.is_set():
         now = datetime.datetime.now(datetime.timezone.utc)
         try:
             credentials = modules["secret_store"].load(
                 secret_path, modules["config"].Credentials)
             document = capture(credentials, modules["alpaca_fetch"].urllib_sender, now)
+            modules["quote_store"].append(store, document)
             publish(path, document)
             interval = 15 if any(item["status"] == "OBSERVED" and
                                  (now - datetime.datetime.fromisoformat(

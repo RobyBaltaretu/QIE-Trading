@@ -25,6 +25,15 @@ Run the commands from the QIE repository root with its Python environment.
 Install `requirements-paper.txt` in the QIE environment to enable WebSockets.
 Use `qie-paper/operator_cli.py credentials-set` to enter Paper keys in the
 local terminal and `credentials-status` to verify that DPAPI can read them.
+The dashboard's **Mercados** view collects five-symbol IEX bid/ask quotes with
+GET only. Unlock that view using the local code from
+`qie-paper/operator_cli.py operator-access-show`; it remains in browser memory
+for the tab. Anonymous `/api/quotes` requests are rejected. The last snapshot
+is `quote-observation.json` and the append-only, hash-chained series is
+`quote-observations.sqlite3` under the local runtime root. Both are research
+evidence only: stale, one-sided or crossed quotes cannot authorize orders;
+IEX is not NBBO. Verify account entitlement and remote display rights before
+sharing any market data beyond the owner.
 
 1. Run `qie-paper/operator_cli.py alpaca-validate-readonly --symbol SPY`.
 2. Use `qie-research/operator_cli.py fetch-calendar` for the evaluation period,

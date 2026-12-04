@@ -12,7 +12,7 @@ La captura de quotes usa exclusivamente `GET /v2/stocks/quotes/latest?symbols=SP
 | NVDA | OBSERVED, antiguo | Quote 2026-12-03 21:00:00 UTC; spread 984,0908 bps, no coste operativo vigente. |
 | QQQ | OBSERVED, antiguo | Quote 2026-12-03 21:54:23 UTC; spread 1,1903 bps. |
 
-Los datos anteriores son una fotografía fuera de sesión. El bid/ask de IEX no es NBBO, el cierre puede producir quotes unilaterales o spreads extremos y un HTTP 200 no acredita aptitud financiera. La caché normaliza y registra feed, timestamps, estado por símbolo, hash de respuesta y hash de integridad; nunca guarda credenciales ni convierte quotes inválidas en spread. La ruta de lectura del panel exige el código de operador local; el uso remoto y licencia permanecen pendientes en QIE-036/ADR-019.
+Los datos anteriores son una fotografía fuera de sesión. El bid/ask de IEX no es NBBO, el cierre puede producir quotes unilaterales o spreads extremos y un HTTP 200 no acredita aptitud financiera. La caché normaliza y registra feed, timestamps, estado por símbolo, hash de respuesta y hash de integridad; nunca guarda credenciales ni convierte quotes inválidas en spread. Cada captura se añade además a un ledger SQLite/WAL con cadena SHA-256 verificable para estudiar distribuciones por sesión. La ruta de lectura del panel exige el código de operador local; el uso remoto y licencia permanecen pendientes en QIE-036/ADR-019.
 
 ## Barras ausentes
 
