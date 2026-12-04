@@ -2,3 +2,4 @@ __pycache__/
 *.py[cod]
 qie-frontend/node_modules/
 qie-frontend/*.tsbuildinfo
+qie-frontend/dist/

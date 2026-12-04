@@ -1,0 +1,62 @@
+name: QIE quality
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  python:
+    name: Python tests (${{ matrix.os }})
+    needs: frontend
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: qie-frontend-dist
+          path: qie-frontend/dist/
+      - name: Install test dependencies
+        run: python -m pip install pytest==9.1.1 websocket-client==1.8.0
+      - name: Run complete suite
+        run: python -m pytest -q -p no:cacheprovider tests audit-tests
+
+  frontend:
+    name: Reproducible frontend build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: qie-frontend/package-lock.json
+      - name: Install locked dependencies
+        working-directory: qie-frontend
+        run: npm ci
+      - name: Build twice and compare artefacts
+        working-directory: qie-frontend
+        shell: bash
+        run: |
+          npm run build
+          find dist -type f -print0 | sort -z | xargs -0 sha256sum > "$RUNNER_TEMP/qie-dist-first.sha256"
+          npm run build
+          find dist -type f -print0 | sort -z | xargs -0 sha256sum > "$RUNNER_TEMP/qie-dist-second.sha256"
+          diff -u "$RUNNER_TEMP/qie-dist-first.sha256" "$RUNNER_TEMP/qie-dist-second.sha256"
+          cp "$RUNNER_TEMP/qie-dist-first.sha256" dist/build-manifest.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: qie-frontend-dist
+          path: qie-frontend/dist/
+          if-no-files-found: error
