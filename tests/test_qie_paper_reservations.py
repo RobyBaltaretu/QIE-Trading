@@ -93,6 +93,42 @@ class PaperReservationTests(unittest.TestCase):
                 NOW, NOW + datetime.timedelta(minutes=5),
             )
 
+    def test_bound_risk_remains_reserved_after_entry_expiry(self):
+        for index in (1, 2):
+            at = NOW + datetime.timedelta(minutes=6 * (index - 1))
+            reservation_id = reservations.derive_reservation_id(
+                "open-%d" % index, "%064x" % index,
+            )
+            reservations.reserve(
+                self.connection, reservation_id, "%064x" % index,
+                "%064x" % index, 100, 5000,
+                at, at + datetime.timedelta(minutes=5),
+            )
+            reservations.bind_intent(self.connection, reservation_id, "%064x" % index, at)
+
+        later = NOW + datetime.timedelta(minutes=12)
+        with self.assertRaisesRegex(reservations.PaperReservationError, "aggregate"):
+            reservations.reserve(
+                self.connection,
+                reservations.derive_reservation_id("third", "3" * 64),
+                "3" * 64, "3" * 64, 1, 100,
+                later, later + datetime.timedelta(minutes=5),
+            )
+
+    def test_expired_unbound_entry_does_not_consume_open_risk(self):
+        reservations.reserve(
+            self.connection,
+            reservations.derive_reservation_id("expired", "c" * 64),
+            "a" * 64, "c" * 64, 100, 5000,
+            NOW, NOW + datetime.timedelta(minutes=5),
+        )
+        later = NOW + datetime.timedelta(minutes=6)
+        reservation_id = reservations.derive_reservation_id("new", "d" * 64)
+        self.assertEqual(reservations.reserve(
+            self.connection, reservation_id, "b" * 64, "d" * 64,
+            100, 5000, later, later + datetime.timedelta(minutes=5),
+        ), reservation_id)
+
 
 if __name__ == "__main__":
     unittest.main()

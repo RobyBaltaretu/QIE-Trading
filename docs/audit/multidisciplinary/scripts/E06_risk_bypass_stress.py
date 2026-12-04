@@ -153,14 +153,19 @@ def t04():
     t = NOW
     for i in range(4):
         rid = paper_res.derive_reservation_id("rec-%d" % i, ("%x" % (i + 10)) * 64 if False else format(i + 1, "x") * 64)
-        paper_res.reserve(conn, rid, format(i + 10, "x")[-1] * 64, format(i + 1, "x") * 64, 100, 5000,
-                          t, t + datetime.timedelta(minutes=5))
-        ids.append(rid)
+        try:
+            paper_res.reserve(conn, rid, format(i + 10, "x")[-1] * 64, format(i + 1, "x") * 64, 100, 5000,
+                              t, t + datetime.timedelta(minutes=5))
+            # BOUND models an accepted intent that may remain open after entry expiry.
+            paper_res.bind_intent(conn, rid, format(i + 1, "x") * 64, t)
+            ids.append(rid)
+        except paper_res.PaperReservationError:
+            pass
         t = t + datetime.timedelta(minutes=6)  # la anterior ya ha caducado (posición podría seguir abierta)
-    total = conn.execute("SELECT SUM(risk_minor), SUM(notional_minor) FROM paper_risk_reservations").fetchone()
+    total = conn.execute("SELECT COALESCE(SUM(risk_minor),0), COALESCE(SUM(notional_minor),0) FROM paper_risk_reservations WHERE status = 'BOUND'").fetchone()
     report("T04", "Las reservas caducan por TTL de la recomendación, no al cerrar la posición; el límite de 2 EUR deja de proteger",
-           "4 reservas de 100 cent/5000 cent aceptadas en 18 min; suma histórica risk=%s notional=%s (límites 200/16000)"
-           % total, total[0] > 200)
+           "%s reservas BOUND aceptadas en 18 min; riesgo=%s notional=%s (límites 200/16000)"
+           % (len(ids), *total), total[0] > 200)
 
 
 # T05: concurrencia de reservas (qie-paper) con conexiones independientes.

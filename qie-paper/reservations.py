@@ -96,7 +96,8 @@ def reserve(connection, reservation_id, recommendation_hash, risk_decision_hash,
         active = connection.execute(
             """SELECT COALESCE(SUM(risk_minor), 0), COALESCE(SUM(notional_minor), 0)
                FROM paper_risk_reservations
-               WHERE status IN ('ACTIVE', 'BOUND') AND expires_at >= ?""",
+               WHERE (status = 'ACTIVE' AND expires_at >= ?)
+                  OR status = 'BOUND'""",
             (issued_at.isoformat(),),
         ).fetchone()
         if active[0] + risk_minor > 200 or active[1] + notional_minor > 16_000:
