@@ -1,0 +1,31 @@
+# QIE sizing v2: prospective loss budgets
+
+Status: research risk floor, not paper authorization or a certified tail model.
+Replaces the budget semantics of `sizing-v1`. The EUR 200 policy retains EUR 1
+per trade, EUR 2 open, EUR 3 daily, EUR 6 weekly, EUR 10 drawdown pause and
+EUR 20 hard stop.
+
+Before granting a new long position, sizing takes the smallest remaining
+budget across per-trade risk, open risk, daily loss, weekly loss, drawdown
+pause and hard stop. Every cumulative horizon subtracts both realized loss or
+drawdown and currently open risk. A budget that cannot cover a five-cent
+round-trip cost floor returns `NO_TRADE`. The estimated reserved risk is
+rounded **up** to the next euro cent and consists of stop distance converted
+with the sourced FX rate, a provisional gap cushion equal to the greater of
+25% of stop risk or two USD ticks per share, and the five-cent cost floor.
+Risk limits apply to that reserved amount; gross, symbol and sector exposure
+limits apply separately to converted notional.
+
+These are conservative *minimum reserves*, not guarantees that a halt or gap
+cannot exceed the EUR 1 loss budget. The buffer is not calibrated to a
+symbol's observed spread, quote size, slippage or gap distribution. B1 and
+QIE-AUD-605 require measured quotes, per-order costs and historical gap
+stress before any strategy certification; a trade exceeding those bounds must
+abstain. The paper order path remains closed.
+
+The loss ledger uses the New York calendar date for daily and weekly
+accounting. A settlement's supplied session date must match its timestamp in
+New York, including daylight-saving transitions. On Windows this uses the
+post-2007 US DST rule already used by `qie-research/market_clock.py`, because
+the standard library's IANA zone database is absent locally and adding a
+dependency requires an ADR. E2 should centralize that time conversion.

@@ -30,7 +30,8 @@ class RiskLedgerTests(unittest.TestCase):
             ledger.record_settlement(self.connection, "a" * 64, "2026-12-01", -1, NOW)
 
     def test_high_water_drawdown_and_one_way_kill_switch(self):
-        ledger.record_settlement(self.connection, "a" * 64, "2026-11-30", 500, NOW)
+        ledger.record_settlement(self.connection, "a" * 64, "2026-11-30", 500,
+                                 NOW - datetime.timedelta(days=1))
         ledger.record_settlement(self.connection, "b" * 64, "2026-12-01", -1_000, NOW)
         state = ledger.state(self.connection, NOW)
         self.assertEqual(state.drawdown_minor, 1_000)
@@ -38,6 +39,23 @@ class RiskLedgerTests(unittest.TestCase):
         ledger.activate_kill_switch(self.connection, "operator test", NOW)
         self.assertTrue(ledger.state(self.connection, NOW).kill_switch)
         self.assertEqual(ledger.verify(self.connection)[1], 3)
+
+    def test_new_york_risk_day_does_not_reset_at_utc_midnight(self):
+        ledger.record_settlement(self.connection, "a" * 64, "2026-12-01", -300, NOW)
+        later = datetime.datetime(2026, 12, 2, 0, 30, tzinfo=UTC)
+        state = ledger.state(self.connection, later)
+        self.assertEqual(state.daily_loss_minor, 300)
+        self.assertFalse(state.execution_allowed)
+        with self.assertRaises(ledger.RiskLedgerError):
+            ledger.record_settlement(self.connection, "b" * 64, "2026-12-02", -1, later)
+
+    def test_new_york_dst_boundaries(self):
+        self.assertEqual(ledger._new_york_date(
+            datetime.datetime(2026, 3, 8, 4, 30, tzinfo=UTC)), datetime.date(2026, 3, 7))
+        self.assertEqual(ledger._new_york_date(
+            datetime.datetime(2026, 3, 8, 7, 30, tzinfo=UTC)), datetime.date(2026, 3, 8))
+        self.assertEqual(ledger._new_york_date(
+            datetime.datetime(2026, 11, 1, 4, 30, tzinfo=UTC)), datetime.date(2026, 11, 1))
 
     def test_existing_unversioned_settlement_is_not_revalued(self):
         path = os.path.join(self.temp.name, "legacy.sqlite3")
