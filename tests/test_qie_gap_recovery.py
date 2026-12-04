@@ -12,6 +12,38 @@ NOW = datetime.datetime(2026, 12, 1, 15, 3, tzinfo=UTC)
 
 
 class GapRecoveryTests(unittest.TestCase):
+    def test_empty_iex_response_keeps_gap_open_with_explicit_reason(self):
+        modules = {name: load("qie-paper", name) for name in (
+            "gap_recovery", "stream_health", "alpaca_stream", "config",
+        )}
+        modules.update({name: load("qie-research", name) for name in (
+            "alpaca_minute", "alpaca_fetch",
+        )})
+        health = modules["stream_health"]
+        protocol = modules["alpaca_stream"]
+        with tempfile.TemporaryDirectory() as root:
+            db = health.connect(os.path.join(root, "stream-health.sqlite3"))
+            try:
+                for minute in (0, 2):
+                    health.record_bar(db, protocol.MinuteBar(
+                        "SPY", NOW.replace(minute=minute), "100", "101", "99",
+                        "100.5", "1000", 50, "100.2"), NOW)
+            finally:
+                db.close()
+
+            def sender(method, url, headers, body, timeout):
+                self.assertEqual(method, "GET")
+                return modules["alpaca_fetch"].HttpResponse(
+                    200, b'{"bars":[],"next_page_token":null}')
+
+            result = modules["gap_recovery"].recover(
+                root, modules["config"].Credentials("id", "secret"), modules,
+                sender=sender, now_fn=lambda: NOW)
+            self.assertEqual(result["repaired"], [])
+            self.assertEqual(result["deferred"][0]["reason"],
+                             "NO_IEX_BAR_RETURNED")
+            self.assertEqual(result["remaining_open"], 1)
+
     def test_exact_get_only_recovery_preserves_event_chain(self):
         modules = {name: load("qie-paper", name) for name in (
             "gap_recovery", "stream_health", "alpaca_stream", "config",

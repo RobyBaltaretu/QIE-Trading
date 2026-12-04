@@ -15,7 +15,7 @@ FRONTEND_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'qi
 ERROR_LOG_LOCK = threading.Lock()
 LOGGABLE_ROUTES = frozenset({
     "/api/status", "/api/evidence", "/api/paper", "/api/private/account",
-    "/api/chart-summary", "/api/research-progress", "/api/chart",
+    "/api/chart-summary", "/api/research-progress", "/api/quotes", "/api/chart",
     "/api/bars", "/api/audit",
 })
 
@@ -86,7 +86,8 @@ def _safe(value, path="root"):
 def handler(state_provider, evidence_provider=None, bars_provider=None,
             audit_provider=None, paper_provider=None, chart_provider=None,
             chart_summary_provider=None, research_provider=None,
-            private_provider=None, private_auth=None, error_log_path=None):
+            private_provider=None, private_auth=None, error_log_path=None,
+            quote_provider=None):
     if not callable(state_provider):
         raise ValueError("dashboard state provider is required")
 
@@ -155,6 +156,17 @@ def handler(state_provider, evidence_provider=None, bars_provider=None,
                     payload = json.dumps(_safe(research_provider())).encode("utf-8")
                 except (ValueError, sqlite3.DatabaseError, OSError):
                     self._send(503, "application/json", b'{"error":"research_unavailable"}')
+                    return
+                self._send(200, "application/json", payload)
+            elif self.path == "/api/quotes" and quote_provider is not None:
+                candidate = self.headers.get("X-QIE-Operator-Token", "")
+                if private_auth is None or not private_auth(candidate):
+                    self._send(401, "application/json", b'{"error":"operator_access_required"}')
+                    return
+                try:
+                    payload = json.dumps(_safe(quote_provider())).encode("utf-8")
+                except (ValueError, OSError):
+                    self._send(503, "application/json", b'{"error":"quotes_unavailable"}')
                     return
                 self._send(200, "application/json", payload)
             elif self.path.startswith("/api/chart?") and chart_provider is not None:
@@ -234,13 +246,14 @@ def create_server(state_provider, host="127.0.0.1", port=8765, evidence_provider
                   bars_provider=None, audit_provider=None, paper_provider=None,
                   chart_provider=None, chart_summary_provider=None,
                   research_provider=None, private_provider=None, private_auth=None,
-                  error_log_path=None):
+                  error_log_path=None, quote_provider=None):
     if host not in {"127.0.0.1", "::1", "localhost"}:
         raise ValueError("QIE dashboard may bind only to loopback")
     return ThreadingHTTPServer((host, port), handler(
         state_provider, evidence_provider, bars_provider, audit_provider,
         paper_provider, chart_provider, chart_summary_provider,
         research_provider, private_provider, private_auth, error_log_path,
+        quote_provider,
     ))
 
 
@@ -248,9 +261,10 @@ def serve(state_provider, host="127.0.0.1", port=8765, evidence_provider=None,
           bars_provider=None, audit_provider=None, paper_provider=None,
           chart_provider=None, chart_summary_provider=None,
           research_provider=None, private_provider=None, private_auth=None,
-          error_log_path=None):
+          error_log_path=None, quote_provider=None):
     server = create_server(
         state_provider, host, port, evidence_provider, bars_provider, audit_provider,
         paper_provider, chart_provider, chart_summary_provider,
-        research_provider, private_provider, private_auth, error_log_path)
+        research_provider, private_provider, private_auth, error_log_path,
+        quote_provider)
     server.serve_forever()

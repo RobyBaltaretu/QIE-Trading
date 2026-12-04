@@ -49,7 +49,10 @@ def fetch_gap(symbol, first_minute, last_minute, credentials, sender, clock,
     expected = list(range(first_minute, last_minute + 1))
     observed = [int(item.timestamp.timestamp() // 60) for item in bars]
     if observed != expected:
-        raise MinuteRepairError("minute repair response is incomplete")
+        # A zero-bar IEX response is observable evidence of absence in that
+        # response, not proof that no market trade occurred. Keep the gap open.
+        reason = "NO_IEX_BAR_RETURNED" if not observed else "INCOMPLETE_IEX_BARS"
+        raise MinuteRepairError(reason)
     observed_at = clock()
     if (not isinstance(observed_at, datetime.datetime) or observed_at.tzinfo is None
             or observed_at.utcoffset() is None):

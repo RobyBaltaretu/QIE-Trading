@@ -103,6 +103,7 @@ class DashboardTests(unittest.TestCase):
         paper = {"available": False, "fresh": False, "report": None}
         chart = {"available": True, "symbol": "SPY", "timeframe": "5Min", "bars": []}
         chart_summary = {"available": True, "items": []}
+        quotes = {"available": True, "feed": "iex", "items": []}
         research = {"availability": {"observation_count": 0},
                     "stream": {"status": "NOT_OBSERVED"}}
         private = {"account": {"buying_power_usd": "1000.00"},
@@ -116,7 +117,8 @@ class DashboardTests(unittest.TestCase):
             lambda unused_before: audit, lambda: paper,
             lambda unused_symbol, unused_timeframe: chart,
             lambda: chart_summary, lambda: research,
-            private_provider, lambda candidate: candidate == "valid-token"))
+            private_provider, lambda candidate: candidate == "valid-token",
+            quote_provider=lambda: quotes))
         thread = threading.Thread(target=server.serve_forever, daemon=True)
         thread.start()
         try:
@@ -144,6 +146,16 @@ class DashboardTests(unittest.TestCase):
             with urllib.request.urlopen(
                     "http://127.0.0.1:%d/api/chart-summary" % server.server_port) as entry:
                 self.assertEqual(json.loads(entry.read()), chart_summary)
+            with self.assertRaises(urllib.error.HTTPError) as denied_quotes:
+                urllib.request.urlopen(
+                    "http://127.0.0.1:%d/api/quotes" % server.server_port)
+            self.assertEqual(denied_quotes.exception.code, 401)
+            denied_quotes.exception.close()
+            request = urllib.request.Request(
+                "http://127.0.0.1:%d/api/quotes" % server.server_port,
+                headers={"X-QIE-Operator-Token": "valid-token"})
+            with urllib.request.urlopen(request) as entry:
+                self.assertEqual(json.loads(entry.read()), quotes)
             with urllib.request.urlopen(
                     "http://127.0.0.1:%d/api/research-progress" % server.server_port) as entry:
                 self.assertEqual(json.loads(entry.read()), research)

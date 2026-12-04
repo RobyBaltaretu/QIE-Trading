@@ -29,6 +29,7 @@ def _modules():
              "runtime", "oms", "reservations",
              "risk_ledger", "observability", "performance", "dashboard",
              "dashboard_reads", "paper_observation", "chart_history",
+             "quote_observation",
              "research_supervisor",
              "alpaca_client", "snapshots", "read_only_validation",
              "readiness_registry", "execution", "bracket_reconciliation",
@@ -403,6 +404,7 @@ def main(argv=None):
         with modules["process_lock"].ProcessLock(lock_path):
             observation_path = os.path.join(runtime_root, "paper-observation.json")
             chart_path = os.path.join(runtime_root, "chart-history.json")
+            quote_path = os.path.join(runtime_root, "quote-observation.json")
             access_path = modules["operator_access"].default_path()
             modules["operator_access"].ensure(access_path, modules["secret_store"])
             observer_stop = threading.Event()
@@ -416,6 +418,11 @@ def main(argv=None):
                 args=(observer_stop, chart_path, secret_path, modules),
                 daemon=True, name="qie-chart-history",
             )
+            quote_observer = threading.Thread(
+                target=modules["quote_observation"].observe_forever,
+                args=(observer_stop, quote_path, secret_path, modules),
+                daemon=True, name="qie-iex-quotes",
+            )
             research_observer = threading.Thread(
                 target=modules["research_supervisor"].observe_forever,
                 args=(observer_stop, runtime_root,
@@ -425,6 +432,7 @@ def main(argv=None):
             )
             observer.start()
             chart_observer.start()
+            quote_observer.start()
             research_observer.start()
             try:
                 modules["dashboard"].serve(
@@ -439,6 +447,8 @@ def main(argv=None):
                     chart_provider=lambda symbol, timeframe: modules["chart_history"].project(
                         chart_path, symbol, timeframe),
                     chart_summary_provider=lambda: modules["chart_history"].summary(chart_path),
+                    quote_provider=lambda: modules["quote_observation"].snapshot(
+                        quote_path, datetime.datetime.now(datetime.timezone.utc)),
                     research_provider=lambda: modules["research_supervisor"].snapshot(
                         runtime_root, os.path.join(os.path.dirname(runtime_root), "evidence"),
                         modules, datetime.datetime.now(datetime.timezone.utc)),
@@ -452,6 +462,7 @@ def main(argv=None):
                 observer_stop.set()
                 observer.join(timeout=10)
                 chart_observer.join(timeout=10)
+                quote_observer.join(timeout=10)
                 research_observer.join(timeout=10)
         return 0
     finally:

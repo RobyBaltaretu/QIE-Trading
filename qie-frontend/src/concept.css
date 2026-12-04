@@ -747,6 +747,60 @@ main {
 .watchlist {
   margin: -5px -5px;
 }
+.quote-source {
+  color: var(--subtle);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+.quote-explainer,
+.quote-warning {
+  margin: 0 0 14px;
+  color: var(--subtle);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.quote-warning {
+  color: #e9bd82;
+}
+.quote-table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 610px;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+.quote-table th,
+.quote-table td {
+  border-bottom: 1px solid var(--line-soft);
+  padding: 10px 12px;
+  white-space: nowrap;
+}
+.quote-table thead th {
+  color: var(--subtle);
+  font-size: 10px;
+  font-weight: 650;
+  text-align: left;
+}
+.quote-table tbody th {
+  font-size: 12px;
+  text-align: left;
+}
+.quote-table .number {
+  text-align: right;
+}
+.quote-quality {
+  display: inline-block;
+  border-radius: 999px;
+  padding: 4px 8px;
+  font-size: 10px;
+}
+.quote-fresh {
+  color: #91e8d0;
+  background: #19493c;
+}
+.quote-stale {
+  color: #e9bd82;
+  background: #493925;
+}
 .watchlist button {
   width: 100%;
   display: flex;

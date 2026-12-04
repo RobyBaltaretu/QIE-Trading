@@ -102,6 +102,28 @@ type ChartSummary = {
   captured_at: string | null;
   items: ChartSummaryItem[];
 };
+type QuoteItem = {
+  symbol: string;
+  status: "OBSERVED" | "NO_QUOTE" | "INVALID_QUOTE";
+  timestamp?: string;
+  bid?: string;
+  ask?: string;
+  bid_size?: number;
+  ask_size?: number;
+  spread?: string;
+  spread_bps?: string;
+  age_seconds?: number;
+  fresh?: boolean;
+};
+type QuoteSnapshot = {
+  available: boolean;
+  feed: string;
+  scope: string;
+  captured_at: string | null;
+  last_error_at: string | null;
+  response_hash?: string;
+  items: QuoteItem[];
+};
 type ResearchProgress = {
   observed_at: string;
   calendar: {
@@ -822,6 +844,181 @@ function Watchlist({
     </div>
   );
 }
+function QuotePanel({
+  access,
+  onAccess,
+}: {
+  access: string;
+  onAccess: (value: string) => void;
+}) {
+  const [draft, setDraft] = useState("");
+  const [snapshot, setSnapshot] = useState<QuoteSnapshot | null>(null);
+  const [error, setError] = useState("");
+  useEffect(() => {
+    if (!access) {
+      setSnapshot(null);
+      return;
+    }
+    let active = true;
+    let timer = 0;
+    let controller: AbortController | null = null;
+    async function read() {
+      controller = new AbortController();
+      try {
+        const response = await fetch("/api/quotes", {
+          cache: "no-store",
+          headers: { "X-QIE-Operator-Token": access },
+          signal: controller.signal,
+        });
+        if (response.status === 401) {
+          if (active) {
+            onAccess("");
+            setError("Código de operador incorrecto o revocado");
+          }
+          return;
+        }
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const body = (await response.json()) as QuoteSnapshot;
+        if (active) {
+          setSnapshot(body);
+          setError("");
+        }
+      } catch (reason) {
+        if (active)
+          setError(
+            reason instanceof Error ? reason.message : "Fuente inaccesible",
+          );
+      } finally {
+        if (active)
+          timer = window.setTimeout(read, document.hidden ? 30000 : 10000);
+      }
+    }
+    void read();
+    return () => {
+      active = false;
+      controller?.abort();
+      window.clearTimeout(timer);
+    };
+  }, [access, onAccess]);
+  const rows = new Map(snapshot?.items.map((item) => [item.symbol, item]));
+  const price = (value?: string) =>
+    value === undefined
+      ? "—"
+      : `$${Number(value).toLocaleString("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 4 })}`;
+  return (
+    <Panel
+      title="Bid / ask de IEX"
+      kicker="COTIZACIÓN OBSERVADA · NO ES NBBO"
+      action={
+        <span className="quote-source">
+          GET · {dateTime(snapshot?.captured_at)}
+        </span>
+      }
+    >
+      <p className="quote-explainer">
+        Precios de IEX para investigar costes. El spread se calcula con el punto
+        medio de bid y ask. No representa todas las bolsas ni autoriza órdenes.
+        El acceso requiere el código local del operador.
+      </p>
+      {!access && (
+        <form
+          className="private-paper-unlock"
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (draft.trim()) {
+              onAccess(draft.trim());
+              setDraft("");
+              setError("");
+            }
+          }}
+        >
+          <label htmlFor="quote-operator-access">
+            Código de acceso del operador
+          </label>
+          <div>
+            <input
+              id="quote-operator-access"
+              type="password"
+              autoComplete="off"
+              value={draft}
+              onChange={(event) => setDraft(event.target.value)}
+              placeholder="Pega el código local"
+            />
+            <button type="submit">Ver quotes IEX</button>
+          </div>
+        </form>
+      )}
+      {error && (
+        <p className="quote-warning" role="status">
+          Lectura interrumpida: {error}. Se conserva el último snapshot con su
+          antigüedad.
+        </p>
+      )}
+      {access && (
+        <div className="table-scroll">
+          <table className="quote-table">
+            <thead>
+              <tr>
+                <th>Símbolo</th>
+                <th className="number">Bid</th>
+                <th className="number">Ask</th>
+                <th className="number">Spread</th>
+                <th className="number">bps</th>
+                <th>Calidad</th>
+              </tr>
+            </thead>
+            <tbody>
+              {observedSymbols.map((symbol) => {
+                const row = rows.get(symbol);
+                const fresh = !!row?.fresh && !error;
+                const observed = row?.status === "OBSERVED";
+                const label = !observed
+                  ? row?.status === "INVALID_QUOTE"
+                    ? "Quote inválida"
+                    : "Sin quote"
+                  : fresh
+                    ? `Vigente · ${row?.age_seconds}s`
+                    : `Antigua · ${row?.age_seconds ?? "?"}s`;
+                return (
+                  <tr key={symbol}>
+                    <th>{symbol}</th>
+                    <td className="number">
+                      {observed ? price(row?.bid) : "—"}
+                    </td>
+                    <td className="number">
+                      {observed ? price(row?.ask) : "—"}
+                    </td>
+                    <td className="number">
+                      {observed ? price(row?.spread) : "—"}
+                    </td>
+                    <td className="number">
+                      {observed ? row?.spread_bps : "—"}
+                    </td>
+                    <td>
+                      <span
+                        className={`quote-quality ${fresh ? "quote-fresh" : "quote-stale"}`}
+                      >
+                        {label}
+                      </span>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {access && (
+        <p className="source-note">
+          Fuente: Alpaca Market Data, feed IEX explícito · respuesta{" "}
+          {snapshot?.response_hash?.slice(0, 12) || "—"}… · último error{" "}
+          {dateTime(snapshot?.last_error_at)}. Una quote antigua nunca se
+          muestra como precio actual.
+        </p>
+      )}
+    </Panel>
+  );
+}
 function RiskMeters({ status }: { status: Status }) {
   const limits = [
     [
@@ -1241,6 +1438,7 @@ export function TerminalApp() {
     if (route === "market")
       return (
         <>
+          <QuotePanel access={operatorAccess} onAccess={setOperatorAccess} />
           <Panel title="Mercado observado" kicker="BARRAS HISTÓRICAS · IEX">
             <Watchlist paper={paper} bars={watchBars} onSymbol={chooseSymbol} />
           </Panel>
