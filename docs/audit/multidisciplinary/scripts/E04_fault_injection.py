@@ -22,6 +22,7 @@ TMP = "/tmp/qie-audit-E04"
 os.makedirs(TMP, exist_ok=True)
 UTC = datetime.timezone.utc
 NOW = datetime.datetime(2026, 12, 1, 15, tzinfo=UTC)
+PERMIT_KEY = b"E04-isolated-fault-injection-key-2026"
 RESULTS = []
 
 
@@ -66,7 +67,8 @@ def release(rec_hash="a" * 64, qty="1", entry="40", stop="39.2", target="41.2",
 
 def permit(item):
     return oms.create_owner_permit(
-        item.recommendation_hash, "AUTORIZO PAPER QIE %s" % item.recommendation_hash[:12], NOW)
+        item.recommendation_hash, "AUTORIZO PAPER QIE %s" % item.recommendation_hash[:12],
+        NOW, PERMIT_KEY)
 
 
 def ready_report(item):
@@ -93,7 +95,7 @@ def submit(conn, item, sender):
     return execution.submit_once(
         item, permit(item), ready_report(item), config.execution_config(True, True),
         config.Credentials("id", "secret"), oms, client, preflight,
-        lambda r, i, n: True, lambda n: True, conn, sender, NOW)
+        lambda r, i, n: True, lambda n: True, conn, sender, NOW, PERMIT_KEY)
 
 
 def http(status, body):
@@ -103,7 +105,7 @@ def http(status, body):
 
 def acked(conn, item=None, broker_id="broker-entry-1"):
     item = item or release()
-    intent = oms.build_intent(item, permit(item), NOW)
+    intent = oms.build_intent(item, permit(item), NOW, PERMIT_KEY)
     oms.register_intent(conn, intent, NOW)
     oms.mark_submit_started(conn, intent.intent_id, NOW)
     oms.acknowledge(conn, intent.intent_id, broker_id, "new", NOW)
@@ -157,7 +159,7 @@ def f02_urlerror_after_post():
         obs = "sin excepcion"
     except Exception as exc:
         obs = "excepcion %s se propaga" % exc.__class__.__name__
-    intent = oms.build_intent(item, permit(item), NOW)
+    intent = oms.build_intent(item, permit(item), NOW, PERMIT_KEY)
     st = oms.get_state(conn, intent.intent_id).status.value
     report("F02", "URLError(timeout) desde urllib_sender en POST", obs + "; estado OMS=" + st,
            "DEFECTO: no se clasifica como AmbiguousSubmitError; el OMS queda en SUBMITTING sin marca de desconocido")
@@ -173,7 +175,7 @@ def f03_5xx_after_post():
             obs = "sin excepcion"
         except Exception as exc:
             obs = exc.__class__.__name__
-        intent = oms.build_intent(item, permit(item), NOW)
+        intent = oms.build_intent(item, permit(item), NOW, PERMIT_KEY)
         out.append("%d->%s/%s" % (status, obs, oms.get_state(conn, intent.intent_id).status.value))
     report("F03", "HTTP 5xx tras POST", ", ".join(out),
            "DEFECTO: 5xx es ambiguo (la orden puede existir) pero se trata como error generico; queda SUBMITTING")
@@ -198,7 +200,7 @@ def f05_2xx_invalid_body():
         obs = "sin excepcion"
     except Exception as exc:
         obs = exc.__class__.__name__
-    intent = oms.build_intent(item, permit(item), NOW)
+    intent = oms.build_intent(item, permit(item), NOW, PERMIT_KEY)
     report("F05", "HTTP 200 con JSON truncado tras POST",
            obs + "; estado=" + oms.get_state(conn, intent.intent_id).status.value,
            "DEFECTO: la orden fue aceptada (2xx) pero el OMS queda SUBMITTING en vez de SUBMISSION_UNKNOWN")
@@ -249,7 +251,7 @@ def f07_duplicate_event_in_stream():
 def f08_out_of_order():
     conn = new_db()
     item = release()
-    intent = oms.build_intent(item, permit(item), NOW)
+    intent = oms.build_intent(item, permit(item), NOW, PERMIT_KEY)
     oms.register_intent(conn, intent, NOW)
     oms.mark_submit_started(conn, intent.intent_id, NOW)
     base = {"id": "broker-entry-1", "client_order_id": intent.client_order_id,
@@ -411,7 +413,7 @@ def f12_cancel_race():
 def f13_restart_between_steps():
     conn = new_db()
     item = release()
-    intent = oms.build_intent(item, permit(item), NOW)
+    intent = oms.build_intent(item, permit(item), NOW, PERMIT_KEY)
     oms.register_intent(conn, intent, NOW)  # crash right after PREPARED
     try:
         submit(conn, item, lambda *a: http(200, {}))
@@ -424,7 +426,7 @@ def f13_restart_between_steps():
            "Seguro (no duplica) pero sin salida: intent PREPARED huerfano y reserva BOUND hasta expirar; requiere procedimiento manual")
     # crash after SUBMIT_STARTED, before POST left the process
     conn2 = new_db()
-    intent2 = oms.build_intent(item, permit(item), NOW)
+    intent2 = oms.build_intent(item, permit(item), NOW, PERMIT_KEY)
     oms.register_intent(conn2, intent2, NOW)
     oms.mark_submit_started(conn2, intent2.intent_id, NOW)
     other = acked(conn2, release(rec_hash="d" * 64))
@@ -529,7 +531,7 @@ def f16_reservation_expiry():
 
 def f17_subpenny():
     item = release(entry="40.123", stop="39.2051", target="41.2")
-    intent = oms.build_intent(item, permit(item), NOW)
+    intent = oms.build_intent(item, permit(item), NOW, PERMIT_KEY)
     payload = oms.alpaca_bracket_payload(intent)
     report("F17", "precios sub-penny en recomendacion",
            "payload limit=%s stop=%s" % (payload["limit_price"], payload["stop_loss"]["stop_price"]),

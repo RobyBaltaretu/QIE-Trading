@@ -3,7 +3,10 @@
 
 import datetime
 import hashlib
+import hmac
 import json
+import re
+import secrets
 import sqlite3
 from decimal import Decimal, InvalidOperation
 from enum import Enum
@@ -56,6 +59,7 @@ class OwnerPermit(NamedTuple):
     recommendation_hash: str
     approved_at: datetime.datetime
     expires_at: datetime.datetime
+    nonce: str
     approval_hash: str
 
 
@@ -160,7 +164,20 @@ def _hash(value):
     return hashlib.sha256(_canonical(value).encode("utf-8")).hexdigest()
 
 
-def create_owner_permit(recommendation_hash, reply, approved_at, ttl_seconds=300):
+def _permit_mac(key, recommendation_hash, approved_at, expires_at, nonce):
+    if not isinstance(key, bytes) or len(key) < 32:
+        raise OmsError("owner permit signing key is unavailable")
+    payload = _canonical({
+        "recommendation_hash": recommendation_hash,
+        "approved_at": approved_at,
+        "expires_at": expires_at,
+        "nonce": nonce,
+    }).encode("utf-8")
+    return hmac.new(key, b"QIE/owner-permit/v2:" + payload, hashlib.sha256).hexdigest()
+
+
+def create_owner_permit(recommendation_hash, reply, approved_at, permit_key,
+                        ttl_seconds=300, nonce=None):
     approved_at = _utc(approved_at)
     if not _is_hash(recommendation_hash) or approved_at is None:
         raise OmsError("owner permit provenance is invalid")
@@ -170,14 +187,17 @@ def create_owner_permit(recommendation_hash, reply, approved_at, ttl_seconds=300
     if (not isinstance(ttl_seconds, int) or isinstance(ttl_seconds, bool)
             or not 1 <= ttl_seconds <= 900):
         raise OmsError("owner permit TTL is invalid")
+    nonce = secrets.token_hex(16) if nonce is None else nonce
+    if not isinstance(nonce, str) or not re.fullmatch(r"[0-9a-f]{32}", nonce):
+        raise OmsError("owner permit nonce is invalid")
     expires = approved_at + datetime.timedelta(seconds=ttl_seconds)
     return OwnerPermit(
-        recommendation_hash, approved_at, expires,
-        _hash({"reply": reply, "approved_at": approved_at, "expires_at": expires}),
+        recommendation_hash, approved_at, expires, nonce,
+        _permit_mac(permit_key, recommendation_hash, approved_at, expires, nonce),
     )
 
 
-def build_intent(release, permit, now):
+def build_intent(release, permit, now, permit_key):
     now = _utc(now)
     required_fields = set(RecommendationRelease._fields)
     if (not all(hasattr(release, field) for field in required_fields)
@@ -189,12 +209,16 @@ def build_intent(release, permit, now):
     approved_at, permit_expires, release_expires = map(
         _utc, (permit.approved_at, permit.expires_at, release.expires_at),
     )
-    expected_reply = "AUTORIZO PAPER QIE %s" % release.recommendation_hash[:12]
-    expected_approval_hash = _hash({
-        "reply": expected_reply, "approved_at": approved_at,
-        "expires_at": permit_expires,
-    }) if approved_at is not None and permit_expires is not None else None
-    if permit.approval_hash != expected_approval_hash:
+    if (approved_at is None or permit_expires is None
+            or not isinstance(permit.nonce, str)
+            or not re.fullmatch(r"[0-9a-f]{32}", permit.nonce)):
+        raise OmsError("owner permit identity is invalid")
+    expected_approval_hash = _permit_mac(
+        permit_key, release.recommendation_hash, approved_at,
+        permit_expires, permit.nonce,
+    )
+    if (not _is_hash(permit.approval_hash)
+            or not hmac.compare_digest(permit.approval_hash, expected_approval_hash)):
         raise OmsError("owner permit integrity check failed")
     if (now is None or approved_at is None or permit_expires is None
             or release_expires is None or now < approved_at

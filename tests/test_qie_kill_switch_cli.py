@@ -13,6 +13,15 @@ ledger = load("qie-paper", "risk_ledger")
 
 
 class KillSwitchCliTests(unittest.TestCase):
+    def test_owner_permit_command_is_blocked_before_checkpoints(self):
+        with tempfile.TemporaryDirectory() as root:
+            with self.assertRaisesRegex(ValueError, "checkpoints"):
+                cli.main(["--runtime-root", root,
+                          "--secret-path", os.path.join(root, "unused.dpapi"),
+                          "owner-permit-issue", "--recommendation-hash", "a" * 64])
+            self.assertFalse(any(name.startswith("owner-permit-")
+                                 for name in os.listdir(root)))
+
     def test_panel_lock_does_not_block_kill_switch(self):
         with tempfile.TemporaryDirectory() as root:
             held = locks.ProcessLock(os.path.join(root, "qie-paper.lock")).acquire()

@@ -4,7 +4,7 @@ import os
 import tempfile
 import unittest
 
-from _load import load
+from _load import load, PERMIT_KEY
 
 
 updates = load("qie-paper", "trade_updates")
@@ -29,9 +29,9 @@ class TradeUpdateTests(unittest.TestCase):
         item = release()
         permit = oms.create_owner_permit(
             item.recommendation_hash,
-            "AUTORIZO PAPER QIE %s" % item.recommendation_hash[:12], NOW,
+            "AUTORIZO PAPER QIE %s" % item.recommendation_hash[:12], NOW, PERMIT_KEY,
         )
-        self.intent = oms.build_intent(item, permit, NOW)
+        self.intent = oms.build_intent(item, permit, NOW, PERMIT_KEY)
         oms.register_intent(self.connection, self.intent, NOW)
         oms.mark_submit_started(self.connection, self.intent.intent_id, NOW)
         oms.acknowledge(self.connection, self.intent.intent_id, "broker-1", "new", NOW)

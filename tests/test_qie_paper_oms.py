@@ -3,7 +3,7 @@ import os
 import tempfile
 import unittest
 
-from _load import load
+from _load import load, PERMIT_KEY
 
 
 oms = load("qie-paper", "oms")
@@ -40,7 +40,7 @@ def release(**overrides):
 def permit(item=None):
     item = item or release()
     reply = "AUTORIZO PAPER QIE %s" % item.recommendation_hash[:12]
-    return oms.create_owner_permit(item.recommendation_hash, reply, NOW)
+    return oms.create_owner_permit(item.recommendation_hash, reply, NOW, PERMIT_KEY)
 
 
 class PaperOmsTests(unittest.TestCase):
@@ -54,12 +54,12 @@ class PaperOmsTests(unittest.TestCase):
 
     def intent(self, item=None):
         item = item or release()
-        return oms.build_intent(item, permit(item), NOW)
+        return oms.build_intent(item, permit(item), NOW, PERMIT_KEY)
 
     def test_exact_owner_permit_and_whole_share_bracket(self):
         item = release()
         with self.assertRaises(oms.OmsError):
-            oms.create_owner_permit(item.recommendation_hash, "yes", NOW)
+            oms.create_owner_permit(item.recommendation_hash, "yes", NOW, PERMIT_KEY)
         intent = self.intent(item)
         payload = oms.alpaca_bracket_payload(intent)
         self.assertEqual(payload["order_class"], "bracket")
@@ -130,19 +130,29 @@ class PaperOmsTests(unittest.TestCase):
     def test_expired_permit_or_recommendation_fails(self):
         item = release(expires_at=NOW - datetime.timedelta(seconds=1))
         with self.assertRaises(oms.OmsError):
-            oms.build_intent(item, permit(item), NOW)
+            oms.build_intent(item, permit(item), NOW, PERMIT_KEY)
 
     def test_tampered_permit_and_terminal_state_regression_fail(self):
         item = release()
         tampered = permit(item)._replace(expires_at=NOW + datetime.timedelta(minutes=10))
         with self.assertRaises(oms.OmsError):
-            oms.build_intent(item, tampered, NOW)
+            oms.build_intent(item, tampered, NOW, PERMIT_KEY)
         intent = self.intent()
         oms.register_intent(self.connection, intent, NOW)
         oms.mark_submit_started(self.connection, intent.intent_id, NOW)
         oms.acknowledge(self.connection, intent.intent_id, "broker-1", "filled", NOW)
         with self.assertRaises(oms.OmsError):
             oms.reconcile(self.connection, intent.intent_id, "broker-1", "new", NOW)
+
+    def test_public_forgery_and_wrong_key_are_rejected(self):
+        item = release()
+        signed = permit(item)
+        with self.assertRaises(oms.OmsError):
+            oms.build_intent(item, signed, NOW, b"wrong-key" * 4)
+        with self.assertRaises(oms.OmsError):
+            oms.build_intent(item, signed._replace(nonce="f" * 32), NOW, PERMIT_KEY)
+        with self.assertRaises(oms.OmsError):
+            oms.build_intent(item, signed._replace(approval_hash="a" * 64), NOW, PERMIT_KEY)
 
 
 if __name__ == "__main__":

@@ -22,7 +22,7 @@ class SubmissionPreview(NamedTuple):
 
 def preview_submission(release, permit, preflight_report, config,
                        oms_module, client_module, preflight_module,
-                       reservation_validator, risk_validator, now):
+                       reservation_validator, risk_validator, now, permit_key):
     """Validate the executable path and materialize the POST without sending it."""
     try:
         preflight_module.validate_report(preflight_report)
@@ -31,7 +31,7 @@ def preview_submission(release, permit, preflight_report, config,
     if (getattr(preflight_report.status, "value", preflight_report.status) != "READY"
             or preflight_report.recommendation_hash != release.recommendation_hash):
         raise ExecutionError("paper preflight is not ready for this recommendation")
-    intent = oms_module.build_intent(release, permit, now)
+    intent = oms_module.build_intent(release, permit, now, permit_key)
     if not callable(risk_validator) or risk_validator(now) is not True:
         raise ExecutionError("paper loss ledger or kill switch blocks preview")
     if (not callable(reservation_validator)
@@ -50,7 +50,7 @@ def preview_submission(release, permit, preflight_report, config,
 
 def submit_once(release, permit, preflight_report, config, credentials,
                 oms_module, client_module, preflight_module, reservation_validator,
-                risk_validator, connection, sender, now):
+                risk_validator, connection, sender, now, permit_key):
     try:
         preflight_module.validate_report(preflight_report)
     except Exception as exc:
@@ -67,7 +67,7 @@ def submit_once(release, permit, preflight_report, config, credentials,
         raise ExecutionError("paper execution config is not enabled")
     if preflight_report.recommendation_hash != release.recommendation_hash:
         raise ExecutionError("preflight does not match recommendation")
-    intent = oms_module.build_intent(release, permit, now)
+    intent = oms_module.build_intent(release, permit, now, permit_key)
     if not callable(risk_validator) or risk_validator(now) is not True:
         raise ExecutionError("paper loss ledger or kill switch blocks execution")
     if not callable(reservation_validator) or reservation_validator(release, intent, now) is not True:

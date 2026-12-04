@@ -240,8 +240,11 @@ def t09():
         "2" * 64, "paper-res-xxxxxxxxxxxxxxxxxxxxxxxx", True, True, True, "3" * 64)
     card = recommendation.build_card(item, NOW)
     rel = recommendation.release_for_paper(card)
-    permit = oms.create_owner_permit(rel.recommendation_hash, "AUTORIZO PAPER QIE %s" % rel.recommendation_hash[:12], NOW)
-    intent = oms.build_intent(rel, permit, NOW)
+    permit_key = b"QIE-E06-test-only-owner-permit-key-32-bytes"
+    permit = oms.create_owner_permit(rel.recommendation_hash,
+                                      "AUTORIZO PAPER QIE %s" % rel.recommendation_hash[:12],
+                                      NOW, permit_key)
+    intent = oms.build_intent(rel, permit, NOW, permit_key)
     real = (Decimal("50") - Decimal("40")) * Decimal("0.92") * 100
     report("T09", "build_card/build_intent aceptan risk_minor=50 cuando (entry-stop)*qty*FX = %s cent (y notional declarado 4000 vs 50 USD)" % real,
            "card=%s intent=%s stop=%s" % (card.status.value, intent.intent_id, intent.stop_price),
