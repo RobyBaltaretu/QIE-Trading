@@ -41,6 +41,21 @@ def _utc(value):
     return value.astimezone(datetime.timezone.utc)
 
 
+def _new_york_date(value):
+    """Use the post-2007 US DST rule without an unapproved tzdata dependency."""
+    moment = _utc(value)
+    if moment is None or moment.year < 2007:
+        raise RiskLedgerError("New York risk day is unavailable")
+    march = datetime.date(moment.year, 3, 1)
+    november = datetime.date(moment.year, 11, 1)
+    spring = march + datetime.timedelta(days=(6 - march.weekday()) % 7 + 7)
+    autumn = november + datetime.timedelta(days=(6 - november.weekday()) % 7)
+    starts = datetime.datetime.combine(spring, datetime.time(7), datetime.timezone.utc)
+    ends = datetime.datetime.combine(autumn, datetime.time(6), datetime.timezone.utc)
+    offset = -4 if starts <= moment < ends else -5
+    return (moment + datetime.timedelta(hours=offset)).date()
+
+
 def _canonical(value):
     return json.dumps(value, sort_keys=True, separators=(",", ":"), allow_nan=False)
 
@@ -167,6 +182,8 @@ def record_settlement(connection, recommendation_hash, session_date,
         datetime.date.fromisoformat(session_date)
     except ValueError as exc:
         raise RiskLedgerError("paper settlement date is invalid") from exc
+    if session_date != _new_york_date(occurred_at).isoformat():
+        raise RiskLedgerError("paper settlement date does not match New York risk day")
     return _append(connection, "SETTLEMENT", recommendation_hash, occurred_at, {
         "session_date": session_date, "realized_pnl_minor": realized_pnl_minor,
     })
@@ -199,7 +216,7 @@ def state(connection, as_of):
                                 payload["realized_pnl_minor"]))
         elif event_type == "KILL_SWITCH_ON":
             kill_switch = True
-    today = as_of.date()
+    today = _new_york_date(as_of)
     monday = today - datetime.timedelta(days=today.weekday())
     total = sum(value for unused_date, value in settlements)
     daily = sum(value for date, value in settlements if date == today)

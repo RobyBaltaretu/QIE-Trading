@@ -37,7 +37,7 @@ class PaperOrchestratorTests(unittest.TestCase):
             NOW - datetime.timedelta(hours=1), "0.92", "a" * 64,
         )
         request = self.modules["sizing"].SizingRequest(
-            "qie.sizing-request.v1", "rec-dry-1", "RESEARCH_ONLY", "TEST", "TECH",
+            self.modules["sizing"].SIZING_SCHEMA, "rec-dry-1", "RESEARCH_ONLY", "TEST", "TECH",
             "LONG", NOW, "40", "39.2", 0, 0, 0, 0, 0, 0, 0, 0, False,
         )
         proposal = orchestrator.Proposal(

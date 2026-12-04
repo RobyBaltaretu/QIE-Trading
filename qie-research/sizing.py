@@ -2,13 +2,17 @@
 """Deterministic EUR risk sizing for long-only QIE research."""
 
 import datetime
-from decimal import Decimal, InvalidOperation, ROUND_DOWN, ROUND_HALF_UP
+from decimal import Decimal, InvalidOperation, ROUND_CEILING, ROUND_DOWN
 from enum import Enum
 from typing import NamedTuple
 
 
-SIZING_SCHEMA = "qie.sizing-request.v1"
+SIZING_SCHEMA = "qie.sizing-request.v2"
 RESEARCH_ONLY = "RESEARCH_ONLY"
+ROUND_TRIP_COST_FLOOR_MINOR = Decimal("5")
+GAP_FRACTION_OF_STOP = Decimal("0.25")
+MIN_GAP_TICKS = Decimal("2")
+USD_TICK = Decimal("0.01")
 
 
 class SizingOutcome(str, Enum):
@@ -206,12 +210,22 @@ def size_long(request, risk_policy, fx_rate, fractional_precision=6,
         return _empty(request, SizingOutcome.NO_TRADE, SizingReason.POSITION_COUNT_LIMIT,
                       fx_hash=fx_rate.source_hash)
 
-    available_risk = min(
-        risk_policy.max_trade_risk_minor,
-        risk_policy.max_open_risk_minor - request.current_open_risk_minor,
+    risk_budgets = (
+        (risk_policy.max_trade_risk_minor, SizingReason.OPEN_RISK_LIMIT),
+        (risk_policy.max_open_risk_minor - request.current_open_risk_minor,
+         SizingReason.OPEN_RISK_LIMIT),
+        (risk_policy.max_daily_loss_minor - request.current_daily_loss_minor
+         - request.current_open_risk_minor, SizingReason.DAILY_LOSS_LIMIT),
+        (risk_policy.max_weekly_loss_minor - request.current_weekly_loss_minor
+         - request.current_open_risk_minor, SizingReason.WEEKLY_LOSS_LIMIT),
+        (risk_policy.drawdown_pause_minor - request.current_drawdown_minor
+         - request.current_open_risk_minor, SizingReason.DRAWDOWN_PAUSE),
+        (risk_policy.hard_drawdown_stop_minor - request.current_drawdown_minor
+         - request.current_open_risk_minor, SizingReason.HARD_DRAWDOWN_STOP),
     )
-    if available_risk <= 0:
-        return _empty(request, SizingOutcome.NO_TRADE, SizingReason.OPEN_RISK_LIMIT,
+    available_risk, limiting_reason = min(risk_budgets, key=lambda item: item[0])
+    if available_risk <= ROUND_TRIP_COST_FLOOR_MINOR:
+        return _empty(request, SizingOutcome.NO_TRADE, limiting_reason,
                       fx_hash=fx_rate.source_hash)
     exposure_limits = {
         "GROSS": _minor_limit(risk_policy.capital_minor, risk_policy.max_gross_exposure_bps)
@@ -227,9 +241,14 @@ def size_long(request, risk_policy, fx_rate, fractional_precision=6,
         return _empty(request, SizingOutcome.NO_TRADE, SizingReason.EXPOSURE_LIMIT,
                       binding=binding_exposure, fx_hash=fx_rate.source_hash)
 
-    risk_per_share_minor = (entry - stop) * fx * Decimal("100")
+    stop_risk_per_share_minor = (entry - stop) * fx * Decimal("100")
+    gap_buffer_per_share_minor = max(
+        stop_risk_per_share_minor * GAP_FRACTION_OF_STOP,
+        MIN_GAP_TICKS * USD_TICK * fx * Decimal("100"),
+    )
+    risk_per_share_minor = stop_risk_per_share_minor + gap_buffer_per_share_minor
     notional_per_share_minor = entry * fx * Decimal("100")
-    quantity_by_risk = Decimal(available_risk) / risk_per_share_minor
+    quantity_by_risk = (Decimal(available_risk) - ROUND_TRIP_COST_FLOOR_MINOR) / risk_per_share_minor
     quantity_by_exposure = Decimal(available_exposure) / notional_per_share_minor
     binding = "RISK" if quantity_by_risk <= quantity_by_exposure else binding_exposure
     if maximum_quantity is not None and Decimal(maximum_quantity) <= min(
@@ -245,11 +264,9 @@ def size_long(request, risk_policy, fx_rate, fractional_precision=6,
     if quantity <= 0 or notional_usd < minimum_notional:
         return _empty(request, SizingOutcome.NO_TRADE, SizingReason.BELOW_MINIMUM_NOTIONAL,
                       binding=binding, fx_hash=fx_rate.source_hash)
-    actual_risk_minor = int(
-        ((entry - stop) * quantity * fx * Decimal("100")).quantize(
-            Decimal("1"), rounding=ROUND_HALF_UP,
-        )
-    )
+    actual_risk_minor = int((risk_per_share_minor * quantity
+                             + ROUND_TRIP_COST_FLOOR_MINOR).quantize(
+                                 Decimal("1"), rounding=ROUND_CEILING))
     if actual_risk_minor > available_risk:
         raise SizingError("rounded quantity exceeded available risk")
     return SizingDecision(

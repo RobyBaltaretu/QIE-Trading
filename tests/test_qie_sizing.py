@@ -58,9 +58,11 @@ class ResearchSizing(unittest.TestCase):
             policy.DEFAULT_POLICY.risk, fx())
         self.assertEqual(result.outcome, sizing.SizingOutcome.SIZED_RESEARCH)
         self.assertEqual(result.binding_limit, "RISK")
-        self.assertEqual(result.quantity, Decimal("1.086956"))
+        self.assertEqual(result.quantity, Decimal("0.826086"))
         self.assertLessEqual(result.notional_usd * Decimal("0.92") * 100, Decimal("5000"))
         self.assertLessEqual(result.risk_minor, 100)
+        raw_stop_risk = (Decimal("40") - Decimal("39")) * result.quantity * Decimal("0.92") * 100
+        self.assertGreaterEqual(Decimal(result.risk_minor), raw_stop_risk * Decimal("1.25") + 5)
 
     def test_one_share_cap_rejects_expensive_observed_universe(self):
         prices = ("735.48", "345.95", "465.85", "147.975", "667.59")
@@ -133,6 +135,24 @@ class ResearchSizing(unittest.TestCase):
                     request(**overrides), policy.DEFAULT_POLICY.risk, fx(),
                 )
                 self.assertEqual((result.outcome, result.reason), (sizing.SizingOutcome.NO_TRADE, reason))
+
+    def test_remaining_loss_budgets_include_open_risk_and_tail_floor(self):
+        cases = (
+            ({"current_daily_loss_minor": 299}, sizing.SizingReason.DAILY_LOSS_LIMIT),
+            ({"current_weekly_loss_minor": 599}, sizing.SizingReason.WEEKLY_LOSS_LIMIT),
+            ({"current_drawdown_minor": 999}, sizing.SizingReason.DRAWDOWN_PAUSE),
+            ({"current_drawdown_minor": 1_999}, sizing.SizingReason.DRAWDOWN_PAUSE),
+            ({"current_daily_loss_minor": 250, "current_open_risk_minor": 50},
+             sizing.SizingReason.DAILY_LOSS_LIMIT),
+        )
+        for state, expected in cases:
+            with self.subTest(state=state):
+                result = sizing.size_long(
+                    request(entry_price_usd="40", stop_price_usd="39.2", **state),
+                    policy.DEFAULT_POLICY.risk, fx(), fractional_precision=0,
+                    maximum_quantity=1)
+                self.assertEqual((result.outcome, result.reason),
+                                 (sizing.SizingOutcome.NO_TRADE, expected))
 
     def test_short_paper_bad_stop_and_position_count_are_blocked(self):
         cases = (
