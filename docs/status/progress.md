@@ -11,7 +11,7 @@ Auditoría fusionada a `main`: `0073aefabb30a09a0d4f44a655576b3de8b42e5e`.
 | 0 | E4: CI pytest y build reproducible del frontend | Fusionado | [PR #2](https://github.com/RobyBaltaretu/QIE-Trading/pull/2) | QIE-AUD-911, QIE-AUD-912 (CI/build); tres jobs verdes | — |
 | 1 | A1: retirar ruta heredada de órdenes | Fusionado | [PR #3](https://github.com/RobyBaltaretu/QIE-Trading/pull/3) | QIE-AUD-604, 705, 800, 905; 801 parcial | Gate operativo A2–A9 sigue pendiente |
 | 1 | Restaurar política escrita de EUR 200 | Fusionado | [PR #4](https://github.com/RobyBaltaretu/QIE-Trading/pull/4) | ADR-0003/0004; schema v3, migración solo ledger vacío; CI verde | A2–A10 y aprobación específica para cada orden |
-| 1 | A2: separar ventana de entrada y salida del replay | En curso | Pendiente | QIE-AUD-100/200/308, resolución parcial | A4 debe vincular `flat_by` al OMS y ejecutar el cierre |
+| 1 | A2: separar ventana de entrada y salida del replay | En revisión | [PR #5](https://github.com/RobyBaltaretu/QIE-Trading/pull/5) | QIE-AUD-100/200/308, resolución parcial | A4 debe vincular `flat_by` al OMS y ejecutar el cierre |
 | 1 | A2–A10 y correcciones auxiliares | Pendiente | Pendiente | C01–C05, C07–C09, C14 y hallazgos indicados en el handoff | A1 y discrepancia de política |
 | 1 | CHECKPOINT 1 | Pendiente | — | Informe `stage-1-report.md` y decisión escrita del propietario | Fase A completa |
 | 2 | B1–B7, D1–D2, X1, X4 | Bloqueado | — | CHECKPOINT 2 y protocolo B3 | Aprobación escrita de CHECKPOINT 1 |
