@@ -5,6 +5,7 @@ import datetime
 import hashlib
 import json
 import sqlite3
+import time
 from typing import NamedTuple
 
 
@@ -91,6 +92,18 @@ def connect(path):
             capital_minor INTEGER NOT NULL
         )
     """)
+    connection.execute("""
+        CREATE TABLE IF NOT EXISTS paper_kill_latch (
+            id INTEGER PRIMARY KEY CHECK(id = 1),
+            activated_at TEXT NOT NULL,
+            reason TEXT NOT NULL,
+            monotonic_ns INTEGER NOT NULL
+        )
+    """)
+    connection.execute("""CREATE TRIGGER IF NOT EXISTS paper_kill_latch_no_delete
+        BEFORE DELETE ON paper_kill_latch BEGIN SELECT RAISE(ABORT, 'kill latch is permanent'); END""")
+    connection.execute("""CREATE TRIGGER IF NOT EXISTS paper_kill_latch_no_update
+        BEFORE UPDATE ON paper_kill_latch BEGIN SELECT RAISE(ABORT, 'kill latch is permanent'); END""")
     connection.execute("BEGIN IMMEDIATE")
     try:
         marker = connection.execute(
@@ -110,6 +123,15 @@ def connect(path):
                                    (POLICY_SCHEMA, CAPITAL_MINOR))
             else:
                 raise RiskLedgerError("paper risk policy version mismatch")
+        prior_kill = connection.execute(
+            "SELECT occurred_at,payload_json FROM paper_risk_events "
+            "WHERE event_type='KILL_SWITCH_ON' ORDER BY sequence LIMIT 1"
+        ).fetchone()
+        if prior_kill is not None:
+            connection.execute(
+                "INSERT OR IGNORE INTO paper_kill_latch VALUES(1,?,?,?)",
+                (prior_kill[0], json.loads(prior_kill[1])["reason"], time.monotonic_ns()),
+            )
         connection.execute("COMMIT")
     except Exception:
         connection.execute("ROLLBACK")
@@ -153,6 +175,11 @@ def _append(connection, event_type, entity_id, occurred_at, payload):
     connection.execute("BEGIN IMMEDIATE")
     try:
         previous, unused_count = verify(connection)
+        if event_type == "KILL_SWITCH_ON":
+            connection.execute(
+                "INSERT OR IGNORE INTO paper_kill_latch VALUES(1,?,?,?)",
+                (occurred_at.isoformat(), payload["reason"], time.monotonic_ns()),
+            )
         projection = {"event_type": event_type, "entity_id": str(entity_id),
                       "occurred_at": occurred_at.isoformat(),
                       "payload_json": payload_json, "previous_hash": previous}
@@ -204,7 +231,11 @@ def state(connection, as_of):
     _verify_policy(connection)
     head, count = verify(connection)
     settlements = []
-    kill_switch = False
+    # The latch survives deletion of a terminal event and never depends on
+    # a caller-supplied wall clock that could be moved backwards.
+    kill_switch = connection.execute(
+        "SELECT 1 FROM paper_kill_latch WHERE id=1"
+    ).fetchone() is not None
     for event_type, occurred_at, payload_json in connection.execute(
             "SELECT event_type,occurred_at,payload_json FROM paper_risk_events ORDER BY sequence"):
         event_at = datetime.datetime.fromisoformat(occurred_at)

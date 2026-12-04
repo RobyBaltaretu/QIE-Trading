@@ -20,7 +20,10 @@ class ProcessLockTests(unittest.TestCase):
                 first.release()
             second = locks.ProcessLock(path).acquire()
             second.release()
-            self.assertFalse(os.path.exists(path))
+            # Keep the inode stable: unlinking it lets a contender lock a new inode.
+            self.assertTrue(os.path.exists(path))
+            with open(path, encoding="ascii") as source:
+                self.assertEqual(__import__("json").load(source)["pid"], os.getpid())
 
     def test_corrupt_lock_fails_closed(self):
         with tempfile.TemporaryDirectory() as temporary:

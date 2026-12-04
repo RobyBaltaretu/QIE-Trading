@@ -447,10 +447,9 @@ def main(argv=None):
             print(json.dumps(result, sort_keys=True, indent=2))
             return 0
         if args.command == "kill-switch":
-            with modules["process_lock"].ProcessLock(lock_path):
-                modules["risk_ledger"].activate_kill_switch(
-                    item.risk, args.reason, now,
-                )
+            modules["risk_ledger"].activate_kill_switch(
+                item.risk, args.reason, now,
+            )
             print("Paper kill switch activated. It cannot be cleared from this CLI.")
             return 0
         if args.command == "recover":

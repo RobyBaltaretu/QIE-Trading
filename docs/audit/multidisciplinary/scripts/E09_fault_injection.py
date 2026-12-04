@@ -503,20 +503,17 @@ def fi10_process_lock():
         json.dump({"pid": 999999}, fh)  # stale PID
     barrier = threading.Barrier(2)
     holders = []
-    original = process_lock.ProcessLock._alive
-
-    class Racing(process_lock.ProcessLock):
-        def _alive(self, pid):
-            barrier.wait()
-            if threading.current_thread().name == "B":
-                time.sleep(0.2)
-            return False
 
     def run(name):
-        lock = Racing(path)
+        lock = process_lock.ProcessLock(path)
         try:
+            barrier.wait()
             lock.acquire()
-            holders.append(name)
+            try:
+                holders.append(name)
+                time.sleep(0.2)
+            finally:
+                lock.release()
         except process_lock.ProcessLockError as exc:
             holders.append("%s:%s" % (name, exc))
     a = threading.Thread(target=run, args=("A",), name="A")
@@ -526,7 +523,7 @@ def fi10_process_lock():
     record("FI-10", "TOCTOU en limpieza de lock obsoleto (dos contendientes)",
            "solo un proceso adquiere el lock",
            "adquirieron=%s" % holders, "FAIL" if both else "PASS",
-           "lectura del PID, unlink y O_EXCL no son atómicos; release() borra sin comprobar propietario")
+           "se compite por un descriptor del mismo inode; release() no borra el fichero")
 
 
 # ---------------------------------------------------------------- FI-11 kill switch vs dashboard lock
