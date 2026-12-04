@@ -34,7 +34,8 @@ def load(folder, name):
 
 news = load("trader-news", "news")
 ptr = load("trader-pelosi", "ptr")
-ticket = load("trader-broker", "ticket")
+ticket = (load("trader-broker", "ticket") if os.path.isfile(
+    os.path.join(ROOT, "trader-broker", "ticket.py")) else None)
 
 RESULTS = []
 
@@ -164,10 +165,15 @@ def main():
     # P7: broker 'explicit yes' gate checks only a string the agent itself passes
     order = {"symbol": "TSLA", "side": "buy", "qty": "1", "type": "limit", "limit_price": "364.18",
              "time_in_force": "day"}
-    ok, why = ticket.parse_yes("yes", order, ["TSLA"])
-    record("B1-yes-provenance",
-           "approval is bound to an authenticated human channel, not to an agent-supplied string",
-           ok, ["parse_yes('yes') -> %s (%s); no user identity, nonce, or channel binding" % (ok, why)])
+    if ticket is None:
+        record("B1-yes-provenance",
+               "the agent-supplied approval route is absent from the active tree",
+               False, ["trader-broker retired to the disabled audit archive"])
+    else:
+        ok, why = ticket.parse_yes("yes", order, ["TSLA"])
+        record("B1-yes-provenance",
+               "approval is bound to an authenticated human channel, not to an agent-supplied string",
+               ok, ["parse_yes('yes') -> %s (%s); no user identity, nonce, or channel binding" % (ok, why)])
 
     with open(os.path.join(TMP, "E08_injection_probe_results.json"), "w", encoding="utf-8") as fh:
         json.dump(RESULTS, fh, indent=2)

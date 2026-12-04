@@ -12,6 +12,8 @@ from typing import NamedTuple
 
 OMS_SCHEMA = "qie.paper-oms.v1"
 GENESIS_HASH = "0" * 64
+MIN_REWARD_RISK = Decimal("1")
+FLAT_BEFORE_SESSION_CLOSE = datetime.timedelta(minutes=5)
 
 
 class OmsError(ValueError):
@@ -102,6 +104,18 @@ def _utc(value):
     if not isinstance(value, datetime.datetime) or value.tzinfo is None or value.utcoffset() is None:
         return None
     return value.astimezone(datetime.timezone.utc)
+
+
+def flat_by(session_close):
+    """Return the compulsory intraday exit deadline from a verified calendar close.
+
+    A regular 16:00 ET close yields 15:55 ET. Early closes use the same
+    five-minute safety buffer. Scheduling and broker reconciliation are A4.
+    """
+    closed = _utc(session_close)
+    if closed is None:
+        raise OmsError("session close must be timezone aware")
+    return closed - FLAT_BEFORE_SESSION_CLOSE
 
 
 def _decimal(value, name):
@@ -200,6 +214,8 @@ def build_intent(release, permit, now):
         raise OmsError("QIE paper v1 requires exactly one whole share")
     if not stop < entry < target:
         raise OmsError("paper bracket price geometry is invalid")
+    if (target - entry) / (entry - stop) < MIN_REWARD_RISK:
+        raise OmsError("paper bracket reward/risk is below the minimum")
     if (not isinstance(release.risk_minor, int) or isinstance(release.risk_minor, bool)
             or release.risk_minor <= 0 or release.risk_minor > 500
             or not isinstance(release.notional_minor, int)
@@ -270,6 +286,8 @@ def validate_intent(intent):
     )
     if quantity < 1 or quantity != quantity.to_integral_value() or not stop < entry < target:
         raise OmsError("order intent geometry is invalid")
+    if (target - entry) / (entry - stop) < MIN_REWARD_RISK:
+        raise OmsError("order intent reward/risk is below the minimum")
     return True
 
 

@@ -40,7 +40,8 @@ def report(test_id, hypothesis, observed, confirmed):
 
 gateway = load("trader-risk", "gateway")
 tr_res = load("trader-risk", "reservations")
-check = load("trader-risk", "check")
+check = (load("trader-risk", "check") if os.path.isfile(
+    os.path.join(ROOT, "trader-risk", "check.py")) else None)
 sizing = load("qie-research", "sizing")
 policy = load("qie-research", "policy")
 pit = load("qie-research", "point_in_time")
@@ -113,7 +114,10 @@ def t02():
 def t03():
     hits = []
     for base, _dirs, files in os.walk(ROOT):
-        if "/tests" in base or "/docs" in base or "/.git" in base:
+        relative_parts = os.path.relpath(base, ROOT).split(os.sep)
+        if any(part in ("tests", "audit-tests", "docs", ".git")
+               for part in relative_parts):
+            _dirs[:] = []
             continue
         for f in files:
             if f.endswith(".py"):
@@ -259,6 +263,10 @@ def t12():
 
 # T13: camino heredado trader-risk/check.py: defaults USD 50/150/75 %, live solo advierte.
 def t13():
+    if check is None:
+        report("T13", "el check.py heredado no puede aprobar una cuenta LIVE",
+               "ruta activa retirada; solo existe el archivo histórico deshabilitado", False)
+        return
     orders = [{"symbol": "TSLA", "side": "buy", "qty": "8", "type": "market", "time_in_force": "day",
                "order_class": "bracket", "take_profit_limit_price": "370.04", "stop_loss_stop_price": "358.32",
                "plan": {"entry": 364.18, "stop": 358.32, "target": 370.04}}]
@@ -271,6 +279,10 @@ def t13():
 
 # T14: check.py con price_times=None considera fresco cualquier precio (API pura).
 def t14():
+    if check is None:
+        report("T14", "el check.py heredado no acepta precios sin fecha",
+               "ruta activa retirada; solo existe el archivo histórico deshabilitado", False)
+        return
     orders = [{"symbol": "AAA", "side": "buy", "qty": "1", "type": "market", "time_in_force": "day",
                "order_class": "bracket", "take_profit_limit_price": "12", "stop_loss_stop_price": "9.5",
                "plan": {"entry": 10, "stop": 9.5, "target": 12}}]
