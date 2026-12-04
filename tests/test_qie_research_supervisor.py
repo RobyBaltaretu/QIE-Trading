@@ -237,6 +237,7 @@ class ResearchSupervisorTests(unittest.TestCase):
 
         class FakeEcb:
             urllib_sender = staticmethod(lambda *unused: None)
+            MAX_AGE = datetime.timedelta(hours=96)
 
             @staticmethod
             def fetch(sender, clock):
@@ -266,6 +267,14 @@ class ResearchSupervisorTests(unittest.TestCase):
                 connection.close()
             self.assertTrue(item["valid"])
             self.assertEqual(item["status"], "VERIFIED")
+            self.assertEqual(item["expires_at"],
+                             (NOW + datetime.timedelta(hours=72)).isoformat())
+            connection = registry.connect(os.path.join(runtime, "readiness.sqlite3"))
+            try:
+                self.assertFalse(registry.latest(
+                    connection, NOW + datetime.timedelta(hours=73))["FX"]["valid"])
+            finally:
+                connection.close()
             self.assertFalse(supervisor.fx_due(runtime, modules, NOW))
             self.assertTrue(supervisor.fx_due(
                 runtime, modules, NOW + datetime.timedelta(hours=24)))

@@ -142,7 +142,7 @@ def latest(connection, now):
     result = {}
     for kind, status, digest, path, observed, expires, details in rows:
         valid = _artifact_matches(path, digest) and (
-            expires is None or datetime.datetime.fromisoformat(expires) >= now
+            expires is None or datetime.datetime.fromisoformat(expires) > now
         )
         result[kind] = {
             "status": status, "artifact_hash": digest, "artifact_path": path,
@@ -159,6 +159,7 @@ def external_flags(connection, credentials_ready, owner_authorized, now):
     )
     return {
         "credentials_ready": bool(credentials_ready),
+        "fx_ready": ready("FX", "VERIFIED"),
         "dataset_ready": ready("DATASET", "CERTIFICATION_ELIGIBLE"),
         "stream_ready": ready("STREAM", "HEALTHY"),
         "strategy_certified": ready("QUANT_GATE", "PASS"),

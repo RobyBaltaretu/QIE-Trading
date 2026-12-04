@@ -255,6 +255,7 @@ def main(argv=None):
                 connection, "FX", "VERIFIED", artifact["content_hash"],
                 artifact["path"], now_fn(),
                 {"provider": "ECB", "event_at": selected.event_at.isoformat()},
+                expires_at=selected.event_at + modules["ecb_fx"].MAX_AGE,
             )
         finally:
             connection.close()

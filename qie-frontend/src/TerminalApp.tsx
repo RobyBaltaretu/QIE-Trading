@@ -223,6 +223,7 @@ const pageDescriptions: Record<Route, string> = {
 };
 const gateNames: Record<string, string> = {
   credentials_ready: "Credenciales paper",
+  fx_ready: "FX EUR/USD vigente",
   owner_authorized: "Programa paper autorizado",
   dataset_ready: "Dataset elegible",
   strategy_certified: "Estrategia certificada",
@@ -231,6 +232,7 @@ const gateNames: Record<string, string> = {
 };
 const gateOrder = [
   "credentials_ready",
+  "fx_ready",
   "owner_authorized",
   "dataset_ready",
   "strategy_certified",

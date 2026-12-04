@@ -27,6 +27,15 @@ class EcbFxTests(unittest.TestCase):
         with self.assertRaises(fx.EcbFxError):
             fx.parse_history(b"<broken", datetime.datetime(2026, 12, 2, tzinfo=UTC))
 
+    def test_rate_at_rejects_stale_or_implausible_reference(self):
+        snapshot = fx.parse_history(XML, datetime.datetime(2026, 12, 2, 12, tzinfo=UTC))
+        with self.assertRaises(fx.EcbFxError):
+            fx.rate_at(snapshot, datetime.datetime(2026, 12, 5, 0, tzinfo=UTC))
+        malformed = snapshot._replace(rates=(snapshot.rates[-1]._replace(
+            quote_per_base="0.0001"),))
+        with self.assertRaises(fx.EcbFxError):
+            fx.rate_at(malformed, datetime.datetime(2026, 12, 2, 10, tzinfo=UTC))
+
 
 if __name__ == "__main__":
     unittest.main()

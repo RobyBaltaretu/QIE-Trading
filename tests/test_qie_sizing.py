@@ -122,6 +122,34 @@ class ResearchSizing(unittest.TestCase):
             (sizing.SizingOutcome.BLOCK, sizing.SizingReason.FX_INVALID),
         )
 
+    def test_stale_and_implausible_fx_block_before_sizing(self):
+        cases = (
+            fx(event_at=NOW - datetime.timedelta(days=400)),
+            fx(event_at=NOW - datetime.timedelta(hours=96)),
+            fx(quote_per_base="0.0001"),
+            fx(quote_per_base="100"),
+        )
+        for rate in cases:
+            with self.subTest(rate=rate):
+                result = sizing.size_long(
+                    request(entry_price_usd="40", stop_price_usd="39.2"),
+                    policy.DEFAULT_POLICY.risk, rate, fractional_precision=0,
+                    maximum_quantity=1)
+                self.assertEqual((result.outcome, result.reason),
+                                 (sizing.SizingOutcome.BLOCK, sizing.SizingReason.FX_INVALID))
+
+    def test_absolute_usd_symbol_cap_blocks_even_when_eur_cap_allows(self):
+        rate = fx(quote_per_base="0.5")
+        accepted = sizing.size_long(
+            request(entry_price_usd="60", stop_price_usd="59.5"),
+            policy.DEFAULT_POLICY.risk, rate, fractional_precision=0, maximum_quantity=1)
+        rejected = sizing.size_long(
+            request(entry_price_usd="61", stop_price_usd="60.5"),
+            policy.DEFAULT_POLICY.risk, rate, fractional_precision=0, maximum_quantity=1)
+        self.assertEqual((accepted.outcome, accepted.quantity),
+                         (sizing.SizingOutcome.SIZED_RESEARCH, Decimal("1")))
+        self.assertEqual(rejected.outcome, sizing.SizingOutcome.NO_TRADE)
+
     def test_daily_weekly_and_drawdown_stops_are_enforced(self):
         cases = (
             ({"current_daily_loss_minor": 300}, sizing.SizingReason.DAILY_LOSS_LIMIT),

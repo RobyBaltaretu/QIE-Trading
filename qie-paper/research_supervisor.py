@@ -178,7 +178,8 @@ def refresh_fx(runtime_root, evidence_root, modules, now):
         modules["readiness_registry"].record(
             connection, "FX", "VERIFIED", artifact["content_hash"],
             artifact["path"], now,
-            {"provider": "ECB", "event_at": selected.event_at.isoformat()})
+            {"provider": "ECB", "event_at": selected.event_at.isoformat()},
+            expires_at=selected.event_at + modules["ecb_fx"].MAX_AGE)
     finally:
         connection.close()
 

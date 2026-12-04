@@ -21,7 +21,7 @@ class RuntimeConnections(NamedTuple):
 
 
 EXTERNAL_FLAGS = (
-    "credentials_ready", "dataset_ready", "stream_ready",
+    "credentials_ready", "fx_ready", "dataset_ready", "stream_ready",
     "strategy_certified", "preflight_ready", "owner_authorized",
 )
 
