@@ -12,6 +12,7 @@ permissions:
 jobs:
   python:
     name: Python tests (${{ matrix.os }})
+    needs: frontend
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -22,6 +23,10 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: qie-frontend-dist
+          path: qie-frontend/dist/
       - name: Install test dependencies
         run: python -m pip install pytest==9.1.1 websocket-client==1.8.0
       - name: Run complete suite
