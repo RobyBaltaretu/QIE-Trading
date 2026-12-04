@@ -82,7 +82,7 @@ def _hash(value):
 
 
 def prepare(proposal, sizing_request, risk_policy, fx_rate, reservation_connection,
-            modules, now):
+            modules, now, gateway_snapshot=None):
     if (not isinstance(proposal, Proposal)
             or sizing_request.request_id != proposal.recommendation_id
             or sizing_request.symbol.strip().upper() != proposal.symbol.strip().upper()
@@ -91,6 +91,21 @@ def prepare(proposal, sizing_request, risk_policy, fx_rate, reservation_connecti
             or sizing_request.entry_price_usd != proposal.entry_price
             or sizing_request.stop_price_usd != proposal.stop_price):
         raise PaperOrchestratorError("proposal and sizing request do not match")
+    gateway = modules.get("risk_gateway")
+    if gateway is None or not isinstance(gateway_snapshot, gateway.RiskSnapshot):
+        raise PaperOrchestratorError("a risk gateway snapshot is required")
+    if (gateway_snapshot.now != now or gateway_snapshot.mode != gateway.RESEARCH_ONLY
+            or gateway_snapshot.symbol.strip().upper() != proposal.symbol.strip().upper()
+            or gateway_snapshot.side != "LONG"
+            or Decimal(str(gateway_snapshot.entry)) != Decimal(proposal.entry_price)
+            or Decimal(str(gateway_snapshot.stop)) != Decimal(proposal.stop_price)
+            or Decimal(str(gateway_snapshot.target)) != Decimal(proposal.target_price)):
+        raise PaperOrchestratorError("risk gateway snapshot does not match the proposal")
+    gateway_decision = gateway.evaluate(gateway_snapshot, ttl_seconds=30)
+    if gateway_decision.verdict != gateway.Verdict.PASS_RESEARCH:
+        raise PaperOrchestratorError(
+            "risk gateway blocked preparation: %s" % ",".join(
+                reason.value for reason in gateway_decision.reason_codes))
     decision = modules["sizing"].size_long(
         sizing_request, risk_policy, fx_rate, fractional_precision=0,
         minimum_notional_usd="1", maximum_quantity=1,
@@ -101,6 +116,7 @@ def prepare(proposal, sizing_request, risk_policy, fx_rate, reservation_connecti
         )
     sizing_hash = _hash(decision)
     risk_decision_hash = _hash({
+        "gateway_decision": gateway_decision,
         "sizing_request": sizing_request, "sizing_decision": decision,
         "risk_policy": risk_policy, "fx_source_hash": fx_rate.source_hash,
     })
@@ -120,7 +136,7 @@ def prepare(proposal, sizing_request, risk_policy, fx_rate, reservation_connecti
         proposal.ci_lower_net_r, proposal.profit_factor,
         proposal.maximum_drawdown_r, proposal.cost_stress_passed,
         proposal.regime, proposal.regime_hash, proposal.market_snapshot_hash,
-        proposal.feature_vector_hash, "PASS_RESEARCH", risk_decision_hash,
+        proposal.feature_vector_hash, gateway_decision.verdict.value, risk_decision_hash,
         sizing_hash, reservation_id, proposal.data_fresh, proposal.session_open,
         proposal.paper_program_authorized, proposal.paper_authorization_hash,
     )

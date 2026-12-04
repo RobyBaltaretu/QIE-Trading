@@ -21,6 +21,7 @@ class PaperOrchestratorTests(unittest.TestCase):
         self.modules.update({name: load("qie-research", name) for name in (
             "sizing", "policy", "point_in_time",
         )})
+        self.modules["risk_gateway"] = load("trader-risk", "gateway")
         self.temp = tempfile.TemporaryDirectory()
         self.reservations = self.modules["reservations"].connect(
             os.path.join(self.temp.name, "reservations.sqlite3"),
@@ -46,9 +47,46 @@ class PaperOrchestratorTests(unittest.TestCase):
             "0.03", "1.4", "5", True, "UPWARD_TREND", "d" * 64,
             "e" * 64, "f" * 64, True, True, True, "1" * 64,
         )
+        gateway = self.modules["risk_gateway"]
+        gateway_snapshot = gateway.RiskSnapshot(
+            gateway.SCHEMA_VERSION, "risk-dry-1", gateway.RESEARCH_ONLY,
+            NOW, "TEST", "LONG", 40.0, 39.2, 41.2,
+            gateway.QuoteSnapshot(
+                "TEST", 39.99, 40.01, NOW - datetime.timedelta(seconds=2),
+                NOW - datetime.timedelta(seconds=1), "IEX"),
+            True, True, True, False,
+        )
+        with self.assertRaises(orchestrator.PaperOrchestratorError):
+            orchestrator.prepare(
+                proposal, request, self.modules["policy"].DEFAULT_POLICY.risk, fx,
+                self.reservations, self.modules, NOW,
+            )
+        with self.assertRaises(orchestrator.PaperOrchestratorError):
+            orchestrator.prepare(
+                proposal, request, self.modules["policy"].DEFAULT_POLICY.risk, fx,
+                self.reservations, self.modules, NOW,
+                gateway_snapshot._replace(kill_switch=True),
+            )
+        stale = gateway_snapshot._replace(quote=gateway_snapshot.quote._replace(
+            event_time=NOW - datetime.timedelta(minutes=20),
+            received_time=NOW - datetime.timedelta(minutes=20)))
+        with self.assertRaises(orchestrator.PaperOrchestratorError):
+            orchestrator.prepare(
+                proposal, request, self.modules["policy"].DEFAULT_POLICY.risk, fx,
+                self.reservations, self.modules, NOW, stale,
+            )
+        unknown_status = gateway_snapshot._replace(
+            quote=gateway_snapshot.quote._replace(trading_status="UNKNOWN"))
+        with self.assertRaises(orchestrator.PaperOrchestratorError):
+            orchestrator.prepare(
+                proposal, request, self.modules["policy"].DEFAULT_POLICY.risk, fx,
+                self.reservations, self.modules, NOW, unknown_status,
+            )
+        self.assertEqual(self.reservations.execute(
+            "SELECT COUNT(*) FROM paper_risk_reservations").fetchone()[0], 0)
         prepared = orchestrator.prepare(
             proposal, request, self.modules["policy"].DEFAULT_POLICY.risk, fx,
-            self.reservations, self.modules, NOW,
+            self.reservations, self.modules, NOW, gateway_snapshot,
         )
         methods = []
 

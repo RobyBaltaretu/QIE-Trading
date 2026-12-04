@@ -50,7 +50,8 @@ ledger = load("qie-paper", "risk_ledger")
 recommendation = load("qie-paper", "recommendation")
 oms = load("qie-paper", "oms")
 orch = load("qie-paper", "paper_orchestrator")
-MODULES = {"sizing": sizing, "reservations": paper_res, "recommendation": recommendation}
+MODULES = {"sizing": sizing, "reservations": paper_res,
+           "recommendation": recommendation, "risk_gateway": gateway}
 RISK = policy.DEFAULT_POLICY.risk
 
 
@@ -80,6 +81,15 @@ def proposal(rid="rec-1", entry="40", stop="39.2", target="41.2", data_fresh=Tru
                          data_fresh, session_open, True, "1" * 64)
 
 
+def good_gateway_snapshot(rid="rec-1"):
+    quote = gateway.QuoteSnapshot(
+        "TEST", 39.99, 40.01, NOW - datetime.timedelta(seconds=2),
+        NOW - datetime.timedelta(seconds=1), "IEX")
+    return gateway.RiskSnapshot(
+        gateway.SCHEMA_VERSION, rid, gateway.RESEARCH_ONLY, NOW, "TEST", "LONG",
+        40.0, 39.2, 41.2, quote, True, True, True)
+
+
 # T01: el gateway no se invoca en el camino paper; veredicto codificado.
 def t01():
     # Un snapshot que el gateway bloquearía (kill switch + cotización de hace 20 min)
@@ -90,13 +100,17 @@ def t01():
                                 True, True, True, kill_switch=True)
     gw = gateway.evaluate(snap)
     conn = paper_res.connect(os.path.join(tempfile.mkdtemp(dir=TMP), "r.sqlite3"))
-    prepared = orch.prepare(proposal(), sreq(), RISK, fx(), conn, MODULES, NOW)
+    try:
+        prepared = orch.prepare(proposal(), sreq(), RISK, fx(), conn, MODULES, NOW, snap)
+        outcome = prepared.card.status.value
+    except orch.PaperOrchestratorError as exc:
+        outcome = "BLOCK:" + str(exc)
     src = open(os.path.join(ROOT, "qie-paper", "paper_orchestrator.py"), encoding="utf-8").read()
     hard = '"PASS_RESEARCH", risk_decision_hash' in src
     report("T01", "El Risk Gateway no participa en prepare(): el veredicto PASS_RESEARCH está codificado",
-           "gateway.evaluate(kill_switch, quote 20 min)=%s/%s; prepare() -> card.status=%s; literal en código=%s"
-           % (gw.verdict.value, gw.reason_codes[0].value, prepared.card.status.value, hard),
-           prepared.card.status.value == "READY_FOR_OWNER_PAPER_APPROVAL" and hard)
+           "gateway.evaluate(kill_switch, quote 20 min)=%s/%s; prepare() -> %s; literal en código=%s"
+           % (gw.verdict.value, gw.reason_codes[0].value, outcome, hard),
+           outcome == "READY_FOR_OWNER_PAPER_APPROVAL" and hard)
 
 
 # T02: límite diario es 'stop tras rebasar', no 'presupuesto restante'.
@@ -232,7 +246,8 @@ def t09():
 # T10: datos frescos/sesión abierta/autorización son booleanos auto-declarados en la propuesta.
 def t10():
     conn = paper_res.connect(os.path.join(tempfile.mkdtemp(dir=TMP), "r.sqlite3"))
-    p = orch.prepare(proposal(rid="rec-b"), sreq(rid="rec-b"), RISK, fx(), conn, MODULES, NOW)
+    p = orch.prepare(proposal(rid="rec-b"), sreq(rid="rec-b"), RISK, fx(), conn,
+                     MODULES, NOW, good_gateway_snapshot("rec-b"))
     report("T10", "paper_authorization_hash acepta cualquier hex de 64 ('1'*64) y data_fresh/session_open vienen del JSON de propuesta",
            "card=%s con paper_authorization_hash=%s..." % (p.card.status.value, p.card.paper_authorization_hash[:8]),
            p.card.status.value == "READY_FOR_OWNER_PAPER_APPROVAL")
