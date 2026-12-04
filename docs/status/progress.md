@@ -8,8 +8,9 @@ Auditoría fusionada a `main`: `0073aefabb30a09a0d4f44a655576b3de8b42e5e`.
 | Etapa | Iniciativa | Estado | PR | IDs / criterio | Bloqueo |
 |---|---|---|---|---|---|
 | 0 | E1a: contrato del repositorio QIE y limpieza de dashboard | Fusionado | [PR #1](https://github.com/RobyBaltaretu/QIE-Trading/pull/1) | QIE-AUD-911; 608 tests y 95 subtests verdes | — |
-| 0 | E4: CI pytest y build reproducible del frontend | En revisión | Pendiente | QIE-AUD-911, QIE-AUD-912 | Espera a CI verde |
-| 1 | A1–A10 y correcciones auxiliares | Pendiente | Pendiente | C01–C09, C14 y hallazgos indicados en el handoff | Etapa 0 |
+| 0 | E4: CI pytest y build reproducible del frontend | Fusionado | [PR #2](https://github.com/RobyBaltaretu/QIE-Trading/pull/2) | QIE-AUD-911, QIE-AUD-912 (CI/build); tres jobs verdes | — |
+| 1 | A1: retirar ruta heredada de órdenes | En revisión | Pendiente | QIE-AUD-604, 705, 800, 905; 801 parcial | Gate operativo A2–A9 sigue pendiente |
+| 1 | A2–A10 y correcciones auxiliares | Pendiente | Pendiente | C01–C05, C07–C09, C14 y hallazgos indicados en el handoff | A1 y discrepancia de política |
 | 1 | CHECKPOINT 1 | Pendiente | — | Informe `stage-1-report.md` y decisión escrita del propietario | Fase A completa |
 | 2 | B1–B7, D1–D2, X1, X4 | Bloqueado | — | CHECKPOINT 2 y protocolo B3 | Aprobación escrita de CHECKPOINT 1 |
 | 3 | B3 | Bloqueado | — | Experimento preregistrado, holdout una sola vez | Aprobación escrita de CHECKPOINT 2 |
@@ -26,3 +27,10 @@ Auditoría fusionada a `main`: `0073aefabb30a09a0d4f44a655576b3de8b42e5e`.
 - Discrepancia crítica de política: `qie-research/policy.py` todavía contiene capital de 1.000 EUR y riesgo de 5 EUR. La restricción escrita actual del propietario es 200 EUR y 1 EUR. No se habilitará ejecución; se corregirá en iniciativa separada antes de cualquier paper.
 
 Los scripts E06/E09/E07 son pruebas aisladas sin red y sin credenciales. Sus etiquetas `CONFIRMA` o `FAIL` describen el script, no sustituyen una prueba de integración ni autorizan operaciones.
+
+## A1: retirada de la ruta heredada
+
+- Antes: E08 `7/7` debilidades presentes; E06 T13 permitía `PASS` para una cuenta LIVE y T14 aceptaba precios sin marca temporal. El plugin raíz y `trader-broker` exponían `place_stock_order`.
+- Después: E08 `6/7` debilidades presentes; B1 pasa porque `trader-broker` ya no existe en el árbol activo. N1–N5 y P1 continúan fallando en código legado de lectura; QIE-AUD-801 queda **parcial** hasta E1. E06 T13/T14 pasan de `CONFIRMA` a `REFUTA` por retirada de `check.py` activo. T03 pasa a `CONFIRMA` tras corregir una exclusión de rutas que solo funcionaba en Unix; sigue sin existir llamador productivo de `record_settlement`.
+- `oms.flat_by` porta el plazo de cinco minutos antes del cierre verificado (15:55 ET en sesión regular; 12:55 ET en media sesión), y `build_intent`/`validate_intent` exigen recompensa/riesgo ≥1. El **scheduler de cancelación y aplanado aún no existe**: A4 sigue bloqueando paper.
+- El archivo histórico está en `docs/audit/multidisciplinary/archive/`, con manifiestos y skills renombrados. Su código no se importa en QIE ni se distribuye como plugin.

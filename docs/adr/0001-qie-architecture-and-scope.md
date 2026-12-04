@@ -120,7 +120,9 @@ than retuning on the holdout.
 
 ## Consequences
 
-- Existing CLI skills remain reference implementations and fixtures.
+- Las piezas `trader-*` restantes son legado de investigación, no componentes
+  instalables de QIE. La ruta heredada de órdenes, su plugin y sus tests fueron
+  archivados y deshabilitados en A1; solo se conservan para trazabilidad.
 - QIE initially favors clear in-process contracts over distributed complexity.
 - Data-provider, broker, capital/risk, and universe choices remain owner
   decisions; this ADR does not silently approve them.

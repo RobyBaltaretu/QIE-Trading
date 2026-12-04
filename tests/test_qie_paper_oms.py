@@ -75,6 +75,16 @@ class PaperOmsTests(unittest.TestCase):
                 with self.assertRaises(oms.OmsError):
                     self.intent(item)
 
+    def test_minimum_reward_risk_and_intraday_flat_deadline(self):
+        with self.assertRaises(oms.OmsError):
+            self.intent(release(target_price="40.79"))
+        self.assertEqual(oms.flat_by(datetime.datetime(2026, 12, 1, 21, tzinfo=UTC)),
+                         datetime.datetime(2026, 12, 1, 20, 55, tzinfo=UTC))
+        self.assertEqual(oms.flat_by(datetime.datetime(2026, 11, 27, 18, tzinfo=UTC)),
+                         datetime.datetime(2026, 11, 27, 17, 55, tzinfo=UTC))
+        with self.assertRaises(oms.OmsError):
+            oms.flat_by(datetime.datetime(2026, 12, 1, 21))
+
     def test_submit_unknown_reconciles_by_same_intent(self):
         intent = self.intent()
         oms.register_intent(self.connection, intent, NOW)

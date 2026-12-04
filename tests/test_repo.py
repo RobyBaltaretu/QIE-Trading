@@ -51,6 +51,23 @@ class Repo(unittest.TestCase):
         with open(os.path.join(ROOT, "qie-paper", "dashboard.py"), encoding="utf-8") as source:
             self.assertNotIn("\u2014", source.read())
 
+    def test_no_installable_legacy_broker_route(self):
+        for path in (".claude-plugin", "trader-broker", "trader-budget",
+                     "trader-risk/check.py", "trader-risk/SKILL.md"):
+            with self.subTest(path=path):
+                self.assertFalse(os.path.exists(os.path.join(ROOT, path)), path)
+        for directory in (name for name in os.listdir(ROOT)
+                          if name.startswith(("qie-", "trader-"))
+                          and os.path.isdir(os.path.join(ROOT, name))):
+            for name in os.listdir(os.path.join(ROOT, directory)):
+                if not name.endswith((".py", ".md", ".json")):
+                    continue
+                with open(os.path.join(ROOT, directory, name), encoding="utf-8") as source:
+                    text = source.read()
+                with self.subTest(path=directory + "/" + name):
+                    self.assertNotIn("place_stock_order", text)
+                    self.assertNotIn("alpaca-mcp-server", text)
+
 
 if __name__ == "__main__":
     unittest.main()
