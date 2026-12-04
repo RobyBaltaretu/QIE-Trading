@@ -7,6 +7,7 @@ Every sender is a local fake; nothing contacts Alpaca. Temporary SQLite files
 live under /tmp/qie-audit-E09/. Production code is imported, never modified.
 """
 
+import base64
 import datetime
 import http.client
 import importlib.util
@@ -561,6 +562,8 @@ def fi12_dashboard():
     t = threading.Thread(target=server.serve_forever, daemon=True)
     t.start()
     obs = {}
+    basic = "Basic " + base64.b64encode(
+        b"qie:correct-token-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx").decode("ascii")
     def get(path, headers):
         c = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
         c.request("GET", path, headers=headers)
@@ -575,15 +578,18 @@ def fi12_dashboard():
     obs["foreign_host_cf_like"] = get("/api/status", {"Host": "qie.public-domain.example",
                                                         "CF-Connecting-IP": "203.0.113.9"})[0]
     obs["private_no_token"] = get("/api/private/account", {})[0]
-    obs["private_wrong_token"] = get("/api/private/account", {"X-QIE-Operator-Token": "a" * 43})[0]
-    obs["private_ok_token"] = get("/api/private/account", {"X-QIE-Operator-Token": "correct-token-" + "x" * 32})[0]
+    obs["status_no_token"] = get("/api/status", {})[0]
+    obs["private_wrong_token"] = get("/api/private/account", {
+        "Authorization": basic, "X-QIE-Operator-Token": "a" * 43})[0]
+    obs["private_ok_token"] = get("/api/private/account", {
+        "Authorization": basic, "X-QIE-Operator-Token": "correct-token-" + "x" * 32})[0]
     obs["post"] = None
     c = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
     c.request("POST", "/api/status", body=b"{}")
     obs["post"] = c.getresponse().status
     c.close()
-    obs["traversal"] = get("/app/assets/index-..%2f..%2fconfig.py", {})[0]
-    obs["audit_bad"] = get("/api/audit?before=-1&x=1", {})[0]
+    obs["traversal"] = get("/app/assets/index-..%2f..%2fconfig.py", {"Authorization": basic})[0]
+    obs["audit_bad"] = get("/api/audit?before=-1&x=1", {"Authorization": basic})[0]
     try:
         dashboard.create_server(lambda: {}, host="0.0.0.0", port=0)
         obs["bind_0000"] = "accepted"
@@ -591,7 +597,8 @@ def fi12_dashboard():
         obs["bind_0000"] = "refused"
     server.shutdown()
     server.server_close()
-    exposed = obs["foreign_host_status"] == 200
+    exposed = (obs["foreign_host_status"] != 421 or obs["status_no_token"] != 401
+               or obs["private_ok_token"] != 200)
     record("FI-12", "Panel HTTP: Host ajeno (DNS rebinding / túnel), token, métodos",
            "Host no permitido -> 421/403; endpoints sensibles autenticados",
            json.dumps(obs), "FAIL" if exposed else "PASS",

@@ -1,8 +1,11 @@
 #!/usr/bin/env python3
 """Local-only, secret-free QIE paper operator dashboard."""
 
+import base64
+import binascii
 import json
 import os
+import re
 import sqlite3
 import threading
 import traceback
@@ -87,12 +90,42 @@ def handler(state_provider, evidence_provider=None, bars_provider=None,
             audit_provider=None, paper_provider=None, chart_provider=None,
             chart_summary_provider=None, research_provider=None,
             private_provider=None, private_auth=None, error_log_path=None,
-            quote_provider=None):
+            quote_provider=None, public_host=None):
     if not callable(state_provider):
         raise ValueError("dashboard state provider is required")
+    if public_host is not None and (not isinstance(public_host, str)
+            or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9.-]{0,251}[A-Za-z0-9]", public_host)
+            or "." not in public_host):
+        raise ValueError("QIE public host must be an explicit DNS name")
 
     class DashboardHandler(BaseHTTPRequestHandler):
         def do_GET(self):
+            port = self.server.server_port
+            accepted_hosts = {f"127.0.0.1:{port}", f"localhost:{port}",
+                              f"[::1]:{port}"}
+            if public_host is not None:
+                accepted_hosts.update({public_host.lower(), public_host.lower() + ":443"})
+            values = self.headers.get_all("Host", [])
+            if len(values) != 1 or values[0].lower() not in accepted_hosts:
+                self._send(421, "application/json", b'{"error":"host_not_allowed"}')
+                return
+            auth = self.headers.get("Authorization", "")
+            candidate = None
+            if auth.startswith("Basic ") and len(auth) < 512:
+                try:
+                    raw = base64.b64decode(auth[6:], validate=True).decode("ascii")
+                    username, candidate = raw.split(":", 1)
+                    if username != "qie":
+                        candidate = None
+                except (binascii.Error, UnicodeError, ValueError):
+                    candidate = None
+            try:
+                allowed = private_auth(candidate) is True if callable(private_auth) else False
+            except Exception:
+                allowed = False
+            if not allowed:
+                self._send(401, "application/json", b'{"error":"operator_access_required"}')
+                return
             try:
                 self._route_get()
             except Exception as exc:
@@ -222,6 +255,8 @@ def handler(state_provider, evidence_provider=None, bars_provider=None,
             self.send_header("Content-Type", content_type)
             self.send_header("Content-Length", str(len(body)))
             self.send_header("Cache-Control", "no-store")
+            if status == 401:
+                self.send_header("WWW-Authenticate", 'Basic realm="QIE Operator", charset="UTF-8"')
             csp = ("default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; "
                    "object-src 'none'; base-uri 'none'; frame-ancestors 'none'")
             if legacy:
@@ -246,14 +281,14 @@ def create_server(state_provider, host="127.0.0.1", port=8765, evidence_provider
                   bars_provider=None, audit_provider=None, paper_provider=None,
                   chart_provider=None, chart_summary_provider=None,
                   research_provider=None, private_provider=None, private_auth=None,
-                  error_log_path=None, quote_provider=None):
+                  error_log_path=None, quote_provider=None, public_host=None):
     if host not in {"127.0.0.1", "::1", "localhost"}:
         raise ValueError("QIE dashboard may bind only to loopback")
     return ThreadingHTTPServer((host, port), handler(
         state_provider, evidence_provider, bars_provider, audit_provider,
         paper_provider, chart_provider, chart_summary_provider,
         research_provider, private_provider, private_auth, error_log_path,
-        quote_provider,
+        quote_provider, public_host,
     ))
 
 
@@ -261,10 +296,10 @@ def serve(state_provider, host="127.0.0.1", port=8765, evidence_provider=None,
           bars_provider=None, audit_provider=None, paper_provider=None,
           chart_provider=None, chart_summary_provider=None,
           research_provider=None, private_provider=None, private_auth=None,
-          error_log_path=None, quote_provider=None):
+          error_log_path=None, quote_provider=None, public_host=None):
     server = create_server(
         state_provider, host, port, evidence_provider, bars_provider, audit_provider,
         paper_provider, chart_provider, chart_summary_provider,
         research_provider, private_provider, private_auth, error_log_path,
-        quote_provider)
+        quote_provider, public_host)
     server.serve_forever()

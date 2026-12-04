@@ -556,6 +556,7 @@ def main(argv=None):
                     private_provider=lambda: modules["paper_private"].capture(
                         secret_path, modules, datetime.datetime.now(datetime.timezone.utc)),
                     error_log_path=os.path.join(runtime_root, "dashboard-http-errors.jsonl"),
+                    public_host=os.environ.get("QIE_PANEL_HOST") or None,
                 )
             finally:
                 observer_stop.set()

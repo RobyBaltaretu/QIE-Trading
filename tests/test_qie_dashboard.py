@@ -1,3 +1,4 @@
+import base64
 import json
 import os
 import threading
@@ -13,6 +14,13 @@ from _load import load
 dashboard = load("qie-paper", "dashboard")
 
 
+def authed_urlopen(value, **kwargs):
+    request = (urllib.request.Request(value) if isinstance(value, str) else value)
+    basic = base64.b64encode(b"qie:valid-token").decode("ascii")
+    request.add_header("Authorization", "Basic " + basic)
+    return urllib.request.urlopen(request, **kwargs)
+
+
 class DashboardTests(unittest.TestCase):
     def test_unhandled_read_is_logged_without_error_details(self):
         with tempfile.TemporaryDirectory() as temporary:
@@ -22,12 +30,13 @@ class DashboardTests(unittest.TestCase):
                 raise RuntimeError("secret-marker")
 
             server = dashboard.create_server(
-                failing_status, port=0, error_log_path=path)
+                failing_status, port=0, error_log_path=path,
+                private_auth=lambda token: token == "valid-token")
             thread = threading.Thread(target=server.serve_forever, daemon=True)
             thread.start()
             try:
                 with self.assertRaises(urllib.error.HTTPError) as failed:
-                    urllib.request.urlopen(
+                    authed_urlopen(
                         "http://127.0.0.1:%d/api/status" % server.server_port)
                 self.assertEqual(failed.exception.code, 500)
                 self.assertEqual(failed.exception.read(), b'{"error":"internal_read_error"}')
@@ -45,6 +54,33 @@ class DashboardTests(unittest.TestCase):
     def test_secret_fields_are_rejected(self):
         with self.assertRaises(ValueError):
             dashboard._safe({"api_key": "never"})
+
+    def test_api_and_page_require_operator_auth_and_trusted_host(self):
+        server = dashboard.create_server(
+            lambda: {"mode": "RESEARCH_ONLY"}, port=0,
+            private_auth=lambda token: token == "valid-token")
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            base = "http://127.0.0.1:%d" % server.server_port
+            for path in ("/", "/api/status"):
+                with self.assertRaises(urllib.error.HTTPError) as denied:
+                    urllib.request.urlopen(base + path)
+                self.assertEqual(denied.exception.code, 401)
+                self.assertIn("Basic", denied.exception.headers["WWW-Authenticate"])
+                denied.exception.close()
+            foreign = urllib.request.Request(base + "/api/status",
+                                             headers={"Host": "foreign.example"})
+            with self.assertRaises(urllib.error.HTTPError) as denied_host:
+                authed_urlopen(foreign)
+            self.assertEqual(denied_host.exception.code, 421)
+            denied_host.exception.close()
+            with authed_urlopen(base + "/api/status") as response:
+                self.assertEqual(json.loads(response.read())["mode"], "RESEARCH_ONLY")
+        finally:
+            server.shutdown()
+            server.server_close()
+            thread.join()
 
     def test_slow_private_read_does_not_block_status(self):
         entered = threading.Event()
@@ -69,7 +105,7 @@ class DashboardTests(unittest.TestCase):
                 request = urllib.request.Request(
                     "http://127.0.0.1:%d/api/private/account" % server.server_port,
                     headers={"X-QIE-Operator-Token": "valid-token"})
-                with urllib.request.urlopen(request, timeout=4) as response:
+                with authed_urlopen(request, timeout=4) as response:
                     response.read()
             except Exception as exc:
                 errors.append(exc)
@@ -78,7 +114,7 @@ class DashboardTests(unittest.TestCase):
         pending.start()
         try:
             self.assertTrue(entered.wait(2))
-            with urllib.request.urlopen(
+            with authed_urlopen(
                     "http://127.0.0.1:%d/api/status" % server.server_port,
                     timeout=1) as response:
                 self.assertEqual(json.loads(response.read())["readiness"],
@@ -122,45 +158,45 @@ class DashboardTests(unittest.TestCase):
         thread = threading.Thread(target=server.serve_forever, daemon=True)
         thread.start()
         try:
-            with urllib.request.urlopen(
+            with authed_urlopen(
                     "http://127.0.0.1:%d/api/status" % server.server_port) as response:
                 payload = json.loads(response.read())
             self.assertEqual(payload["readiness"], "BLOCKED")
             self.assertEqual(response.headers["Cache-Control"], "no-store")
-            with urllib.request.urlopen(
+            with authed_urlopen(
                     "http://127.0.0.1:%d/api/evidence" % server.server_port) as entry:
                 self.assertEqual(json.loads(entry.read()), evidence)
                 self.assertEqual(entry.headers["Cache-Control"], "no-store")
-            with urllib.request.urlopen(
+            with authed_urlopen(
                     "http://127.0.0.1:%d/api/bars?symbol=SPY" % server.server_port) as entry:
                 self.assertEqual(json.loads(entry.read()), bars)
-            with urllib.request.urlopen(
+            with authed_urlopen(
                     "http://127.0.0.1:%d/api/audit" % server.server_port) as entry:
                 self.assertEqual(json.loads(entry.read()), audit)
-            with urllib.request.urlopen(
+            with authed_urlopen(
                     "http://127.0.0.1:%d/api/paper" % server.server_port) as entry:
                 self.assertEqual(json.loads(entry.read()), paper)
-            with urllib.request.urlopen(
+            with authed_urlopen(
                     "http://127.0.0.1:%d/api/chart?symbol=SPY&timeframe=5Min" % server.server_port) as entry:
                 self.assertEqual(json.loads(entry.read()), chart)
-            with urllib.request.urlopen(
+            with authed_urlopen(
                     "http://127.0.0.1:%d/api/chart-summary" % server.server_port) as entry:
                 self.assertEqual(json.loads(entry.read()), chart_summary)
             with self.assertRaises(urllib.error.HTTPError) as denied_quotes:
-                urllib.request.urlopen(
+                authed_urlopen(
                     "http://127.0.0.1:%d/api/quotes" % server.server_port)
             self.assertEqual(denied_quotes.exception.code, 401)
             denied_quotes.exception.close()
             request = urllib.request.Request(
                 "http://127.0.0.1:%d/api/quotes" % server.server_port,
                 headers={"X-QIE-Operator-Token": "valid-token"})
-            with urllib.request.urlopen(request) as entry:
+            with authed_urlopen(request) as entry:
                 self.assertEqual(json.loads(entry.read()), quotes)
-            with urllib.request.urlopen(
+            with authed_urlopen(
                     "http://127.0.0.1:%d/api/research-progress" % server.server_port) as entry:
                 self.assertEqual(json.loads(entry.read()), research)
             with self.assertRaises(urllib.error.HTTPError) as denied:
-                urllib.request.urlopen(
+                authed_urlopen(
                     "http://127.0.0.1:%d/api/private/account" % server.server_port)
             self.assertEqual(denied.exception.code, 401)
             denied.exception.close()
@@ -168,20 +204,20 @@ class DashboardTests(unittest.TestCase):
             request = urllib.request.Request(
                 "http://127.0.0.1:%d/api/private/account" % server.server_port,
                 headers={"X-QIE-Operator-Token": "valid-token"})
-            with urllib.request.urlopen(request) as entry:
+            with authed_urlopen(request) as entry:
                 self.assertEqual(json.loads(entry.read()), private)
             self.assertEqual(len(private_calls), 1)
             with self.assertRaises(urllib.error.HTTPError) as invalid_chart:
-                urllib.request.urlopen(
+                authed_urlopen(
                     "http://127.0.0.1:%d/api/chart?symbol=SPY" % server.server_port)
             self.assertEqual(invalid_chart.exception.code, 400)
             invalid_chart.exception.close()
             with self.assertRaises(urllib.error.HTTPError) as invalid:
-                urllib.request.urlopen(
+                authed_urlopen(
                     "http://127.0.0.1:%d/api/bars?bad=SPY" % server.server_port)
             self.assertEqual(invalid.exception.code, 400)
             invalid.exception.close()
-            with urllib.request.urlopen(
+            with authed_urlopen(
                     "http://127.0.0.1:%d/" % server.server_port) as page:
                 self.assertIn(b"QIE", page.read())
                 self.assertIn("script-src 'self'", page.headers["Content-Security-Policy"])
