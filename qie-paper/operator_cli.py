@@ -43,6 +43,8 @@ def _modules():
         "availability_collector", "availability_probe", "availability_store",
         "alpaca_adapter", "market_clock", "alpaca_calendar",
     )})
+    modules["risk_gateway"] = _load(
+        "gateway", os.path.join(os.path.dirname(HERE), "trader-risk"))
     return modules
 
 
@@ -119,7 +121,7 @@ def _run_paper_dry(args, runtime_item, secret_path, now, modules):
     finally:
         connection.close()
     fx, unused_hash = _read_verified_artifact("FX", "VERIFIED", readiness, modules)
-    unused_calendar, calendar_hash = _read_verified_artifact("CALENDAR", "VERIFIED", readiness, modules)
+    calendar, calendar_hash = _read_verified_artifact("CALENDAR", "VERIFIED", readiness, modules)
     quant, unused_hash = _read_verified_artifact("QUANT_GATE", "PASS", readiness, modules)
     with open(args.proposal, encoding="utf-8") as source:
         request = json.load(source)
@@ -145,6 +147,29 @@ def _run_paper_dry(args, runtime_item, secret_path, now, modules):
         connection.close()
     if stream.status != "HEALTHY":
         raise ValueError("dry-run requires a healthy stream for the proposal symbol")
+    quote_state = modules["quote_observation"].snapshot(
+        os.path.join(runtime_item.root, "quote-observation.json"), now)
+    quotes = [item for item in quote_state["items"]
+              if item.get("symbol") == proposal.symbol and item.get("status") == "OBSERVED"]
+    if quote_state["feed"] != "iex" or len(quotes) != 1:
+        raise ValueError("dry-run requires a current IEX quote for the proposal symbol")
+    quote = quotes[0]
+    gateway = modules["risk_gateway"]
+    session_open = any(
+        datetime.datetime.fromisoformat(row["open_at"]) <= now <
+        datetime.datetime.fromisoformat(row["close_at"])
+        for row in calendar["sessions"])
+    gateway_snapshot = gateway.RiskSnapshot(
+        gateway.SCHEMA_VERSION, "paper-dry-" + proposal.recommendation_id,
+        gateway.RESEARCH_ONLY, now, proposal.symbol, "LONG",
+        float(proposal.entry_price), float(proposal.stop_price),
+        float(proposal.target_price),
+        gateway.QuoteSnapshot(
+            proposal.symbol, float(quote["bid"]), float(quote["ask"]),
+            datetime.datetime.fromisoformat(quote["timestamp"]),
+            datetime.datetime.fromisoformat(quote_state["captured_at"]),
+            "IEX", "UNKNOWN"),
+        session_open, True, True, ledger.kill_switch)
     rows = []
     for row in fx["rates"]:
         rows.append(modules["ecb_fx"].FxRate(**{
@@ -167,7 +192,7 @@ def _run_paper_dry(args, runtime_item, secret_path, now, modules):
         runtime_item.reservations.backup(reservations)
         prepared = modules["paper_orchestrator"].prepare(
             proposal, sizing_request, modules["policy"].DEFAULT_POLICY.risk,
-            selected_fx, reservations, modules, now,
+            selected_fx, reservations, modules, now, gateway_snapshot,
         )
         result = modules["paper_orchestrator"].dry_run(
             prepared, credentials, modules["config"].research_network_config(True),
