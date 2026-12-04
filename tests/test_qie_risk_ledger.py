@@ -57,6 +57,14 @@ class RiskLedgerTests(unittest.TestCase):
         self.assertEqual(ledger._new_york_date(
             datetime.datetime(2026, 11, 1, 4, 30, tzinfo=UTC)), datetime.date(2026, 11, 1))
 
+    def test_weekly_budget_rolls_over_on_new_york_monday(self):
+        friday = datetime.datetime(2026, 12, 4, 15, tzinfo=UTC)
+        ledger.record_settlement(self.connection, "e" * 64, "2026-12-04", -300, friday)
+        sunday_evening = datetime.datetime(2026, 12, 7, 0, 30, tzinfo=UTC)
+        monday_morning = datetime.datetime(2026, 12, 7, 5, 30, tzinfo=UTC)
+        self.assertEqual(ledger.state(self.connection, sunday_evening).weekly_loss_minor, 300)
+        self.assertEqual(ledger.state(self.connection, monday_morning).weekly_loss_minor, 0)
+
     def test_existing_unversioned_settlement_is_not_revalued(self):
         path = os.path.join(self.temp.name, "legacy.sqlite3")
         connection = ledger.connect(path)
