@@ -90,17 +90,21 @@ def r1():
 # ---------------------------------------------------------------- R2/R3
 def r2():
     lock_module = load("qie-paper", "process_lock")
+    cli_module = load("qie-paper", "operator_cli")
     path = os.path.join(WORK, "runtime", "qie-paper.lock")
     if os.path.exists(path):
         os.unlink(path)
     dashboard_lock = lock_module.ProcessLock(path).acquire()   # 'dashboard' lo mantiene
     try:
-        # operator_cli 'kill-switch' usa el MISMO lock_path (operator_cli.py:328-338).
-        # Simulamos otro proceso: el pid del fichero es el nuestro (vivo).
+        # Exercise the actual CLI, rather than assuming it must acquire this lock.
         try:
-            lock_module.ProcessLock(path).acquire()
-            outcome = "kill-switch adquirio el lock (no reproducido)"
-        except lock_module.ProcessLockError as exc:
+            import contextlib
+            import io
+            with contextlib.redirect_stdout(io.StringIO()):
+                result = cli_module.main(["--runtime-root", os.path.dirname(path),
+                                          "kill-switch", "--reason", "E07 R2 test"])
+            outcome = "kill-switch CLI result=%s" % result
+        except Exception as exc:
             outcome = "kill-switch BLOQUEADO: %s" % exc
     finally:
         dashboard_lock.release()
@@ -122,9 +126,12 @@ def _stale_contender(args):
     while time.time() < barrier_at:
         pass
     try:
-        lock_module.ProcessLock(path).acquire()
-        time.sleep(0.5)  # mantiene el lock (no lo libera) mientras el otro intenta
-        return "ADQUIRIDO pid=%d" % os.getpid()
+        held = lock_module.ProcessLock(path).acquire()
+        try:
+            time.sleep(0.5)  # Keep the OS descriptor alive during contention.
+            return "ADQUIRIDO pid=%d" % os.getpid()
+        finally:
+            held.release()
     except lock_module.ProcessLockError as exc:
         return "rechazado: %s" % exc
 

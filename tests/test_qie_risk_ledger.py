@@ -40,6 +40,14 @@ class RiskLedgerTests(unittest.TestCase):
         self.assertTrue(ledger.state(self.connection, NOW).kill_switch)
         self.assertEqual(ledger.verify(self.connection)[1], 3)
 
+    def test_kill_latch_survives_clock_rollback_and_event_deletion(self):
+        ledger.activate_kill_switch(self.connection, "operator stop", NOW)
+        self.assertTrue(ledger.state(self.connection, NOW - datetime.timedelta(days=1)).kill_switch)
+        self.connection.execute("DELETE FROM paper_risk_events")
+        self.assertTrue(ledger.state(self.connection, NOW).kill_switch)
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.connection.execute("DELETE FROM paper_kill_latch")
+
     def test_new_york_risk_day_does_not_reset_at_utc_midnight(self):
         ledger.record_settlement(self.connection, "a" * 64, "2026-12-01", -300, NOW)
         later = datetime.datetime(2026, 12, 2, 0, 30, tzinfo=UTC)
