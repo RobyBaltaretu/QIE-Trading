@@ -1,0 +1,467 @@
+{
+ "pytest_exit": 0,
+ "files": [
+  {
+   "file": "qie-paper/alpaca_client.py",
+   "executable": 160,
+   "executed": 136,
+   "pct": 85.0
+  },
+  {
+   "file": "qie-paper/alpaca_stream.py",
+   "executable": 158,
+   "executed": 108,
+   "pct": 68.4
+  },
+  {
+   "file": "qie-paper/bracket_reconciliation.py",
+   "executable": 95,
+   "executed": 81,
+   "pct": 85.3
+  },
+  {
+   "file": "qie-paper/broker_preflight.py",
+   "executable": 53,
+   "executed": 49,
+   "pct": 92.5
+  },
+  {
+   "file": "qie-paper/chart_history.py",
+   "executable": 212,
+   "executed": 165,
+   "pct": 77.8
+  },
+  {
+   "file": "qie-paper/config.py",
+   "executable": 78,
+   "executed": 71,
+   "pct": 91.0
+  },
+  {
+   "file": "qie-paper/dashboard.py",
+   "executable": 208,
+   "executed": 150,
+   "pct": 72.1
+  },
+  {
+   "file": "qie-paper/dashboard_reads.py",
+   "executable": 73,
+   "executed": 72,
+   "pct": 98.6
+  },
+  {
+   "file": "qie-paper/execution.py",
+   "executable": 125,
+   "executed": 105,
+   "pct": 84.0
+  },
+  {
+   "file": "qie-paper/observability.py",
+   "executable": 117,
+   "executed": 108,
+   "pct": 92.3
+  },
+  {
+   "file": "qie-paper/oms.py",
+   "executable": 602,
+   "executed": 536,
+   "pct": 89.0
+  },
+  {
+   "file": "qie-paper/operator_access.py",
+   "executable": 60,
+   "executed": 44,
+   "pct": 73.3
+  },
+  {
+   "file": "qie-paper/operator_cli.py",
+   "executable": 373,
+   "executed": 54,
+   "pct": 14.5
+  },
+  {
+   "file": "qie-paper/paper_observation.py",
+   "executable": 87,
+   "executed": 60,
+   "pct": 69.0
+  },
+  {
+   "file": "qie-paper/paper_orchestrator.py",
+   "executable": 149,
+   "executed": 138,
+   "pct": 92.6
+  },
+  {
+   "file": "qie-paper/paper_private.py",
+   "executable": 95,
+   "executed": 64,
+   "pct": 67.4
+  },
+  {
+   "file": "qie-paper/performance.py",
+   "executable": 154,
+   "executed": 137,
+   "pct": 89.0
+  },
+  {
+   "file": "qie-paper/preflight.py",
+   "executable": 184,
+   "executed": 172,
+   "pct": 93.5
+  },
+  {
+   "file": "qie-paper/process_lock.py",
+   "executable": 61,
+   "executed": 43,
+   "pct": 70.5
+  },
+  {
+   "file": "qie-paper/read_only_validation.py",
+   "executable": 91,
+   "executed": 86,
+   "pct": 94.5
+  },
+  {
+   "file": "qie-paper/readiness.py",
+   "executable": 38,
+   "executed": 38,
+   "pct": 100.0
+  },
+  {
+   "file": "qie-paper/readiness_registry.py",
+   "executable": 121,
+   "executed": 113,
+   "pct": 93.4
+  },
+  {
+   "file": "qie-paper/recommendation.py",
+   "executable": 237,
+   "executed": 225,
+   "pct": 94.9
+  },
+  {
+   "file": "qie-paper/recovery.py",
+   "executable": 30,
+   "executed": 29,
+   "pct": 96.7
+  },
+  {
+   "file": "qie-paper/research_supervisor.py",
+   "executable": 369,
+   "executed": 251,
+   "pct": 68.0
+  },
+  {
+   "file": "qie-paper/reservations.py",
+   "executable": 158,
+   "executed": 131,
+   "pct": 82.9
+  },
+  {
+   "file": "qie-paper/risk_ledger.py",
+   "executable": 141,
+   "executed": 127,
+   "pct": 90.1
+  },
+  {
+   "file": "qie-paper/runtime.py",
+   "executable": 127,
+   "executed": 111,
+   "pct": 87.4
+  },
+  {
+   "file": "qie-paper/secret_store.py",
+   "executable": 111,
+   "executed": 65,
+   "pct": 58.6
+  },
+  {
+   "file": "qie-paper/snapshots.py",
+   "executable": 121,
+   "executed": 103,
+   "pct": 85.1
+  },
+  {
+   "file": "qie-paper/stream_health.py",
+   "executable": 206,
+   "executed": 195,
+   "pct": 94.7
+  },
+  {
+   "file": "qie-paper/stream_runtime.py",
+   "executable": 112,
+   "executed": 99,
+   "pct": 88.4
+  },
+  {
+   "file": "qie-paper/stream_service.py",
+   "executable": 136,
+   "executed": 97,
+   "pct": 71.3
+  },
+  {
+   "file": "qie-paper/stream_supervisor.py",
+   "executable": 102,
+   "executed": 92,
+   "pct": 90.2
+  },
+  {
+   "file": "qie-paper/trade_updates.py",
+   "executable": 109,
+   "executed": 91,
+   "pct": 83.5
+  },
+  {
+   "file": "qie-research/alpaca_adapter.py",
+   "executable": 178,
+   "executed": 152,
+   "pct": 85.4
+  },
+  {
+   "file": "qie-research/alpaca_calendar.py",
+   "executable": 70,
+   "executed": 57,
+   "pct": 81.4
+  },
+  {
+   "file": "qie-research/alpaca_dataset.py",
+   "executable": 186,
+   "executed": 171,
+   "pct": 91.9
+  },
+  {
+   "file": "qie-research/alpaca_fetch.py",
+   "executable": 81,
+   "executed": 65,
+   "pct": 80.2
+  },
+  {
+   "file": "qie-research/alpaca_minute.py",
+   "executable": 48,
+   "executed": 42,
+   "pct": 87.5
+  },
+  {
+   "file": "qie-research/artifact_io.py",
+   "executable": 63,
+   "executed": 51,
+   "pct": 81.0
+  },
+  {
+   "file": "qie-research/availability_collector.py",
+   "executable": 60,
+   "executed": 52,
+   "pct": 86.7
+  },
+  {
+   "file": "qie-research/availability_probe.py",
+   "executable": 196,
+   "executed": 175,
+   "pct": 89.3
+  },
+  {
+   "file": "qie-research/availability_store.py",
+   "executable": 44,
+   "executed": 42,
+   "pct": 95.5
+  },
+  {
+   "file": "qie-research/backtest.py",
+   "executable": 328,
+   "executed": 292,
+   "pct": 89.0
+  },
+  {
+   "file": "qie-research/bootstrap.py",
+   "executable": 188,
+   "executed": 171,
+   "pct": 91.0
+  },
+  {
+   "file": "qie-research/certification.py",
+   "executable": 228,
+   "executed": 210,
+   "pct": 92.1
+  },
+  {
+   "file": "qie-research/code_provenance.py",
+   "executable": 37,
+   "executed": 0,
+   "pct": 0.0
+  },
+  {
+   "file": "qie-research/dataset_store.py",
+   "executable": 144,
+   "executed": 120,
+   "pct": 83.3
+  },
+  {
+   "file": "qie-research/ecb_fx.py",
+   "executable": 97,
+   "executed": 71,
+   "pct": 73.2
+  },
+  {
+   "file": "qie-research/experiment_registry.py",
+   "executable": 213,
+   "executed": 186,
+   "pct": 87.3
+  },
+  {
+   "file": "qie-research/features.py",
+   "executable": 204,
+   "executed": 189,
+   "pct": 92.6
+  },
+  {
+   "file": "qie-research/market_clock.py",
+   "executable": 224,
+   "executed": 201,
+   "pct": 89.7
+  },
+  {
+   "file": "qie-research/operator_cli.py",
+   "executable": 475,
+   "executed": 61,
+   "pct": 12.8
+  },
+  {
+   "file": "qie-research/point_in_time.py",
+   "executable": 311,
+   "executed": 271,
+   "pct": 87.1
+  },
+  {
+   "file": "qie-research/policy.py",
+   "executable": 156,
+   "executed": 143,
+   "pct": 91.7
+  },
+  {
+   "file": "qie-research/quant_metrics.py",
+   "executable": 97,
+   "executed": 86,
+   "pct": 88.7
+  },
+  {
+   "file": "qie-research/quant_orchestrator.py",
+   "executable": 110,
+   "executed": 104,
+   "pct": 94.5
+  },
+  {
+   "file": "qie-research/regime.py",
+   "executable": 223,
+   "executed": 208,
+   "pct": 93.3
+  },
+  {
+   "file": "qie-research/replay_pipeline.py",
+   "executable": 239,
+   "executed": 224,
+   "pct": 93.7
+  },
+  {
+   "file": "qie-research/sizing.py",
+   "executable": 207,
+   "executed": 188,
+   "pct": 90.8
+  },
+  {
+   "file": "qie-research/strategies.py",
+   "executable": 319,
+   "executed": 274,
+   "pct": 85.9
+  },
+  {
+   "file": "qie-research/universe.py",
+   "executable": 107,
+   "executed": 93,
+   "pct": 86.9
+  },
+  {
+   "file": "qie-research/validation.py",
+   "executable": 164,
+   "executed": 153,
+   "pct": 93.3
+  },
+  {
+   "file": "trader-analyst/facts.py",
+   "executable": 419,
+   "executed": 372,
+   "pct": 88.8
+  },
+  {
+   "file": "trader-pelosi/ptr.py",
+   "executable": 437,
+   "executed": 354,
+   "pct": 81.0
+  },
+  {
+   "file": "trader-broker/ticket.py",
+   "executable": 561,
+   "executed": 517,
+   "pct": 92.2
+  },
+  {
+   "file": "trader-risk/check.py",
+   "executable": 661,
+   "executed": 624,
+   "pct": 94.4
+  },
+  {
+   "file": "trader-risk/gateway.py",
+   "executable": 154,
+   "executed": 151,
+   "pct": 98.1
+  },
+  {
+   "file": "trader-risk/reservations.py",
+   "executable": 815,
+   "executed": 694,
+   "pct": 85.2
+  },
+  {
+   "file": "trader-timemachine/timemachine.py",
+   "executable": 729,
+   "executed": 690,
+   "pct": 94.7
+  },
+  {
+   "file": "trader-budget/size.py",
+   "executable": 671,
+   "executed": 612,
+   "pct": 91.2
+  },
+  {
+   "file": "trader-alerts/alerts.py",
+   "executable": 618,
+   "executed": 567,
+   "pct": 91.7
+  },
+  {
+   "file": "trader-entry/entry.py",
+   "executable": 744,
+   "executed": 685,
+   "pct": 92.1
+  },
+  {
+   "file": "trader-exit/exit.py",
+   "executable": 578,
+   "executed": 485,
+   "pct": 83.9
+  },
+  {
+   "file": "trader-news/news.py",
+   "executable": 409,
+   "executed": 365,
+   "pct": 89.2
+  },
+  {
+   "file": "trader-scanner/scan.py",
+   "executable": 823,
+   "executed": 758,
+   "pct": 92.1
+  }
+ ]
+}

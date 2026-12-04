@@ -1,0 +1,7 @@
+{
+ "dimension": "Viabilidad y experiencia operativa",
+ "score_0_10": 3,
+ "criteria": "Producto: propuesta de valor alcanzable, universo operable, potencia y horizonte de evidencia, costes, dependencias, independencia de infraestructura (60 %); UX y veracidad del frontend: datos reales, estados, explicabilidad, errores (40 %).",
+ "coverage_pct": 90,
+ "justification": "Frontend honesto y robusto: sin mocks ni PnL inventado, supresión de datos caducados, ticket desactivado, token de operador en memoria, accesibilidad cuidada (≈7/10 en esa parte). Pero el producto no puede cumplir su objetivo: universo observado inoperable con 1 acción entera y 50 EUR por símbolo (QIE-AUD-1000, reproducido); sin potencia estadística ni recorrido económico (QIE-AUD-1003); acceso remoto por el túnel de KOGNIT (QIE-AUD-1002, probable); sin explicabilidad de decisiones (QIE-AUD-1005); métricas de progreso e integridad engañosas (QIE-AUD-1006/1007). Viabilidad ≈1-2/10. Ponderado ≈3/10."
+}

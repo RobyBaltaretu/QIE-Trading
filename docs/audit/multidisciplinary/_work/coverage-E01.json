@@ -1,0 +1,352 @@
+[
+ {
+  "file": "qie-research/strategies.py",
+  "lines_reviewed": "1-384",
+  "functions_reviewed": [
+   "_validate_context",
+   "_signal",
+   "_gated",
+   "orb_long",
+   "_vwap_and_atr",
+   "vwap_pullback_long",
+   "mean_reversion_long",
+   "validate_signal"
+  ],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-100",
+   "QIE-AUD-107",
+   "QIE-AUD-109",
+   "QIE-AUD-114"
+  ],
+  "tests_run": [
+   "E01_replay_horizon.py",
+   "E01_orb_fixture_scan.py",
+   "E01_synthetic_pipeline.py",
+   "E01_regime_vol.py"
+  ],
+  "limitations": "sin datos reales"
+ },
+ {
+  "file": "qie-research/features.py",
+  "lines_reviewed": "1-241",
+  "functions_reviewed": [
+   "compute_core_features",
+   "compute_opening_features",
+   "validate_feature_vector"
+  ],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-105"
+  ],
+  "tests_run": [
+   "E01_regime_vol.py",
+   "E01_orb_fixture_scan.py"
+  ],
+  "limitations": ""
+ },
+ {
+  "file": "qie-research/regime.py",
+  "lines_reviewed": "1-264",
+  "functions_reviewed": [
+   "classify_regime",
+   "strategy_compatibility",
+   "validate_regime_result"
+  ],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-104",
+   "QIE-AUD-108"
+  ],
+  "tests_run": [
+   "E01_regime_vol.py"
+  ],
+  "limitations": ""
+ },
+ {
+  "file": "qie-research/universe.py",
+  "lines_reviewed": "1-128",
+  "functions_reviewed": [
+   "select"
+  ],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-106"
+  ],
+  "tests_run": [],
+  "limitations": "no ejecutado con datos reales"
+ },
+ {
+  "file": "qie-research/quant_orchestrator.py",
+  "lines_reviewed": "1-133",
+  "functions_reviewed": [
+   "run"
+  ],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-102"
+  ],
+  "tests_run": [],
+  "limitations": "estadística en detalle delegada a E03"
+ },
+ {
+  "file": "qie-research/replay_pipeline.py",
+  "lines_reviewed": "1-289",
+  "functions_reviewed": [
+   "_snapshot",
+   "_context",
+   "_one_series",
+   "generate"
+  ],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-100",
+   "QIE-AUD-101",
+   "QIE-AUD-102",
+   "QIE-AUD-103",
+   "QIE-AUD-106",
+   "QIE-AUD-110",
+   "QIE-AUD-111"
+  ],
+  "tests_run": [
+   "E01_replay_horizon.py",
+   "E01_orb_fixture_scan.py",
+   "E01_synthetic_pipeline.py",
+   "E01_regime_vol.py"
+  ],
+  "limitations": "secundario, leído íntegro"
+ },
+ {
+  "file": "qie-research/backtest.py",
+  "lines_reviewed": "1-390",
+  "functions_reviewed": [
+   "simulate_trade",
+   "_cost_breakdown",
+   "build_replay_dataset"
+  ],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-100",
+   "QIE-AUD-103",
+   "QIE-AUD-112"
+  ],
+  "tests_run": [
+   "E01_replay_horizon.py",
+   "E01_orb_fixture_scan.py",
+   "E01_synthetic_pipeline.py",
+   "E01_regime_vol.py"
+  ],
+  "limitations": "secundario"
+ },
+ {
+  "file": "qie-research/sizing.py",
+  "lines_reviewed": "130-250",
+  "functions_reviewed": [
+   "size_long"
+  ],
+  "status": "parcial",
+  "findings": [
+   "QIE-AUD-111"
+  ],
+  "tests_run": [],
+  "limitations": "solo núcleo de sizing"
+ },
+ {
+  "file": "qie-research/operator_cli.py",
+  "lines_reviewed": "200-240,400-480",
+  "functions_reviewed": [
+   "pipeline-generate-batch"
+  ],
+  "status": "parcial",
+  "findings": [
+   "QIE-AUD-108"
+  ],
+  "tests_run": [],
+  "limitations": ""
+ },
+ {
+  "file": "qie-paper/oms.py",
+  "lines_reviewed": "195-271",
+  "functions_reviewed": [
+   "build_intent",
+   "alpaca_bracket_payload"
+  ],
+  "status": "parcial",
+  "findings": [
+   "QIE-AUD-100"
+  ],
+  "tests_run": [],
+  "limitations": "semántica Alpaca para E04"
+ },
+ {
+  "file": "docs/contracts/mvp-strategies-v1.md",
+  "lines_reviewed": "1-19",
+  "functions_reviewed": [],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-100",
+   "QIE-AUD-107"
+  ],
+  "tests_run": [],
+  "limitations": ""
+ },
+ {
+  "file": "docs/contracts/feature-engine-v1.md",
+  "lines_reviewed": "1-14",
+  "functions_reviewed": [],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-105"
+  ],
+  "tests_run": [],
+  "limitations": ""
+ },
+ {
+  "file": "docs/contracts/regime-baseline-v1.md",
+  "lines_reviewed": "1-17",
+  "functions_reviewed": [],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-104"
+  ],
+  "tests_run": [],
+  "limitations": ""
+ },
+ {
+  "file": "docs/contracts/quant-orchestrator-v1.md",
+  "lines_reviewed": "1-30",
+  "functions_reviewed": [],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-102"
+  ],
+  "tests_run": [],
+  "limitations": ""
+ },
+ {
+  "file": "docs/adr/0003-research-operating-policy.md",
+  "lines_reviewed": "1-45",
+  "functions_reviewed": [],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-106"
+  ],
+  "tests_run": [],
+  "limitations": ""
+ },
+ {
+  "file": "tests/test_qie_strategies.py",
+  "lines_reviewed": "1-136",
+  "functions_reviewed": [],
+  "status": "completo",
+  "findings": [],
+  "tests_run": [],
+  "limitations": "tests solo mecánicos; no cubren horizonte ni costes"
+ },
+ {
+  "file": "tests/test_qie_features.py",
+  "lines_reviewed": "1-84",
+  "functions_reviewed": [],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-105"
+  ],
+  "tests_run": [],
+  "limitations": ""
+ },
+ {
+  "file": "tests/test_qie_regime.py",
+  "lines_reviewed": "1-107",
+  "functions_reviewed": [],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-104"
+  ],
+  "tests_run": [],
+  "limitations": ""
+ },
+ {
+  "file": "tests/test_qie_universe.py",
+  "lines_reviewed": "1-48",
+  "functions_reviewed": [],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-106"
+  ],
+  "tests_run": [],
+  "limitations": ""
+ },
+ {
+  "file": "tests/test_qie_quant_orchestrator.py",
+  "lines_reviewed": "1-81",
+  "functions_reviewed": [],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-102"
+  ],
+  "tests_run": [],
+  "limitations": "series sintéticas constantes"
+ },
+ {
+  "file": "tests/test_qie_replay_pipeline.py",
+  "lines_reviewed": "1-90",
+  "functions_reviewed": [],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-100"
+  ],
+  "tests_run": [],
+  "limitations": ""
+ },
+ {
+  "file": "trader-scanner/scan.py",
+  "lines_reviewed": "1-139,480-741",
+  "functions_reviewed": [
+   "find_setups",
+   "rsi",
+   "scan_daily",
+   "orb_candidate",
+   "orb_hit",
+   "scan_orb",
+   "orb_window"
+  ],
+  "status": "parcial",
+  "findings": [
+   "QIE-AUD-113"
+  ],
+  "tests_run": [
+   "E01_orb_fixture_scan.py (fixture)"
+  ],
+  "limitations": "red/CLI no revisados"
+ },
+ {
+  "file": "trader-entry/entry.py",
+  "lines_reviewed": "1-80,397-564",
+  "functions_reviewed": [
+   "evaluate",
+   "early_cutoff"
+  ],
+  "status": "parcial",
+  "findings": [
+   "QIE-AUD-113",
+   "QIE-AUD-109"
+  ],
+  "tests_run": [],
+  "limitations": "watch loop/red no revisados"
+ },
+ {
+  "file": "trader-exit/exit.py",
+  "lines_reviewed": "1-75,270-336,469-484",
+  "functions_reviewed": [
+   "compute",
+   "atr_of"
+  ],
+  "status": "parcial",
+  "findings": [
+   "QIE-AUD-113",
+   "QIE-AUD-109"
+  ],
+  "tests_run": [],
+  "limitations": ""
+ }
+]

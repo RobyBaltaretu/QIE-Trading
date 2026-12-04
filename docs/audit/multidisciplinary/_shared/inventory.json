@@ -1,0 +1,2141 @@
+{
+ "commit": "0c8ad5b99e0a1ec67931d8dd36df8a96af5583c7",
+ "files": [
+  {
+   "path": ".claude-plugin/marketplace.json",
+   "lines": 18,
+   "bytes": 787,
+   "sha256": "0f196e3aa28f826c9e73960e72636be3e30ef5bf06e464626533a2d56ee33397",
+   "ext": ".json",
+   "criticality": "C4-meta"
+  },
+  {
+   "path": ".claude-plugin/plugin.json",
+   "lines": 22,
+   "bytes": 665,
+   "sha256": "38b1716fe9e733829a83887e5dcd7f0410f15282f6ff544669efefc27c77342c",
+   "ext": ".json",
+   "criticality": "C4-meta"
+  },
+  {
+   "path": ".gitignore",
+   "lines": 4,
+   "bytes": 77,
+   "sha256": "93efa92cf7cadd5caf0cca48d411f54a7784a2730a9d2f310cfcb05890c979c4",
+   "ext": "-",
+   "criticality": "C4-meta"
+  },
+  {
+   "path": "LICENSE",
+   "lines": 21,
+   "bytes": 1073,
+   "sha256": "857c8d5276809c8196b3cd7cb3300324768bfc562b2b6281b06d6865058e186c",
+   "ext": "-",
+   "criticality": "C4-meta"
+  },
+  {
+   "path": "README.md",
+   "lines": 216,
+   "bytes": 11216,
+   "sha256": "ec48389fea2edf82769cde46ceec9c11438bcb26739ffe4d787e642ec7729f1f",
+   "ext": ".md",
+   "criticality": "C4-meta"
+  },
+  {
+   "path": "audit-tests/test_a02_safety_contract.py",
+   "lines": 88,
+   "bytes": 3272,
+   "sha256": "82b8dbf46fc793d05db3d38ad14901e9138aa80feb4d3c37a55a78dda514dba1",
+   "ext": ".py",
+   "criticality": "T-pruebas"
+  },
+  {
+   "path": "docs/adr/0001-qie-architecture-and-scope.md",
+   "lines": 128,
+   "bytes": 5693,
+   "sha256": "9f9a680583d7e405bddfb4df0449d6e8a4bc62ffe63c14327fcf903d28b4627c",
+   "ext": ".md",
+   "criticality": "D-documentaci\u00f3n"
+  },
+  {
+   "path": "docs/adr/0002-reservation-storage-backend.md",
+   "lines": 112,
+   "bytes": 6314,
+   "sha256": "f87589f9c4d1754746cb61fe0e646a0df54496b2596f0a18899f68fccbd1ce8e",
+   "ext": ".md",
+   "criticality": "D-documentaci\u00f3n"
+  },
+  {
+   "path": "docs/adr/0003-research-operating-policy.md",
+   "lines": 45,
+   "bytes": 1826,
+   "sha256": "12cdbeb33c137492d8e02192ceb16b2a8bbb65bae69ec4882a9f859330c22f73",
+   "ext": ".md",
+   "criticality": "D-documentaci\u00f3n"
+  },
+  {
+   "path": "docs/adr/0004-paper-program-authorization.md",
+   "lines": 23,
+   "bytes": 1062,
+   "sha256": "7c48c21e8f459ce7264f764a2cd106cc01e71a764befffeee7e0fae0592e89c7",
+   "ext": ".md",
+   "criticality": "D-documentaci\u00f3n"
+  },
+  {
+   "path": "docs/contracts/alpaca-dataset-stream-performance-v1.md",
+   "lines": 24,
+   "bytes": 1366,
+   "sha256": "34334e322a899420e28b4ccb1c66ea8a01b6915b2925e8ec2a23620bf8afb7fb",
+   "ext": ".md",
+   "criticality": "D-documentaci\u00f3n"
+  },
+  {
+   "path": "docs/contracts/alpaca-iex-history-v1.md",
+   "lines": 16,
+   "bytes": 931,
+   "sha256": "db174754e38cefc426dbbacb105b17d163cc784ec333d9d32d70a7fb1aab01ce",
+   "ext": ".md",
+   "criticality": "D-documentaci\u00f3n"
+  },
+  {
+   "path": "docs/contracts/availability-evidence-v1.md",
+   "lines": 30,
+   "bytes": 1849,
+   "sha256": "8cf1ea4c40b5c50885eeb6edd6877b1a44204feefc7cea8f1d4488daf95f73e1",
+   "ext": ".md",
+   "criticality": "D-documentaci\u00f3n"
+  },
+  {
+   "path": "docs/contracts/backtest-v1.md",
+   "lines": 50,
+   "bytes": 2133,
+   "sha256": "cbbc81f2327f6601d63f2694991518d875ad89d61c9c67133052f82ae6a190e4",
+   "ext": ".md",
+   "criticality": "D-documentaci\u00f3n"
+  },
+  {
+   "path": "docs/contracts/block-bootstrap-v1.md",
+   "lines": 16,
+   "bytes": 902,
+   "sha256": "c8398191458dc99949a4c1e2f61d6455066d48f0449167f88caf03c0c9bec549",
+   "ext": ".md",
+   "criticality": "D-documentaci\u00f3n"
+  },
+  {
+   "path": "docs/contracts/certification-gates-v1.md",
+   "lines": 27,
+   "bytes": 1315,
+   "sha256": "57a60628e06986db00d87712e5dc00bf3ee4695cf167204a8839482947ee3d36",
+   "ext": ".md",
+   "criticality": "D-documentaci\u00f3n"
+  },
+  {
+   "path": "docs/contracts/experiment-registry-v1.md",
+   "lines": 15,
+   "bytes": 775,
+   "sha256": "146fdbe7710532bd1e2a4803aa9853fed21e3c6cf2d88a0d2f125ec3037e9958",
+   "ext": ".md",
+   "criticality": "D-documentaci\u00f3n"
+  },
+  {
+   "path": "docs/contracts/feature-engine-v1.md",
+   "lines": 14,
+   "bytes": 724,
+   "sha256": "a25a58ba456f0dabdcaa2e9421c2f43b239a4cc8aa630e86550d285c05969bc4",
+   "ext": ".md",
+   "criticality": "D-documentaci\u00f3n"
+  },
+  {
+   "path": "docs/contracts/market-clock-stream-v1.md",
+   "lines": 16,
+   "bytes": 865,
+   "sha256": "0dc3ec5bdd37a96cc17210479154db1010a066d02ead78bf6197f8ccf5047c76",
+   "ext": ".md",
+   "criticality": "D-documentaci\u00f3n"
+  },
+  {
+   "path": "docs/contracts/mvp-strategies-v1.md",
+   "lines": 19,
+   "bytes": 1087,
+   "sha256": "e5e293da54e34a5230832b6c1ae32713000175cd27228b88393c7cbc4f500a01",
+   "ext": ".md",
+   "criticality": "D-documentaci\u00f3n"
+  },
+  {
+   "path": "docs/contracts/operational-evidence-v1.md",
+   "lines": 51,
+   "bytes": 2577,
+   "sha256": "01e54364c29a2b60039e25c4091dfc2d7f84c3e589e182231777952b8239dc12",
+   "ext": ".md",
+   "criticality": "D-documentaci\u00f3n"
+  },
+  {
+   "path": "docs/contracts/paper-oms-v1.md",
+   "lines": 33,
+   "bytes": 1837,
+   "sha256": "f3327f739e64c0ee0227348c88541bd2e8ad46966419e64f7f0bad93fae60855",
+   "ext": ".md",
+   "criticality": "D-documentaci\u00f3n"
+  },
+  {
+   "path": "docs/contracts/paper-recommendation-preflight-v1.md",
+   "lines": 17,
+   "bytes": 995,
+   "sha256": "398f533fde42ac4352a8c03758aff7b9274057ebb6ac4c53f3f93950209e4783",
+   "ext": ".md",
+   "criticality": "D-documentaci\u00f3n"
+  },
+  {
+   "path": "docs/contracts/paper-reservation-snapshots-readiness-v1.md",
+   "lines": 27,
+   "bytes": 1595,
+   "sha256": "4e46a5664fc5051a79e80ebf17b6fb6850d0f27b3801a71199050f8bf40f625c",
+   "ext": ".md",
+   "criticality": "D-documentaci\u00f3n"
+  },
+  {
+   "path": "docs/contracts/quant-orchestrator-v1.md",
+   "lines": 30,
+   "bytes": 1466,
+   "sha256": "76e27ffb7fca4ebcea5abd730f785915aafdd02e8998a4aa237f43fa8650c9b9",
+   "ext": ".md",
+   "criticality": "D-documentaci\u00f3n"
+  },
+  {
+   "path": "docs/contracts/regime-baseline-v1.md",
+   "lines": 17,
+   "bytes": 932,
+   "sha256": "3b972c2214a09e7c1441d06434dd82027b2cbbe8cd68a0882fb8d88ea4e253e1",
+   "ext": ".md",
+   "criticality": "D-documentaci\u00f3n"
+  },
+  {
+   "path": "docs/contracts/risk-gateway-v1.md",
+   "lines": 148,
+   "bytes": 7394,
+   "sha256": "e8b94351824ac19b3a260789ab1fab04d8bb98419f59a8bd3d99e9fa715e78dc",
+   "ext": ".md",
+   "criticality": "D-documentaci\u00f3n"
+  },
+  {
+   "path": "docs/contracts/sizing-v1.md",
+   "lines": 20,
+   "bytes": 846,
+   "sha256": "f4a1d47dd096c174728ea87981647f93971199f8001fb7f546af7ad81707f512",
+   "ext": ".md",
+   "criticality": "D-documentaci\u00f3n"
+  },
+  {
+   "path": "docs/contracts/walk-forward-v1.md",
+   "lines": 27,
+   "bytes": 1118,
+   "sha256": "21812e459df8550d2041d42072d22f89234893e31765a65bfdf295050f896675",
+   "ext": ".md",
+   "criticality": "D-documentaci\u00f3n"
+  },
+  {
+   "path": "docs/operations/alpaca-paper-runbook.md",
+   "lines": 96,
+   "bytes": 5570,
+   "sha256": "8f523bfbd568461a9bf143d8e49432f5a0647e1c7ea53dd3a932645e28383922",
+   "ext": ".md",
+   "criticality": "D-documentaci\u00f3n"
+  },
+  {
+   "path": "docs/operations/operator-console.md",
+   "lines": 111,
+   "bytes": 4269,
+   "sha256": "da09fe6d105251336f9ef93eebbbc4b484ccc531ca639e39592b4860553de3f4",
+   "ext": ".md",
+   "criticality": "D-documentaci\u00f3n"
+  },
+  {
+   "path": "docs/operations/sqlite-reservation-recovery.md",
+   "lines": 53,
+   "bytes": 2355,
+   "sha256": "024dec9317fb81f38339aeaee3d9fa650cb35f60fef3533374df75784e6c58a3",
+   "ext": ".md",
+   "criticality": "D-documentaci\u00f3n"
+  },
+  {
+   "path": "docs/research/free-data-and-alpaca-policy.md",
+   "lines": 55,
+   "bytes": 2715,
+   "sha256": "089c1fe9db2b31a1c09a2ee750d91072f48bcee0e8d278b7cb7068ea2ebc5202",
+   "ext": ".md",
+   "criticality": "D-documentaci\u00f3n"
+  },
+  {
+   "path": "docs/status/first-paper-readiness.md",
+   "lines": 87,
+   "bytes": 5068,
+   "sha256": "8d8a649bc586db82c437bac6e1ccefa415728b8ee90bdcfd7c9525e2a6452a0f",
+   "ext": ".md",
+   "criticality": "D-documentaci\u00f3n"
+  },
+  {
+   "path": "qie-frontend/README.md",
+   "lines": 47,
+   "bytes": 10019,
+   "sha256": "a2a99a3b896fcb91393609b6678bd5ebefe34aa1ca730a20ae08bd32129628da",
+   "ext": ".md",
+   "criticality": "C4-artefacto/config frontend"
+  },
+  {
+   "path": "qie-frontend/dist/assets/index-CFR7jq8B.js",
+   "lines": 9,
+   "bytes": 460289,
+   "sha256": "5844d105372f699d8b8606d4de3cf5652a1b793b9ba1886b3c64f3b45a299e3c",
+   "ext": ".js",
+   "criticality": "C4-artefacto/config frontend"
+  },
+  {
+   "path": "qie-frontend/dist/assets/index-Ds5hbPgc.css",
+   "lines": 1,
+   "bytes": 46464,
+   "sha256": "e361513097709871639a0fd586135d40ac9481fb25ac80a7cbc483764a7176d6",
+   "ext": ".css",
+   "criticality": "C4-artefacto/config frontend"
+  },
+  {
+   "path": "qie-frontend/dist/index.html",
+   "lines": 3,
+   "bytes": 412,
+   "sha256": "c4c4a1b7273e975109b00bffdd6e08ed35a01850c52442cf628937cbbdab40aa",
+   "ext": ".html",
+   "criticality": "C4-artefacto/config frontend"
+  },
+  {
+   "path": "qie-frontend/index.html",
+   "lines": 1,
+   "bytes": 305,
+   "sha256": "88bfa6bab1d02531661b0e220c69677dcce86bd5c7d89666227b4f5179441258",
+   "ext": ".html",
+   "criticality": "C4-artefacto/config frontend"
+  },
+  {
+   "path": "qie-frontend/package-lock.json",
+   "lines": 1266,
+   "bytes": 39248,
+   "sha256": "15057cef7938437892e8fd424ae5b0079f64ac7da0227c3e3e45357d0b1ece4e",
+   "ext": ".json",
+   "criticality": "C4-artefacto/config frontend"
+  },
+  {
+   "path": "qie-frontend/package.json",
+   "lines": 1,
+   "bytes": 430,
+   "sha256": "567d8966c6cedd2ec1dac4ffeb2d018b4751896313b34fbfeb40300516ed5097",
+   "ext": ".json",
+   "criticality": "C4-artefacto/config frontend"
+  },
+  {
+   "path": "qie-frontend/src/BrokerChart.tsx",
+   "lines": 755,
+   "bytes": 23286,
+   "sha256": "12d94e9ffb2312d3bc9325214c38b4a707ed44b8d086ba0167fec30b56055cb8",
+   "ext": ".tsx",
+   "criticality": "C3-frontend"
+  },
+  {
+   "path": "qie-frontend/src/FunctionalViews.tsx",
+   "lines": 491,
+   "bytes": 15343,
+   "sha256": "6e1a0843fcd1bb117cf9ce08b9b724d6186f4165dfcc3696a2986f6d517129a7",
+   "ext": ".tsx",
+   "criticality": "C3-frontend"
+  },
+  {
+   "path": "qie-frontend/src/PrivatePaper.tsx",
+   "lines": 236,
+   "bytes": 7580,
+   "sha256": "9e4908bcd4ada9aaa2699dcbc352ab2a16995c352d15f6507aabfe1088e3f245",
+   "ext": ".tsx",
+   "criticality": "C3-frontend"
+  },
+  {
+   "path": "qie-frontend/src/ReadViews.tsx",
+   "lines": 108,
+   "bytes": 3251,
+   "sha256": "aa26d5cdf5ab233b9c2f043ffe9fa0dd2d7eeb4dc83d04eb5ad92e96b6dd3a33",
+   "ext": ".tsx",
+   "criticality": "C3-frontend"
+  },
+  {
+   "path": "qie-frontend/src/TerminalApp.tsx",
+   "lines": 1829,
+   "bytes": 56482,
+   "sha256": "03d93fd56066f72cb6432eb7b8029cc4768bbfe5d380fd0dae2e6a9e005ffa85",
+   "ext": ".tsx",
+   "criticality": "C3-frontend"
+  },
+  {
+   "path": "qie-frontend/src/broker-chart.css",
+   "lines": 334,
+   "bytes": 6691,
+   "sha256": "163d7b4b1c795b269b82fe534394da09bb1c3fd5a6faf1675c861d98748d083b",
+   "ext": ".css",
+   "criticality": "C3-frontend"
+  },
+  {
+   "path": "qie-frontend/src/concept.css",
+   "lines": 1841,
+   "bytes": 33347,
+   "sha256": "c52710c9a44092b67107454d6a7599ec1a6292453b2b445cb29204565619a590",
+   "ext": ".css",
+   "criticality": "C3-frontend"
+  },
+  {
+   "path": "qie-frontend/src/functional-views.css",
+   "lines": 559,
+   "bytes": 9066,
+   "sha256": "07c35352090213a3ea9b25f13d19572ea9741eee72460dcd8b241f34e95ea341",
+   "ext": ".css",
+   "criticality": "C3-frontend"
+  },
+  {
+   "path": "qie-frontend/src/liquid-glass.css",
+   "lines": 472,
+   "bytes": 8369,
+   "sha256": "17f4bcf76ec64b33a4c950a93db47b54ab199f20dc514ff82ef4885a22618612",
+   "ext": ".css",
+   "criticality": "C3-frontend"
+  },
+  {
+   "path": "qie-frontend/src/main.tsx",
+   "lines": 7,
+   "bytes": 249,
+   "sha256": "ebae0a52983bd6a442bb0dcffa0b18e604a5f8fb6b2176bee861c518202b5764",
+   "ext": ".tsx",
+   "criticality": "C3-frontend"
+  },
+  {
+   "path": "qie-frontend/tsconfig.json",
+   "lines": 1,
+   "bytes": 370,
+   "sha256": "d84d2080a71017154bf7bf310409a290928777a2b01e9d804113a5a104ae2f7b",
+   "ext": ".json",
+   "criticality": "C4-artefacto/config frontend"
+  },
+  {
+   "path": "qie-frontend/vite.config.ts",
+   "lines": 2,
+   "bytes": 187,
+   "sha256": "a9b412ca300e77aa3a744644a309af11b0cd23da5fcfd2857a24ad38ed5c31bb",
+   "ext": ".ts",
+   "criticality": "C4-artefacto/config frontend"
+  },
+  {
+   "path": "qie-paper/alpaca_client.py",
+   "lines": 216,
+   "bytes": 8924,
+   "sha256": "26ee407f7ff936f255546107b96c28bfc2ad6af3990d20aaff7bc7bd62498de7",
+   "ext": ".py",
+   "criticality": "C1-ejecuci\u00f3n/riesgo/seguridad"
+  },
+  {
+   "path": "qie-paper/alpaca_stream.py",
+   "lines": 195,
+   "bytes": 7526,
+   "sha256": "2408c616776b6a3428632bdab1d9929dc11555cc52e05133d42cbb3f4ea307bd",
+   "ext": ".py",
+   "criticality": "C3-operaci\u00f3n/soporte"
+  },
+  {
+   "path": "qie-paper/bracket_reconciliation.py",
+   "lines": 110,
+   "bytes": 4992,
+   "sha256": "a9c9b3ea29575dc789785c947febeb5c1de2b0cb5bf0786d9c429372955c5dd3",
+   "ext": ".py",
+   "criticality": "C1-ejecuci\u00f3n/riesgo/seguridad"
+  },
+  {
+   "path": "qie-paper/broker_preflight.py",
+   "lines": 68,
+   "bytes": 2931,
+   "sha256": "1a0892eec3f899a3c0716a143aea0945e8c39c5862843bd046f2fe671ae72999",
+   "ext": ".py",
+   "criticality": "C1-ejecuci\u00f3n/riesgo/seguridad"
+  },
+  {
+   "path": "qie-paper/chart_history.py",
+   "lines": 251,
+   "bytes": 10615,
+   "sha256": "4e1fbd7f0456c80abae556a7e6b8db767944ac9602666fa03dd18bee72a129a4",
+   "ext": ".py",
+   "criticality": "C3-operaci\u00f3n/soporte"
+  },
+  {
+   "path": "qie-paper/config.py",
+   "lines": 106,
+   "bytes": 3533,
+   "sha256": "75a68c14c5c2ecc6012ade6934735871c1c8038c5ede493246ab1428c6cd32ae",
+   "ext": ".py",
+   "criticality": "C1-ejecuci\u00f3n/riesgo/seguridad"
+  },
+  {
+   "path": "qie-paper/dashboard.py",
+   "lines": 256,
+   "bytes": 26374,
+   "sha256": "af60a4f29c749f194d3a623f46d2a1feb8cc30dd9b2e0bfc4bb5394b1914a38c",
+   "ext": ".py",
+   "criticality": "C3-operaci\u00f3n/soporte"
+  },
+  {
+   "path": "qie-paper/dashboard_reads.py",
+   "lines": 85,
+   "bytes": 3456,
+   "sha256": "e85ed6a7ced56147989132aa8c4c6e46db84d949a6754e25622d400c905ea900",
+   "ext": ".py",
+   "criticality": "C3-operaci\u00f3n/soporte"
+  },
+  {
+   "path": "qie-paper/execution.py",
+   "lines": 157,
+   "bytes": 7860,
+   "sha256": "d93459e4e46a94326f179dbf811a95c1ab514a99eb36c5be5527764d06814a1c",
+   "ext": ".py",
+   "criticality": "C1-ejecuci\u00f3n/riesgo/seguridad"
+  },
+  {
+   "path": "qie-paper/install-autostart.ps1",
+   "lines": 31,
+   "bytes": 1640,
+   "sha256": "97d956d7ef8acb5d2b74752ad674b79e7d11fd112b9b370fc232b0b40284c953",
+   "ext": ".ps1",
+   "criticality": "C3-operaci\u00f3n/soporte"
+  },
+  {
+   "path": "qie-paper/observability.py",
+   "lines": 165,
+   "bytes": 5728,
+   "sha256": "ba5f02e57fb626f325ba40d07f7e0c36c9f68e40167778227666b7e1c3155133",
+   "ext": ".py",
+   "criticality": "C3-operaci\u00f3n/soporte"
+  },
+  {
+   "path": "qie-paper/oms.py",
+   "lines": 739,
+   "bytes": 30947,
+   "sha256": "9f167e88b3d4f962d854483f8dbef5c8bfdba12cf48b6c38340437c2da2a5d40",
+   "ext": ".py",
+   "criticality": "C1-ejecuci\u00f3n/riesgo/seguridad"
+  },
+  {
+   "path": "qie-paper/operator_access.py",
+   "lines": 74,
+   "bytes": 2384,
+   "sha256": "7bb7ca44897c66870c2fe7851f1e67b4c3f35b04807e254de090ca7faf4559fe",
+   "ext": ".py",
+   "criticality": "C1-ejecuci\u00f3n/riesgo/seguridad"
+  },
+  {
+   "path": "qie-paper/operator_cli.py",
+   "lines": 448,
+   "bytes": 22448,
+   "sha256": "303628642ce922952ecdb5df35566087a28257a6bba0e24cbe5e83c1b811e91a",
+   "ext": ".py",
+   "criticality": "C3-operaci\u00f3n/soporte"
+  },
+  {
+   "path": "qie-paper/paper_observation.py",
+   "lines": 112,
+   "bytes": 4127,
+   "sha256": "2bef566eb8e2eae338fb730e30ab9bf4b0681f37275ddd351f01d385cd6276bc",
+   "ext": ".py",
+   "criticality": "C3-operaci\u00f3n/soporte"
+  },
+  {
+   "path": "qie-paper/paper_orchestrator.py",
+   "lines": 185,
+   "bytes": 7398,
+   "sha256": "f66c7d01017620999d0a67fcc4c95112defbb0957b18fdc8c6980b8414f2d314",
+   "ext": ".py",
+   "criticality": "C3-operaci\u00f3n/soporte"
+  },
+  {
+   "path": "qie-paper/paper_private.py",
+   "lines": 110,
+   "bytes": 4719,
+   "sha256": "a1ab9ed5c75631bd64e3d1039140208ce00eb1844618597d2bf96d14ee07d99e",
+   "ext": ".py",
+   "criticality": "C1-ejecuci\u00f3n/riesgo/seguridad"
+  },
+  {
+   "path": "qie-paper/performance.py",
+   "lines": 217,
+   "bytes": 8711,
+   "sha256": "8b8cfe97e2d941f020a9f4701240c1bcb3a724228cbee2454fe8472cac390134",
+   "ext": ".py",
+   "criticality": "C3-operaci\u00f3n/soporte"
+  },
+  {
+   "path": "qie-paper/preflight.py",
+   "lines": 220,
+   "bytes": 8327,
+   "sha256": "990980b248449155214e899424356c6ff860904d1572c6fbf6fc03d3e238f112",
+   "ext": ".py",
+   "criticality": "C1-ejecuci\u00f3n/riesgo/seguridad"
+  },
+  {
+   "path": "qie-paper/process_lock.py",
+   "lines": 73,
+   "bytes": 2534,
+   "sha256": "aee704384e4b681078f22320c8cc9fb44de16ce1561d9154b04ff97cfcc028bd",
+   "ext": ".py",
+   "criticality": "C3-operaci\u00f3n/soporte"
+  },
+  {
+   "path": "qie-paper/read_only_validation.py",
+   "lines": 108,
+   "bytes": 4591,
+   "sha256": "2591904a7f912332fb9a2f7d3325128701fbdf4047789472fb8fd11728210450",
+   "ext": ".py",
+   "criticality": "C3-operaci\u00f3n/soporte"
+  },
+  {
+   "path": "qie-paper/readiness.py",
+   "lines": 56,
+   "bytes": 1775,
+   "sha256": "04a95554a078c1f124cbd07e11557fbad05705dcfdc6628317515966a4c50c32",
+   "ext": ".py",
+   "criticality": "C1-ejecuci\u00f3n/riesgo/seguridad"
+  },
+  {
+   "path": "qie-paper/readiness_registry.py",
+   "lines": 167,
+   "bytes": 6171,
+   "sha256": "d6f4905ef0472245a08e2e26a86d5275348b922a64fcf6bbe5c1f51fbf07b842",
+   "ext": ".py",
+   "criticality": "C1-ejecuci\u00f3n/riesgo/seguridad"
+  },
+  {
+   "path": "qie-paper/recommendation.py",
+   "lines": 269,
+   "bytes": 9881,
+   "sha256": "461af623af51dbec56f8aa9a2cda69f942ee0b10f5bd9a15ad00e6898acff8bb",
+   "ext": ".py",
+   "criticality": "C1-ejecuci\u00f3n/riesgo/seguridad"
+  },
+  {
+   "path": "qie-paper/recovery.py",
+   "lines": 40,
+   "bytes": 1416,
+   "sha256": "ccd6f782d54ba230ed58e129cc0f7322a5978ad2ca6136383d8bcf1701b2534e",
+   "ext": ".py",
+   "criticality": "C1-ejecuci\u00f3n/riesgo/seguridad"
+  },
+  {
+   "path": "qie-paper/research_supervisor.py",
+   "lines": 427,
+   "bytes": 19184,
+   "sha256": "5fae8d756dc83f842c9626dbc53f222bba9702bbd183bda79a23ec13c45f7e80",
+   "ext": ".py",
+   "criticality": "C3-operaci\u00f3n/soporte"
+  },
+  {
+   "path": "qie-paper/reservations.py",
+   "lines": 218,
+   "bytes": 8823,
+   "sha256": "aac7e458e061886bdafc51e218b99017ef0e3ee8c19a2808c07b263e62553a75",
+   "ext": ".py",
+   "criticality": "C1-ejecuci\u00f3n/riesgo/seguridad"
+  },
+  {
+   "path": "qie-paper/risk_ledger.py",
+   "lines": 185,
+   "bytes": 6840,
+   "sha256": "d17d09c5e396fa76f76643902b49bed9fa698b5bc56a4cb6cd68974391fe2396",
+   "ext": ".py",
+   "criticality": "C1-ejecuci\u00f3n/riesgo/seguridad"
+  },
+  {
+   "path": "qie-paper/runtime.py",
+   "lines": 161,
+   "bytes": 5921,
+   "sha256": "fe6ad82d7e560d4fa137adc86e9b5e4f7bc8d34ad5af682acfcdf2d7a02afbe0",
+   "ext": ".py",
+   "criticality": "C3-operaci\u00f3n/soporte"
+  },
+  {
+   "path": "qie-paper/secret_store.py",
+   "lines": 136,
+   "bytes": 4926,
+   "sha256": "d0399a4f2affbf41efd92f6a6eae8aaa31efaef2bd3684e916b1d06567c59db1",
+   "ext": ".py",
+   "criticality": "C1-ejecuci\u00f3n/riesgo/seguridad"
+  },
+  {
+   "path": "qie-paper/snapshots.py",
+   "lines": 153,
+   "bytes": 5568,
+   "sha256": "bfd294b3c7d4bbb53f6f69cf92d920e3ec4298d604efa26689c13b5038b303d1",
+   "ext": ".py",
+   "criticality": "C1-ejecuci\u00f3n/riesgo/seguridad"
+  },
+  {
+   "path": "qie-paper/start-local.ps1",
+   "lines": 31,
+   "bytes": 1675,
+   "sha256": "8bbcc936af51800516b1961c86b8c243fdc45c8588b6f86f1f57a70b99b61dd9",
+   "ext": ".ps1",
+   "criticality": "C3-operaci\u00f3n/soporte"
+  },
+  {
+   "path": "qie-paper/stop-local.ps1",
+   "lines": 14,
+   "bytes": 754,
+   "sha256": "ca38fda347371ac96e773fdb7178d3a21bd63ee3b7065b6acfce1cb8407234a7",
+   "ext": ".ps1",
+   "criticality": "C3-operaci\u00f3n/soporte"
+  },
+  {
+   "path": "qie-paper/stream_health.py",
+   "lines": 261,
+   "bytes": 11469,
+   "sha256": "82355668bbd21fef951288ba590d77285f0f7a10732241c3cf071911512b2c0a",
+   "ext": ".py",
+   "criticality": "C3-operaci\u00f3n/soporte"
+  },
+  {
+   "path": "qie-paper/stream_runtime.py",
+   "lines": 132,
+   "bytes": 5786,
+   "sha256": "6528654ca046cc209fd23928880fc377d3cdbd846da21cfb6b70c6fe4018b079",
+   "ext": ".py",
+   "criticality": "C3-operaci\u00f3n/soporte"
+  },
+  {
+   "path": "qie-paper/stream_service.py",
+   "lines": 159,
+   "bytes": 7019,
+   "sha256": "c4e41cf80d85d8e07a09cd3eb763e3776000fbabcd4bb7cf2e98aa3b82147a54",
+   "ext": ".py",
+   "criticality": "C3-operaci\u00f3n/soporte"
+  },
+  {
+   "path": "qie-paper/stream_supervisor.py",
+   "lines": 134,
+   "bytes": 4741,
+   "sha256": "ac40f22ee016217ef2521a7cf7f78744f848508ac20e868a340c58ae5ce74987",
+   "ext": ".py",
+   "criticality": "C3-operaci\u00f3n/soporte"
+  },
+  {
+   "path": "qie-paper/trade_updates.py",
+   "lines": 128,
+   "bytes": 5395,
+   "sha256": "c7d5e7bc3ce1293830d41b7b99a4458be32fc92c5600863a9030c2436ea719b1",
+   "ext": ".py",
+   "criticality": "C1-ejecuci\u00f3n/riesgo/seguridad"
+  },
+  {
+   "path": "qie-research/alpaca_adapter.py",
+   "lines": 216,
+   "bytes": 8539,
+   "sha256": "8d58c59b1ea36f29ffe109e21477b69811132a76e6e421b87cc7ee38800dec69",
+   "ext": ".py",
+   "criticality": "C2-evidencia cuantitativa/datos"
+  },
+  {
+   "path": "qie-research/alpaca_calendar.py",
+   "lines": 83,
+   "bytes": 3407,
+   "sha256": "6468144c7c217d9f0f7f0af3a7f20d8109929a22296e41ac2026cadb54404692",
+   "ext": ".py",
+   "criticality": "C2-evidencia cuantitativa/datos"
+  },
+  {
+   "path": "qie-research/alpaca_dataset.py",
+   "lines": 222,
+   "bytes": 8275,
+   "sha256": "7ac68efa53d8a24fff6618b60d07c4387b0435efb37b396541f5fe2ffcb27e63",
+   "ext": ".py",
+   "criticality": "C2-evidencia cuantitativa/datos"
+  },
+  {
+   "path": "qie-research/alpaca_fetch.py",
+   "lines": 99,
+   "bytes": 3866,
+   "sha256": "3d0ed95103643d7ae348be4b43454df518c32f48d50ef8becb25df13bb0e47f9",
+   "ext": ".py",
+   "criticality": "C2-evidencia cuantitativa/datos"
+  },
+  {
+   "path": "qie-research/alpaca_minute.py",
+   "lines": 56,
+   "bytes": 2706,
+   "sha256": "7a0aad9987d617fbb162b08609d08ff86a4bcc5595a2f2b55002bd4582569c61",
+   "ext": ".py",
+   "criticality": "C2-evidencia cuantitativa/datos"
+  },
+  {
+   "path": "qie-research/artifact_io.py",
+   "lines": 72,
+   "bytes": 2676,
+   "sha256": "63ba2afb4d7bd29654dce197edcd8f5467dc90c32eca56de202345ffc876ddef",
+   "ext": ".py",
+   "criticality": "C3-operaci\u00f3n/soporte"
+  },
+  {
+   "path": "qie-research/availability_collector.py",
+   "lines": 78,
+   "bytes": 3429,
+   "sha256": "33cce4960fc94a13372a90391fe70664f7cd367760ba02a3319daec0d46cb13b",
+   "ext": ".py",
+   "criticality": "C2-evidencia cuantitativa/datos"
+  },
+  {
+   "path": "qie-research/availability_probe.py",
+   "lines": 231,
+   "bytes": 9189,
+   "sha256": "ffa1a473235f495a2fa0a8824ec8720f1b47beb90e9933dc2b179f4311f97c37",
+   "ext": ".py",
+   "criticality": "C2-evidencia cuantitativa/datos"
+  },
+  {
+   "path": "qie-research/availability_store.py",
+   "lines": 71,
+   "bytes": 2672,
+   "sha256": "466a16360ba418888267895fb09437061f672d54c5e98819c8bcaf816681624a",
+   "ext": ".py",
+   "criticality": "C2-evidencia cuantitativa/datos"
+  },
+  {
+   "path": "qie-research/backtest.py",
+   "lines": 390,
+   "bytes": 16030,
+   "sha256": "e46e5ce328fc983410a66f299fee5a2cd27f8d7e484ef22ce858db3d3aab4b59",
+   "ext": ".py",
+   "criticality": "C2-evidencia cuantitativa/datos"
+  },
+  {
+   "path": "qie-research/bootstrap.py",
+   "lines": 221,
+   "bytes": 8088,
+   "sha256": "65858cafa53b4d2a19f070d30ff3eb26208bbae496382a081310b17765e887a2",
+   "ext": ".py",
+   "criticality": "C2-evidencia cuantitativa/datos"
+  },
+  {
+   "path": "qie-research/certification.py",
+   "lines": 273,
+   "bytes": 10666,
+   "sha256": "03bdb6d49471544c820297752efee8964a012c4fdf2cbceb3f6d5b2abbd40f74",
+   "ext": ".py",
+   "criticality": "C2-evidencia cuantitativa/datos"
+  },
+  {
+   "path": "qie-research/code_provenance.py",
+   "lines": 46,
+   "bytes": 1458,
+   "sha256": "06df84ad8ac21ed0371c2bf3817d681370bf35a8eba9d513f8b608199cd37438",
+   "ext": ".py",
+   "criticality": "C3-operaci\u00f3n/soporte"
+  },
+  {
+   "path": "qie-research/dataset_store.py",
+   "lines": 163,
+   "bytes": 7512,
+   "sha256": "22dad2bdd3b1c694e95aadc1247194e89dc4c009b6b3f3763359ce3d1d64ac23",
+   "ext": ".py",
+   "criticality": "C2-evidencia cuantitativa/datos"
+  },
+  {
+   "path": "qie-research/ecb_fx.py",
+   "lines": 123,
+   "bytes": 4588,
+   "sha256": "4d26a9ffa235b9e9fa1ba6d4f8e07f0750329419c80aaed0ec9159b18225b4e9",
+   "ext": ".py",
+   "criticality": "C2-evidencia cuantitativa/datos"
+  },
+  {
+   "path": "qie-research/experiment_registry.py",
+   "lines": 300,
+   "bytes": 11577,
+   "sha256": "71e094a5f461f0b804a608bbdfa6c1d7361a98c309f4825fcf795a039666e0c1",
+   "ext": ".py",
+   "criticality": "C2-evidencia cuantitativa/datos"
+  },
+  {
+   "path": "qie-research/features.py",
+   "lines": 241,
+   "bytes": 10344,
+   "sha256": "c22e22eabfacceeece3cc2bdd143544ae8e8853955e43f0a42e42d6f0c43aa25",
+   "ext": ".py",
+   "criticality": "C2-evidencia cuantitativa/datos"
+  },
+  {
+   "path": "qie-research/market_clock.py",
+   "lines": 272,
+   "bytes": 11251,
+   "sha256": "9766b4bb5c2552978ecd9dfc64c7188a56f10cdfdc631f047e6e546d3edc6326",
+   "ext": ".py",
+   "criticality": "C2-evidencia cuantitativa/datos"
+  },
+  {
+   "path": "qie-research/operator_cli.py",
+   "lines": 589,
+   "bytes": 28793,
+   "sha256": "ae2ce2e128b2c11a544207f9738379bd1d8eb34e62e51ff325c2131ffdb60978",
+   "ext": ".py",
+   "criticality": "C3-operaci\u00f3n/soporte"
+  },
+  {
+   "path": "qie-research/point_in_time.py",
+   "lines": 362,
+   "bytes": 15221,
+   "sha256": "0afd02d00240d02808c1588de6bd7b5956ba6cd6c0263a64008fa0b83dd31014",
+   "ext": ".py",
+   "criticality": "C2-evidencia cuantitativa/datos"
+  },
+  {
+   "path": "qie-research/policy.py",
+   "lines": 186,
+   "bytes": 6579,
+   "sha256": "f0be6f348bd0858220583f521a0e4c4e33446d2a84b6ec5e8e145a976cf79635",
+   "ext": ".py",
+   "criticality": "C2-evidencia cuantitativa/datos"
+  },
+  {
+   "path": "qie-research/quant_metrics.py",
+   "lines": 121,
+   "bytes": 4472,
+   "sha256": "5b43adeb3ab64d59b2aac69bf1c860fe30ede459f37ffe07fdc0ec9ad928e5c1",
+   "ext": ".py",
+   "criticality": "C2-evidencia cuantitativa/datos"
+  },
+  {
+   "path": "qie-research/quant_orchestrator.py",
+   "lines": 133,
+   "bytes": 5339,
+   "sha256": "ccf6dc1c6cda7fa8632c41f35a8deedf7eee4e510497a53f1405347209649e7e",
+   "ext": ".py",
+   "criticality": "C2-evidencia cuantitativa/datos"
+  },
+  {
+   "path": "qie-research/regime.py",
+   "lines": 264,
+   "bytes": 10009,
+   "sha256": "858f2d163ffb735d2a5d85d6fee51eb70b796af922c657a7e6ed61bb1ba3f9a3",
+   "ext": ".py",
+   "criticality": "C2-evidencia cuantitativa/datos"
+  },
+  {
+   "path": "qie-research/replay_pipeline.py",
+   "lines": 289,
+   "bytes": 12841,
+   "sha256": "091e6391d58d48f1809f11c1c117268e564e704bc071885157dea6591c8b8ebb",
+   "ext": ".py",
+   "criticality": "C2-evidencia cuantitativa/datos"
+  },
+  {
+   "path": "qie-research/sizing.py",
+   "lines": 250,
+   "bytes": 10132,
+   "sha256": "700cc52e1f522da96c14e8ed5deb9c63f5ebbbcfbce2562be9d56a006d9b3c4f",
+   "ext": ".py",
+   "criticality": "C2-evidencia cuantitativa/datos"
+  },
+  {
+   "path": "qie-research/strategies.py",
+   "lines": 384,
+   "bytes": 16120,
+   "sha256": "7e8256eb782cfc5956e1ac15420b67c40e12a682071f8b6f750624c16ea95f88",
+   "ext": ".py",
+   "criticality": "C2-evidencia cuantitativa/datos"
+  },
+  {
+   "path": "qie-research/universe.py",
+   "lines": 128,
+   "bytes": 4539,
+   "sha256": "8d3774a4a7a094d480b191564bce6f4bf25385ff0b4e25996f074d343ba6b924",
+   "ext": ".py",
+   "criticality": "C2-evidencia cuantitativa/datos"
+  },
+  {
+   "path": "qie-research/validation.py",
+   "lines": 198,
+   "bytes": 7161,
+   "sha256": "00946745c5b34fa22717826e8b0901e8265a5db83a915c658b518bd6e47b549c",
+   "ext": ".py",
+   "criticality": "C2-evidencia cuantitativa/datos"
+  },
+  {
+   "path": "requirements-paper.txt",
+   "lines": 1,
+   "bytes": 24,
+   "sha256": "a2cc5dec145e4037bf412488ef82ba4a0ec391484136d07aec187ec03917fe27",
+   "ext": ".txt",
+   "criticality": "C4-meta"
+  },
+  {
+   "path": "tests/_load.py",
+   "lines": 15,
+   "bytes": 468,
+   "sha256": "c931d234dc082605e306e852e09b4e4db6b159620f44a290670b5a7a7be26551",
+   "ext": ".py",
+   "criticality": "T-pruebas"
+  },
+  {
+   "path": "tests/fixtures/trader-alerts/stooq-AAPL.csv",
+   "lines": 2,
+   "bytes": 109,
+   "sha256": "c0393048ea23e6dc293eafa92e0445783925b57c475ecd1bb7080f1c17ed5254",
+   "ext": ".csv",
+   "criticality": "T-pruebas"
+  },
+  {
+   "path": "tests/fixtures/trader-alerts/stooq-ZZZZ.csv",
+   "lines": 2,
+   "bytes": 80,
+   "sha256": "c4cdaa04b1e618c0279ceeab7deeef7ff801ac5fa95e6a26bc3ccd146cc860ae",
+   "ext": ".csv",
+   "criticality": "T-pruebas"
+  },
+  {
+   "path": "tests/fixtures/trader-alerts/yahoo-AAPL.json",
+   "lines": 1,
+   "bytes": 1297,
+   "sha256": "f39185b4c868848a26d8e9868bb6c2ba63e754189766d5764736e371f6924bc3",
+   "ext": ".json",
+   "criticality": "T-pruebas"
+  },
+  {
+   "path": "tests/fixtures/trader-alerts/yahoo-AXP.json",
+   "lines": 1,
+   "bytes": 1307,
+   "sha256": "c3ba28e353a1ce794d784282ed5dd5c632541d3b1875c5f37fa8fe4d8933dd23",
+   "ext": ".json",
+   "criticality": "T-pruebas"
+  },
+  {
+   "path": "tests/fixtures/trader-alerts/yahoo-BAC.json",
+   "lines": 1,
+   "bytes": 1325,
+   "sha256": "ab1a5ca1732da46e317753f0e742583c601df84d92753c2eb8f110cadcf7a954",
+   "ext": ".json",
+   "criticality": "T-pruebas"
+  },
+  {
+   "path": "tests/fixtures/trader-alerts/yahoo-GOOGL.json",
+   "lines": 1,
+   "bytes": 1304,
+   "sha256": "506b6c7a25e1d896d7a9eae5eacd927cf903aced9cdfa28e8b8e7cc5e6ef59ea",
+   "ext": ".json",
+   "criticality": "T-pruebas"
+  },
+  {
+   "path": "tests/fixtures/trader-alerts/yahoo-KO.json",
+   "lines": 1,
+   "bytes": 1308,
+   "sha256": "d6658491d812eaff1f82d0093014e3edd8f462522eafc1beca9895013b4d1d92",
+   "ext": ".json",
+   "criticality": "T-pruebas"
+  },
+  {
+   "path": "tests/fixtures/trader-alerts/yahoo-TSLA.json",
+   "lines": 1,
+   "bytes": 2875,
+   "sha256": "fc02d4e7c97173d1166e30550f56ffc1616b9eb30bf1e29d8af05f79c14745b6",
+   "ext": ".json",
+   "criticality": "T-pruebas"
+  },
+  {
+   "path": "tests/fixtures/trader-alerts/yahoo-ZZZZ.json",
+   "lines": 1,
+   "bytes": 109,
+   "sha256": "0b1719acff02dc104de39bf8c7d0806f9b8a31ef98fd5c3187911f8c24330131",
+   "ext": ".json",
+   "criticality": "T-pruebas"
+  },
+  {
+   "path": "tests/fixtures/trader-analyst/000032019326000018/index.json",
+   "lines": 1,
+   "bytes": 1890,
+   "sha256": "11f2b1e98e28910ecb42a3a2be040f257e258c80ecfe75780340b8ed07cf69e0",
+   "ext": ".json",
+   "criticality": "T-pruebas"
+  },
+  {
+   "path": "tests/fixtures/trader-analyst/company_tickers.json",
+   "lines": 17,
+   "bytes": 223,
+   "sha256": "2b6b1639f024b5c262c3d3d4fc634d93298cbcfd9796ebfb8ea0040b171edf58",
+   "ext": ".json",
+   "criticality": "T-pruebas"
+  },
+  {
+   "path": "tests/fixtures/trader-analyst/companyfacts-CIK0000021344.json",
+   "lines": 1,
+   "bytes": 6616,
+   "sha256": "2bef9ad2c9feab5823d778fb92c9abf7e040a02a6cc445c0906d5b23d3921b8a",
+   "ext": ".json",
+   "criticality": "T-pruebas"
+  },
+  {
+   "path": "tests/fixtures/trader-analyst/companyfacts-CIK0000320193.json",
+   "lines": 1,
+   "bytes": 26050,
+   "sha256": "d435cab7801489596ca2a0469e50f37717cf289d4836601292eb354e766500d2",
+   "ext": ".json",
+   "criticality": "T-pruebas"
+  },
+  {
+   "path": "tests/fixtures/trader-analyst/submissions-CIK0000021344.json",
+   "lines": 352,
+   "bytes": 3662,
+   "sha256": "24827eefcb27ff8a879053fcd8a8b09a4a153d8cca7e9bb7e94afe8f2809da2c",
+   "ext": ".json",
+   "criticality": "T-pruebas"
+  },
+  {
+   "path": "tests/fixtures/trader-analyst/submissions-CIK0000320193.json",
+   "lines": 512,
+   "bytes": 5105,
+   "sha256": "5ce41258b8cccc459f84283ffd889e1b459cfdc0ce9e17947fcdc3e4be6ee5e9",
+   "ext": ".json",
+   "criticality": "T-pruebas"
+  },
+  {
+   "path": "tests/fixtures/trader-budget/berkshire-q2-2026-top5.json",
+   "lines": 48,
+   "bytes": 1183,
+   "sha256": "4f06c4ca83597101f72ad89cecc84745028d5779275797fe4f74be78390dcd3e",
+   "ext": ".json",
+   "criticality": "T-pruebas"
+  },
+  {
+   "path": "tests/fixtures/trader-budget/plan-tsla.json",
+   "lines": 21,
+   "bytes": 504,
+   "sha256": "e8e64005a8164155542c2910f9c7587dc00f504373d12684323d3a4d7f758914",
+   "ext": ".json",
+   "criticality": "T-pruebas"
+  },
+  {
+   "path": "tests/fixtures/trader-entry/DEMO-1m-synthetic.json",
+   "lines": 1,
+   "bytes": 2061,
+   "sha256": "e91faf77914f46f7d5cbfabe5e2e10b281954112c731c31105eeb0149477b272",
+   "ext": ".json",
+   "criticality": "T-pruebas"
+  },
+  {
+   "path": "tests/fixtures/trader-entry/TSLA-2026-10-19-5m.json",
+   "lines": 1,
+   "bytes": 2789,
+   "sha256": "eea729d62b01becd7f5c217b25f3b47ebb38b4d87bc51c58123a97a2ffa08f74",
+   "ext": ".json",
+   "criticality": "T-pruebas"
+  },
+  {
+   "path": "tests/fixtures/trader-news/chart-TSLA.json",
+   "lines": 1,
+   "bytes": 2072,
+   "sha256": "a68a2ff6b3e09715e43d1a8a276247ef33e91325d115cfa53ac999627d923f0b",
+   "ext": ".json",
+   "criticality": "T-pruebas"
+  },
+  {
+   "path": "tests/fixtures/trader-news/company_tickers.json",
+   "lines": 37,
+   "bytes": 532,
+   "sha256": "a45a04c58ed908bd64a1ecd6d9809defb60e0b47fef1667f3a555ebf7a9041d5",
+   "ext": ".json",
+   "criticality": "T-pruebas"
+  },
+  {
+   "path": "tests/fixtures/trader-news/sec-8-K-0000021344.xml",
+   "lines": 106,
+   "bytes": 6972,
+   "sha256": "e18b93101a96813f98386da3fb2183e3be3074a2d5afdf1d8714f60c7c9c8c4f",
+   "ext": ".xml",
+   "criticality": "T-pruebas"
+  },
+  {
+   "path": "tests/fixtures/trader-news/sec-8-K-0000320193.xml",
+   "lines": 121,
+   "bytes": 7456,
+   "sha256": "3d8220e7b7307fc07147f3cfe9a57d7b7578d7664cd20b3b31cf5e878892b9d8",
+   "ext": ".xml",
+   "criticality": "T-pruebas"
+  },
+  {
+   "path": "tests/fixtures/trader-news/yahoo-AAPL.xml",
+   "lines": 60,
+   "bytes": 4313,
+   "sha256": "54f88895c7ab87d8b7844cfb3fd1245275edd914cf50766f4bee814d70b22204",
+   "ext": ".xml",
+   "criticality": "T-pruebas"
+  },
+  {
+   "path": "tests/fixtures/trader-news/yahoo-KO.xml",
+   "lines": 46,
+   "bytes": 3157,
+   "sha256": "4bca325a5581d75b51e26cfbf44622fc34effcea861dc0efff056592c3a8dd30",
+   "ext": ".xml",
+   "criticality": "T-pruebas"
+  },
+  {
+   "path": "tests/fixtures/trader-news/yahoo-TSLA.xml",
+   "lines": 144,
+   "bytes": 12062,
+   "sha256": "ba3f006801cf3bf3fa71e7a3e6136d351a32c642b9fb39d410cb0386a61194b0",
+   "ext": ".xml",
+   "criticality": "T-pruebas"
+  },
+  {
+   "path": "tests/fixtures/trader-pelosi/2026FD.zip",
+   "lines": 3,
+   "bytes": 716,
+   "sha256": "43f0c4d0c042e34d00f7ab41e0f07bed760dd4ede65ddc4d3d39f9bffd7a788b",
+   "ext": ".zip",
+   "criticality": "T-pruebas"
+  },
+  {
+   "path": "tests/fixtures/trader-pelosi/ptr-20033725-excerpt.txt",
+   "lines": 58,
+   "bytes": 3592,
+   "sha256": "e15c9a431f3b67e8e94df3344bbba2600603e5b14104e2eebf9d51c1eb63dd2e",
+   "ext": ".txt",
+   "criticality": "T-pruebas"
+  },
+  {
+   "path": "tests/fixtures/trader-pelosi/ptr-20035143.txt",
+   "lines": 73,
+   "bytes": 4596,
+   "sha256": "299a7230658b0864aa37691ca66085c8ee71c445e8c6d46573da6834112a34bf",
+   "ext": ".txt",
+   "criticality": "T-pruebas"
+  },
+  {
+   "path": "tests/fixtures/trader-pelosi/ptr-20035562-excerpt.txt",
+   "lines": 85,
+   "bytes": 3446,
+   "sha256": "98c8273b8858d60755f46a381aab5f1ee72ab939d541cee2631227ec0e994985",
+   "ext": ".txt",
+   "criticality": "T-pruebas"
+  },
+  {
+   "path": "tests/fixtures/trader-pelosi/ptr-20035590.txt",
+   "lines": 48,
+   "bytes": 2165,
+   "sha256": "4490bcd03fc0cab44e81dc5fce2322c2f236e0bb4e7eedac9cd460d5c240c87f",
+   "ext": ".txt",
+   "criticality": "T-pruebas"
+  },
+  {
+   "path": "tests/fixtures/trader-risk/orders-reel.json",
+   "lines": 41,
+   "bytes": 757,
+   "sha256": "c4d3477fceb6056d54ea116ba3e446fd759f2b564ba003f178c04decac446dbd",
+   "ext": ".json",
+   "criticality": "T-pruebas"
+  },
+  {
+   "path": "tests/fixtures/trader-risk/orders-tsla.json",
+   "lines": 31,
+   "bytes": 922,
+   "sha256": "a3622c387eb56e4e02750034d9ab4d1110991e36f5a6f014176251045c5e8efe",
+   "ext": ".json",
+   "criticality": "T-pruebas"
+  },
+  {
+   "path": "tests/fixtures/trader-scanner/TSLA-5m-live-2026-10-20-1001.json",
+   "lines": 1,
+   "bytes": 1986,
+   "sha256": "c55abecb66adf64b7964b2e6824f0a9bdacc64016d669cd9117fab21a6549516",
+   "ext": ".json",
+   "criticality": "T-pruebas"
+  },
+  {
+   "path": "tests/fixtures/trader-scanner/daily-spark-2026-10-19.json",
+   "lines": 1,
+   "bytes": 44322,
+   "sha256": "6dec7911e0951c42dbdf0c821f8e531c4a23e9a447275aea13c13033387bb67a",
+   "ext": ".json",
+   "criticality": "T-pruebas"
+  },
+  {
+   "path": "tests/fixtures/trader-scanner/spark-3mo-live-2026-10-20.json",
+   "lines": 1,
+   "bytes": 42905,
+   "sha256": "3a9d08c979542fd9e5b21dc9100bf138ae51d4893339f6d0c64eb7e867bae9b5",
+   "ext": ".json",
+   "criticality": "T-pruebas"
+  },
+  {
+   "path": "tests/fixtures/trader-scanner/spark-5m-live-2026-10-20-1001.json",
+   "lines": 1,
+   "bytes": 28175,
+   "sha256": "993d1ea552bc0f4059f279ed6cd3b32821d2e3058ed7454405358c6cc2f424d3",
+   "ext": ".json",
+   "criticality": "T-pruebas"
+  },
+  {
+   "path": "tests/fixtures/trader-scanner/symdir/nasdaqlisted.txt",
+   "lines": 20,
+   "bytes": 1384,
+   "sha256": "af34364e08526324097a1aca156de798287e5bf520e06d665ef764a782117dea",
+   "ext": ".txt",
+   "criticality": "T-pruebas"
+  },
+  {
+   "path": "tests/fixtures/trader-scanner/symdir/otherlisted.txt",
+   "lines": 20,
+   "bytes": 1728,
+   "sha256": "d8703cf6f60e7c8400e884303eb10ad282e970cd7f8668a6d7891d2331748717",
+   "ext": ".txt",
+   "criticality": "T-pruebas"
+  },
+  {
+   "path": "tests/fixtures/trader-scanner/wall5m-2026-10-19.json.gz",
+   "lines": 251,
+   "bytes": 65951,
+   "sha256": "067ab8eddfdd7925d517b71eb22b0a0a2ee9baee8a486efe03f89e92b3e33eeb",
+   "ext": ".gz",
+   "criticality": "T-pruebas"
+  },
+  {
+   "path": "tests/fixtures/trader-timemachine/TSLA-60d5m.json.gz",
+   "lines": 372,
+   "bytes": 92941,
+   "sha256": "b326efd64aa807e93325cff52770976e0820610a9cb9442f17dcfc5cffc9ef9f",
+   "ext": ".gz",
+   "criticality": "T-pruebas"
+  },
+  {
+   "path": "tests/reservation_store_contract.py",
+   "lines": 107,
+   "bytes": 4094,
+   "sha256": "227fb2d3d1688d23084d6962fd40177f5481fd1e9a721a74e6b24716ce3e2269",
+   "ext": ".py",
+   "criticality": "T-pruebas"
+  },
+  {
+   "path": "tests/test_alerts.py",
+   "lines": 462,
+   "bytes": 23078,
+   "sha256": "9f5ba5b47eb676e140b0f3d850fc4dcaefe8798b7ed329c90b66f87cb2e2a716",
+   "ext": ".py",
+   "criticality": "T-pruebas"
+  },
+  {
+   "path": "tests/test_analyst.py",
+   "lines": 163,
+   "bytes": 7404,
+   "sha256": "80a5a5cc52dedd9552c949c4ce7f03c2dbf06ff0090edf655e4650979fbbb67c",
+   "ext": ".py",
+   "criticality": "T-pruebas"
+  },
+  {
+   "path": "tests/test_broker.py",
+   "lines": 329,
+   "bytes": 16398,
+   "sha256": "76407928cefe9351a5b187a73d269f82a4df2a30a523c8f746da61e085f451df",
+   "ext": ".py",
+   "criticality": "T-pruebas"
+  },
+  {
+   "path": "tests/test_budget.py",
+   "lines": 374,
+   "bytes": 18047,
+   "sha256": "a515ada89894cbe5e099a2959ed687be32a237fe0184dfbb68a99c0f246e336c",
+   "ext": ".py",
+   "criticality": "T-pruebas"
+  },
+  {
+   "path": "tests/test_entry.py",
+   "lines": 605,
+   "bytes": 29666,
+   "sha256": "3c771529089a2b2ea7b40481dcf0c7fc00d1be4fc8fec98ac8f21ee2cdfb0a64",
+   "ext": ".py",
+   "criticality": "T-pruebas"
+  },
+  {
+   "path": "tests/test_exit.py",
+   "lines": 290,
+   "bytes": 14278,
+   "sha256": "974f14de9ea543bad7e5926e7da7a114871e680857e9de1b020ad8cd5db551f9",
+   "ext": ".py",
+   "criticality": "T-pruebas"
+  },
+  {
+   "path": "tests/test_gateway.py",
+   "lines": 121,
+   "bytes": 6024,
+   "sha256": "fbc8b9d40d29fe4c513ab202d25453a2f0979f790fee8147560bd3521e7b5881",
+   "ext": ".py",
+   "criticality": "T-pruebas"
+  },
+  {
+   "path": "tests/test_news.py",
+   "lines": 208,
+   "bytes": 10001,
+   "sha256": "a2ad533a06a9eac827f4338137e0144898b2c7f1e507803ed2538ce4c007f888",
+   "ext": ".py",
+   "criticality": "T-pruebas"
+  },
+  {
+   "path": "tests/test_pelosi.py",
+   "lines": 200,
+   "bytes": 9490,
+   "sha256": "a18c67278ac44686636ba6859ad337df5ac6e6ce1b7f5f49969fbf44edaa01ba",
+   "ext": ".py",
+   "criticality": "T-pruebas"
+  },
+  {
+   "path": "tests/test_point_in_time.py",
+   "lines": 162,
+   "bytes": 7049,
+   "sha256": "f92278b450c8117198e2def7b4bee22891418f11371c460960f73782bdbbd22d",
+   "ext": ".py",
+   "criticality": "T-pruebas"
+  },
+  {
+   "path": "tests/test_qie_alpaca_adapter.py",
+   "lines": 70,
+   "bytes": 3169,
+   "sha256": "0dc01b6a0470031dd43045c25333bc415450e545eb5e2479b35d951988a5cc51",
+   "ext": ".py",
+   "criticality": "T-pruebas"
+  },
+  {
+   "path": "tests/test_qie_alpaca_calendar.py",
+   "lines": 45,
+   "bytes": 1937,
+   "sha256": "ae9fb403e70fa4b2bf69c818b228019097fbbf4b6331a1e67d37fc309a3a5155",
+   "ext": ".py",
+   "criticality": "T-pruebas"
+  },
+  {
+   "path": "tests/test_qie_alpaca_client.py",
+   "lines": 84,
+   "bytes": 3691,
+   "sha256": "d29047c01184ec9aa63694b8bb36ca9efaa7a2812323794193469b7d08cb7e9f",
+   "ext": ".py",
+   "criticality": "T-pruebas"
+  },
+  {
+   "path": "tests/test_qie_alpaca_dataset.py",
+   "lines": 64,
+   "bytes": 2629,
+   "sha256": "f1eed434a4fa1558f4a52ab3da8a0362ca22507b74a870a3dec4ce4086892e79",
+   "ext": ".py",
+   "criticality": "T-pruebas"
+  },
+  {
+   "path": "tests/test_qie_alpaca_fetch_store.py",
+   "lines": 83,
+   "bytes": 3412,
+   "sha256": "470ed00cea7c0bab02cf14e6e6450d21b5c8c5edaa2df00b574e5443b7b95e6f",
+   "ext": ".py",
+   "criticality": "T-pruebas"
+  },
+  {
+   "path": "tests/test_qie_alpaca_minute.py",
+   "lines": 46,
+   "bytes": 1636,
+   "sha256": "af715e8e898a0d8a830a2ed1e6286ec6bb367a997e5559ff40121b4d70d71289",
+   "ext": ".py",
+   "criticality": "T-pruebas"
+  },
+  {
+   "path": "tests/test_qie_alpaca_stream.py",
+   "lines": 50,
+   "bytes": 2163,
+   "sha256": "fa9cb4099e49a6d77a0091075ca3f896c238aa11a123cc19a63e5700d9ca5c5a",
+   "ext": ".py",
+   "criticality": "T-pruebas"
+  },
+  {
+   "path": "tests/test_qie_availability_collector.py",
+   "lines": 71,
+   "bytes": 2664,
+   "sha256": "04f42e9435a7eb5a08f0efd73549e8c68d312c4e6b72bc729c462ef352c33830",
+   "ext": ".py",
+   "criticality": "T-pruebas"
+  },
+  {
+   "path": "tests/test_qie_availability_probe.py",
+   "lines": 87,
+   "bytes": 3685,
+   "sha256": "ec5c22f218d3ae0c2586769f052daec1bb467dfd56adcc306dfe0b191748e183",
+   "ext": ".py",
+   "criticality": "T-pruebas"
+  },
+  {
+   "path": "tests/test_qie_availability_store.py",
+   "lines": 33,
+   "bytes": 1141,
+   "sha256": "f18bb6f66dafbf252415fcfe5aabbf6a2a5ee888a2f646d7e08d21a175a45d2a",
+   "ext": ".py",
+   "criticality": "T-pruebas"
+  },
+  {
+   "path": "tests/test_qie_backtest.py",
+   "lines": 170,
+   "bytes": 7228,
+   "sha256": "fb5f11bca7a9af0d7192db31ca7002a8c941c0355405e5898c3eac8d3df3d838",
+   "ext": ".py",
+   "criticality": "T-pruebas"
+  },
+  {
+   "path": "tests/test_qie_bootstrap.py",
+   "lines": 77,
+   "bytes": 3307,
+   "sha256": "2d392ea7909abbdf935b20dc0bdc2e697486f724be3c1bd9bc3d78a4fc09cd41",
+   "ext": ".py",
+   "criticality": "T-pruebas"
+  },
+  {
+   "path": "tests/test_qie_bracket_reconciliation.py",
+   "lines": 77,
+   "bytes": 3100,
+   "sha256": "098dbb54e00a19f2746f4597851ee826fe501be10fad8529bd8c04044cf019ff",
+   "ext": ".py",
+   "criticality": "T-pruebas"
+  },
+  {
+   "path": "tests/test_qie_broker_preflight.py",
+   "lines": 68,
+   "bytes": 2693,
+   "sha256": "bf9d9fed23feea9ac23dc624033ae1aeda59b47954d14a291965bbdb411b04e9",
+   "ext": ".py",
+   "criticality": "T-pruebas"
+  },
+  {
+   "path": "tests/test_qie_certification.py",
+   "lines": 119,
+   "bytes": 5379,
+   "sha256": "336158ae3ef106e44d5bcc32e87f860d15d3b7f9978b51c5e6b7660d9a63349d",
+   "ext": ".py",
+   "criticality": "T-pruebas"
+  },
+  {
+   "path": "tests/test_qie_chart_history.py",
+   "lines": 95,
+   "bytes": 4284,
+   "sha256": "a158ab4d13f408237dedf6a2231dadd8e609a864305c36f40cf48a5b5ce74761",
+   "ext": ".py",
+   "criticality": "T-pruebas"
+  },
+  {
+   "path": "tests/test_qie_dashboard.py",
+   "lines": 183,
+   "bytes": 8615,
+   "sha256": "45890c41c9e67ba865026274079b2e9de52314ba998f972c3b86e826b06f99b0",
+   "ext": ".py",
+   "criticality": "T-pruebas"
+  },
+  {
+   "path": "tests/test_qie_dashboard_reads.py",
+   "lines": 73,
+   "bytes": 3020,
+   "sha256": "6d4488c639b78722a7217cc53c6ca77b00152512694cf33d3541338ea73e2544",
+   "ext": ".py",
+   "criticality": "T-pruebas"
+  },
+  {
+   "path": "tests/test_qie_ecb_fx.py",
+   "lines": 32,
+   "bytes": 1398,
+   "sha256": "b96e8739e799ac9932d83ec61207b3932845229755623829668a51f6f01e3169",
+   "ext": ".py",
+   "criticality": "T-pruebas"
+  },
+  {
+   "path": "tests/test_qie_experiment_registry.py",
+   "lines": 112,
+   "bytes": 4651,
+   "sha256": "596aa37edec7cf07eddec00dac77f1aa637353682280e9308c1fb55422aecad4",
+   "ext": ".py",
+   "criticality": "T-pruebas"
+  },
+  {
+   "path": "tests/test_qie_features.py",
+   "lines": 84,
+   "bytes": 3451,
+   "sha256": "37dc9b7118b96ca9697299756eab5250cc3dde5aac56345fe0ee7de2a7f0acad",
+   "ext": ".py",
+   "criticality": "T-pruebas"
+  },
+  {
+   "path": "tests/test_qie_first_paper_shadow.py",
+   "lines": 123,
+   "bytes": 5167,
+   "sha256": "dd04158dbc3e4fc325d2c36fb287a57c64e156baa903f241632ed97d2f26bae9",
+   "ext": ".py",
+   "criticality": "T-pruebas"
+  },
+  {
+   "path": "tests/test_qie_market_clock.py",
+   "lines": 101,
+   "bytes": 4507,
+   "sha256": "0341764f140b4db00de2803c15b1d0d923b2b5a971265d0aa17c8460f09b7f36",
+   "ext": ".py",
+   "criticality": "T-pruebas"
+  },
+  {
+   "path": "tests/test_qie_operator_dashboard.py",
+   "lines": 74,
+   "bytes": 2798,
+   "sha256": "8dabafb41c6aa89a587f875460429a91bd7ac9853c492f0ff624a2258d964b34",
+   "ext": ".py",
+   "criticality": "T-pruebas"
+  },
+  {
+   "path": "tests/test_qie_paper_config.py",
+   "lines": 40,
+   "bytes": 1751,
+   "sha256": "f9495c775194b71cef371e31324c2393df2f0589175c79623bb64d73da4af304",
+   "ext": ".py",
+   "criticality": "T-pruebas"
+  },
+  {
+   "path": "tests/test_qie_paper_execution.py",
+   "lines": 231,
+   "bytes": 10073,
+   "sha256": "5c0940f867278542145589b4e40181e3cea6b5c1f76eea25c41d5473ac1337bc",
+   "ext": ".py",
+   "criticality": "T-pruebas"
+  },
+  {
+   "path": "tests/test_qie_paper_observability.py",
+   "lines": 52,
+   "bytes": 1901,
+   "sha256": "8351ed213a814c496628c8cdbe44bd08adfcc0c7762e91dd660abc0b7255e8cc",
+   "ext": ".py",
+   "criticality": "T-pruebas"
+  },
+  {
+   "path": "tests/test_qie_paper_observation.py",
+   "lines": 78,
+   "bytes": 3445,
+   "sha256": "ad8345d5133e8ea5762c8322cd46c0de7857cd19c3cb95ae630ca31f3da75432",
+   "ext": ".py",
+   "criticality": "T-pruebas"
+  },
+  {
+   "path": "tests/test_qie_paper_oms.py",
+   "lines": 138,
+   "bytes": 5856,
+   "sha256": "12e42f06b7b71a49fe1d014f02fb300ac7c91b74f4291d994a501a441457a257",
+   "ext": ".py",
+   "criticality": "T-pruebas"
+  },
+  {
+   "path": "tests/test_qie_paper_orchestrator.py",
+   "lines": 93,
+   "bytes": 4032,
+   "sha256": "f7f164f719b9658dde1c9bd64f079c7089871e9f9b322f2a868250462fe28439",
+   "ext": ".py",
+   "criticality": "T-pruebas"
+  },
+  {
+   "path": "tests/test_qie_paper_performance.py",
+   "lines": 61,
+   "bytes": 2266,
+   "sha256": "4b9cfa9d8cbfab107f2c93f3f6635aee5d5136171950c36fa759467f4286ca14",
+   "ext": ".py",
+   "criticality": "T-pruebas"
+  },
+  {
+   "path": "tests/test_qie_paper_preflight.py",
+   "lines": 68,
+   "bytes": 2892,
+   "sha256": "a8d1fbe037af1f3599af4fbbc7665b14ba20098e423dfd284f55210ef9b862c8",
+   "ext": ".py",
+   "criticality": "T-pruebas"
+  },
+  {
+   "path": "tests/test_qie_paper_readiness.py",
+   "lines": 31,
+   "bytes": 1229,
+   "sha256": "a650baebc7f8d12011e6446de748c1f717465b4f6cac7e6cf0edc6f259ad48e8",
+   "ext": ".py",
+   "criticality": "T-pruebas"
+  },
+  {
+   "path": "tests/test_qie_paper_reservations.py",
+   "lines": 75,
+   "bytes": 2861,
+   "sha256": "0c386dfff911907cd176a0ec6d8c652ef0655b90bd4001febbeab0ce423490ee",
+   "ext": ".py",
+   "criticality": "T-pruebas"
+  },
+  {
+   "path": "tests/test_qie_paper_snapshots.py",
+   "lines": 47,
+   "bytes": 1962,
+   "sha256": "d3fa8893671ab98e447f9fc7c4e2c1ef43f0ef17b1b6565df7d0532168d927dc",
+   "ext": ".py",
+   "criticality": "T-pruebas"
+  },
+  {
+   "path": "tests/test_qie_policy.py",
+   "lines": 71,
+   "bytes": 2943,
+   "sha256": "6da78b39447d37fd7c286cd39350905560a43d1c14a2fb665143c0d5a9f4bad6",
+   "ext": ".py",
+   "criticality": "T-pruebas"
+  },
+  {
+   "path": "tests/test_qie_private_panel.py",
+   "lines": 86,
+   "bytes": 3679,
+   "sha256": "c27597c5253cf45e4d204c281bfee46f75f00471d4027b6f11172c10d515b4ea",
+   "ext": ".py",
+   "criticality": "T-pruebas"
+  },
+  {
+   "path": "tests/test_qie_process_lock.py",
+   "lines": 35,
+   "bytes": 1107,
+   "sha256": "beb504a9ddc36240ec200511213c37f162bdac3a472cfb13f14bfe1fbd0a50c8",
+   "ext": ".py",
+   "criticality": "T-pruebas"
+  },
+  {
+   "path": "tests/test_qie_quant_orchestrator.py",
+   "lines": 81,
+   "bytes": 3275,
+   "sha256": "291e77797d21b9d859fb41b330b6c2d17614c55e66bfe362a0d2350146bc4d21",
+   "ext": ".py",
+   "criticality": "T-pruebas"
+  },
+  {
+   "path": "tests/test_qie_read_only_validation.py",
+   "lines": 56,
+   "bytes": 2351,
+   "sha256": "6c134b24c5cc95797ba047b53c5ea787545a76f65bb4e63bee46a87c61d1b1ee",
+   "ext": ".py",
+   "criticality": "T-pruebas"
+  },
+  {
+   "path": "tests/test_qie_readiness_registry.py",
+   "lines": 60,
+   "bytes": 2572,
+   "sha256": "d0c6f54ceb1e49ccdb29b33c8cd822b76218d286027421843860d95051a5514d",
+   "ext": ".py",
+   "criticality": "T-pruebas"
+  },
+  {
+   "path": "tests/test_qie_recommendation.py",
+   "lines": 72,
+   "bytes": 3428,
+   "sha256": "5e8f28ae7cf2d804808ba2fb46eb30424a86f85240765eae68539747e95fbb6c",
+   "ext": ".py",
+   "criticality": "T-pruebas"
+  },
+  {
+   "path": "tests/test_qie_recovery.py",
+   "lines": 80,
+   "bytes": 3682,
+   "sha256": "9d1adada91bf092f6c5939f76cbaa01c67a87daef39fb26ea80728de07980436",
+   "ext": ".py",
+   "criticality": "T-pruebas"
+  },
+  {
+   "path": "tests/test_qie_regime.py",
+   "lines": 107,
+   "bytes": 4398,
+   "sha256": "3cec75c7aa4e2f3bb3d4ad428dd78ab7e041d0aa5942172d209f58b26eb3ce59",
+   "ext": ".py",
+   "criticality": "T-pruebas"
+  },
+  {
+   "path": "tests/test_qie_replay_pipeline.py",
+   "lines": 90,
+   "bytes": 3782,
+   "sha256": "5e41edc3a3cd5ce1fce8e7bcc91f803ba7d6755d39e8fde84701e0bdd8169d19",
+   "ext": ".py",
+   "criticality": "T-pruebas"
+  },
+  {
+   "path": "tests/test_qie_research_operator.py",
+   "lines": 85,
+   "bytes": 3249,
+   "sha256": "c7c2ad758a863d438618a6811bbfae240ce4397cffd9708edd08188ef55d16c7",
+   "ext": ".py",
+   "criticality": "T-pruebas"
+  },
+  {
+   "path": "tests/test_qie_research_supervisor.py",
+   "lines": 219,
+   "bytes": 10753,
+   "sha256": "24384c8424443877761da00b86dd14df8912c84cbb176c13b2c8d685304dd3f9",
+   "ext": ".py",
+   "criticality": "T-pruebas"
+  },
+  {
+   "path": "tests/test_qie_risk_ledger.py",
+   "lines": 43,
+   "bytes": 1607,
+   "sha256": "049dbd648f794bdc64bc297ec8970074685f5703b35ff1244d6c66be68ee7376",
+   "ext": ".py",
+   "criticality": "T-pruebas"
+  },
+  {
+   "path": "tests/test_qie_runtime.py",
+   "lines": 122,
+   "bytes": 5616,
+   "sha256": "a80fb5b0c9e65fa546869fa06b3bacfa4e2b74f015046afc6225e8a7c436f61b",
+   "ext": ".py",
+   "criticality": "T-pruebas"
+  },
+  {
+   "path": "tests/test_qie_secret_store.py",
+   "lines": 54,
+   "bytes": 2448,
+   "sha256": "298ea0f875a690954d084df9678708393f07e9d859dd893fc35a0a3408834efe",
+   "ext": ".py",
+   "criticality": "T-pruebas"
+  },
+  {
+   "path": "tests/test_qie_sizing.py",
+   "lines": 136,
+   "bytes": 5470,
+   "sha256": "4762125ad9050f3aefec83af37c311aace9d9f027aef5972330ccb9541d2d706",
+   "ext": ".py",
+   "criticality": "T-pruebas"
+  },
+  {
+   "path": "tests/test_qie_strategies.py",
+   "lines": 136,
+   "bytes": 5769,
+   "sha256": "7560053ac2ac675f4d2c40d822c04196f78c3f4721cd413e19ac4d87c7ba3e21",
+   "ext": ".py",
+   "criticality": "T-pruebas"
+  },
+  {
+   "path": "tests/test_qie_stream_health.py",
+   "lines": 67,
+   "bytes": 2797,
+   "sha256": "c8b0fe05df7ed9a6d7609841a2b227709473e4555cd12e30c4291007752ef2db",
+   "ext": ".py",
+   "criticality": "T-pruebas"
+  },
+  {
+   "path": "tests/test_qie_stream_runtime.py",
+   "lines": 109,
+   "bytes": 4105,
+   "sha256": "0a14ae573d8f2182775cd3e8345e5ae1c1eefd8bd95bbd6a462e566b8c1239ee",
+   "ext": ".py",
+   "criticality": "T-pruebas"
+  },
+  {
+   "path": "tests/test_qie_stream_service.py",
+   "lines": 109,
+   "bytes": 3736,
+   "sha256": "35169beb05b59b74fdb0caee8100ed779a376335b6ff63d74f26bcad79e63f21",
+   "ext": ".py",
+   "criticality": "T-pruebas"
+  },
+  {
+   "path": "tests/test_qie_stream_supervisor.py",
+   "lines": 45,
+   "bytes": 1805,
+   "sha256": "f8c7de26ef71503a9f9fb98972218d8acfabc7ee6fd5dc0c51d97ba3a47ae6f8",
+   "ext": ".py",
+   "criticality": "T-pruebas"
+  },
+  {
+   "path": "tests/test_qie_trade_updates.py",
+   "lines": 104,
+   "bytes": 4486,
+   "sha256": "db0ebc33768761fcb590a32f8b51932511ec505ed377fc35ccdc316c37af3570",
+   "ext": ".py",
+   "criticality": "T-pruebas"
+  },
+  {
+   "path": "tests/test_qie_universe.py",
+   "lines": 48,
+   "bytes": 1563,
+   "sha256": "15ed204c73f824e81bb1821c2fbaeace06c0b7c170a84467103677bb78b18223",
+   "ext": ".py",
+   "criticality": "T-pruebas"
+  },
+  {
+   "path": "tests/test_qie_validation.py",
+   "lines": 76,
+   "bytes": 3769,
+   "sha256": "7eec4bd8d27e5a5c08d6f1f39f6cb67f336755abacd872937172032b2f0d8426",
+   "ext": ".py",
+   "criticality": "T-pruebas"
+  },
+  {
+   "path": "tests/test_repo.py",
+   "lines": 142,
+   "bytes": 6767,
+   "sha256": "00d2e1f011abe8c2b04cbacceb3b64e85fd4e7993a8149f948f1d3a0da66383b",
+   "ext": ".py",
+   "criticality": "T-pruebas"
+  },
+  {
+   "path": "tests/test_reservations.py",
+   "lines": 431,
+   "bytes": 19962,
+   "sha256": "e7cd6e81a929167e6d4720091844107cb4e21756573528158a60cb7fb6f4634e",
+   "ext": ".py",
+   "criticality": "T-pruebas"
+  },
+  {
+   "path": "tests/test_risk.py",
+   "lines": 582,
+   "bytes": 30950,
+   "sha256": "865e29488edef473439c6389a080093c3926ac837a8fcc1a8b2291649a7c9973",
+   "ext": ".py",
+   "criticality": "T-pruebas"
+  },
+  {
+   "path": "tests/test_scanner.py",
+   "lines": 646,
+   "bytes": 35881,
+   "sha256": "9f00f72d9b5b66a3270bc128cf8947a721e4978ce1f735b95de4f79e935376c5",
+   "ext": ".py",
+   "criticality": "T-pruebas"
+  },
+  {
+   "path": "tests/test_timemachine.py",
+   "lines": 614,
+   "bytes": 32237,
+   "sha256": "5d1fc49480361f5309e6505905c395d43d8e322f8cc0dce4ddf4bd33cb6b6852",
+   "ext": ".py",
+   "criticality": "T-pruebas"
+  },
+  {
+   "path": "trader-alerts/SKILL.md",
+   "lines": 160,
+   "bytes": 8204,
+   "sha256": "48ba7c580fc64b48ee03b83a6206288641a97495c71dd78205c7f1c6e8b87d11",
+   "ext": ".md",
+   "criticality": "C3-heredado"
+  },
+  {
+   "path": "trader-alerts/alerts.example.json",
+   "lines": 9,
+   "bytes": 598,
+   "sha256": "438a863a0283248e53fb5a9b732592460a2d23731c8fad896e8eb6db282ab167",
+   "ext": ".json",
+   "criticality": "C3-heredado"
+  },
+  {
+   "path": "trader-alerts/alerts.py",
+   "lines": 788,
+   "bytes": 32866,
+   "sha256": "7169313348e2d4a1d289d422fca2aec5abecdebb6b1131ece30a2a65bacab98f",
+   "ext": ".py",
+   "criticality": "C3-heredado"
+  },
+  {
+   "path": "trader-analyst/SKILL.md",
+   "lines": 123,
+   "bytes": 5943,
+   "sha256": "884edfcfcfe0c8c3392093e5eb25da5f37a3fed89ec15f8a968e3c782c8eb8d3",
+   "ext": ".md",
+   "criticality": "C3-heredado"
+  },
+  {
+   "path": "trader-analyst/facts.py",
+   "lines": 548,
+   "bytes": 23996,
+   "sha256": "6cd7e24588e7389268cd6af6315768bd9c292032773fe1a7364e07696d7ac6b9",
+   "ext": ".py",
+   "criticality": "C3-heredado"
+  },
+  {
+   "path": "trader-analyst/metrics.example.json",
+   "lines": 85,
+   "bytes": 2317,
+   "sha256": "e7929dd849a072cf444a085f26a7c32aaa99dcf23beac6ef8c81d39335767c7d",
+   "ext": ".json",
+   "criticality": "C3-heredado"
+  },
+  {
+   "path": "trader-broker/SKILL.md",
+   "lines": 212,
+   "bytes": 11451,
+   "sha256": "d1a34683814cce09c8074a978ac817c1e9f4e4790ad6804ad395c227d50b91b8",
+   "ext": ".md",
+   "criticality": "C1-ejecuci\u00f3n/riesgo/seguridad"
+  },
+  {
+   "path": "trader-broker/claude_desktop_config.example.json",
+   "lines": 14,
+   "bytes": 378,
+   "sha256": "012ccc622a02dc818448a285651a875bef241a162341d12ba63dcc63d1d77b65",
+   "ext": ".json",
+   "criticality": "C1-ejecuci\u00f3n/riesgo/seguridad"
+  },
+  {
+   "path": "trader-broker/ticket.py",
+   "lines": 734,
+   "bytes": 32865,
+   "sha256": "eaf8d44875a1ad14f24d2d09862275d960f80c158dd5606f245db23b653efc19",
+   "ext": ".py",
+   "criticality": "C1-ejecuci\u00f3n/riesgo/seguridad"
+  },
+  {
+   "path": "trader-budget/SKILL.md",
+   "lines": 166,
+   "bytes": 8629,
+   "sha256": "ce404e7877013eccbcc757c9db6926a4974d40ed3471696b929e253a27b81112",
+   "ext": ".md",
+   "criticality": "C3-heredado"
+  },
+  {
+   "path": "trader-budget/config.example.json",
+   "lines": 25,
+   "bytes": 595,
+   "sha256": "a889c0283ab24d30f16707b71e1a2e242ad97312a83731061255087f96697008",
+   "ext": ".json",
+   "criticality": "C3-heredado"
+  },
+  {
+   "path": "trader-budget/size.py",
+   "lines": 881,
+   "bytes": 39238,
+   "sha256": "2dcb2ef604a92fb022ca210eb67a9b28ef82fefe5f7a2382ce2592461a6d3cba",
+   "ext": ".py",
+   "criticality": "C3-heredado"
+  },
+  {
+   "path": "trader-budget/targets.example.json",
+   "lines": 11,
+   "bytes": 610,
+   "sha256": "901df8a605f79a064a770a3a21a915e4852bb7a64eaca90a5df5c8e0fec3a6b8",
+   "ext": ".json",
+   "criticality": "C3-heredado"
+  },
+  {
+   "path": "trader-entry/SKILL.md",
+   "lines": 144,
+   "bytes": 7715,
+   "sha256": "e61e10c703915a7dad118b38d0a61fd6457d34e320e36f48abcac5f6ede1a5af",
+   "ext": ".md",
+   "criticality": "C3-heredado"
+  },
+  {
+   "path": "trader-entry/entry.py",
+   "lines": 967,
+   "bytes": 42756,
+   "sha256": "9f722eaf27d51b30dfe2fb9fc178cb089547aee71a503e18d9bd6f9de6a5fa86",
+   "ext": ".py",
+   "criticality": "C3-heredado"
+  },
+  {
+   "path": "trader-exit/SKILL.md",
+   "lines": 132,
+   "bytes": 6987,
+   "sha256": "4bccdfff09c8414eee3a486e239bff9602b219d8439e9b0f8bce4743a5999841",
+   "ext": ".md",
+   "criticality": "C3-heredado"
+  },
+  {
+   "path": "trader-exit/exit.py",
+   "lines": 735,
+   "bytes": 31107,
+   "sha256": "8183a2cc5c71cecef33d7ae6a401416a5d042aeb7d130a1f8d5e8a51642447fc",
+   "ext": ".py",
+   "criticality": "C3-heredado"
+  },
+  {
+   "path": "trader-news/SKILL.md",
+   "lines": 104,
+   "bytes": 5346,
+   "sha256": "6a26283452c15ac9001c8f41633cab829abd2e6d6c7ccc95d7d26af39ec6319b",
+   "ext": ".md",
+   "criticality": "C3-heredado"
+  },
+  {
+   "path": "trader-news/news.py",
+   "lines": 546,
+   "bytes": 22467,
+   "sha256": "bf9e12a9c5962de3f661bf334e76f4df417a39879ff067426b338b7a063c71f3",
+   "ext": ".py",
+   "criticality": "C3-heredado"
+  },
+  {
+   "path": "trader-pelosi/SKILL.md",
+   "lines": 158,
+   "bytes": 7395,
+   "sha256": "960f2fb1c2a1921c3cbb70f837fd942a05b74a345e3ef05d0c90c7b2341f67bb",
+   "ext": ".md",
+   "criticality": "C3-heredado"
+  },
+  {
+   "path": "trader-pelosi/ptr.py",
+   "lines": 566,
+   "bytes": 22928,
+   "sha256": "b325c8b56a9580f8ce6a447b5b5d3d9c34508bbed3d67d50d3f71603807e9fcc",
+   "ext": ".py",
+   "criticality": "C3-heredado"
+  },
+  {
+   "path": "trader-risk/SKILL.md",
+   "lines": 173,
+   "bytes": 9701,
+   "sha256": "c225436d70757841cef8aacb3b2d811f5a7188819fa1b2f24307c949dcf4e0e1",
+   "ext": ".md",
+   "criticality": "C1-ejecuci\u00f3n/riesgo/seguridad"
+  },
+  {
+   "path": "trader-risk/check.py",
+   "lines": 862,
+   "bytes": 41612,
+   "sha256": "166a3192d78c3b149c0abe1b2118e696c1d08dca449460d4f5ed519cdccec12b",
+   "ext": ".py",
+   "criticality": "C1-ejecuci\u00f3n/riesgo/seguridad"
+  },
+  {
+   "path": "trader-risk/gateway.py",
+   "lines": 190,
+   "bytes": 7953,
+   "sha256": "2fc3c5a7d34ec3f15442a11168f6547c7fbdd6b731a936c9e03522cb5b957138",
+   "ext": ".py",
+   "criticality": "C1-ejecuci\u00f3n/riesgo/seguridad"
+  },
+  {
+   "path": "trader-risk/reservations.py",
+   "lines": 985,
+   "bytes": 44150,
+   "sha256": "0014ac78f3896f9ac4d0979a16a664e47c63814b8d05a9e6e45a410d55cd8586",
+   "ext": ".py",
+   "criticality": "C1-ejecuci\u00f3n/riesgo/seguridad"
+  },
+  {
+   "path": "trader-scanner/SKILL.md",
+   "lines": 203,
+   "bytes": 10940,
+   "sha256": "8db022339f3ddd3a5f0574152040d154c484ef4c56f5dbc4a4d6c5768b8c92f7",
+   "ext": ".md",
+   "criticality": "C3-heredado"
+  },
+  {
+   "path": "trader-scanner/scan.py",
+   "lines": 1083,
+   "bytes": 47679,
+   "sha256": "2cc0d99a4f21d2b8a28b6917d527ca17e3a71dea0951365d5f82c6b5afcac913",
+   "ext": ".py",
+   "criticality": "C3-heredado"
+  },
+  {
+   "path": "trader-timemachine/SKILL.md",
+   "lines": 168,
+   "bytes": 9624,
+   "sha256": "394e025b2584fee9e485c1c3ff5255ff8efefc816cad72c2a1b97e30107701dc",
+   "ext": ".md",
+   "criticality": "C2-evidencia cuantitativa/datos"
+  },
+  {
+   "path": "trader-timemachine/timemachine.py",
+   "lines": 956,
+   "bytes": 43070,
+   "sha256": "5e73d566c78e5e42142371319491eef6257b6fc31fab5a87aa62506d03e9b5a1",
+   "ext": ".py",
+   "criticality": "C2-evidencia cuantitativa/datos"
+  }
+ ]
+}

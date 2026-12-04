@@ -1,0 +1,16 @@
+[
+ {
+  "dimension": "Ventaja cuantitativa y estrategias (perspectiva del operador)",
+  "score_0_10": 2,
+  "criteria": "0-2: reglas no operables o sin horizonte coherente; 3-4: reglas coherentes sin evidencia; 5-6: coherentes y validadas en sombra; 7+: ventaja neta demostrada fuera de muestra",
+  "coverage_pct": 85,
+  "justification": "Las tres estrategias son hipotesis plausibles pero su implementacion operativa es incoherente: horizonte de 10 min por la caducidad (AUD-200), RVOL/regimen ORB mal definidos (AUD-211), MR con R:R<1 (AUD-208), sin ventana horaria, reentradas libres, sin contexto de gap/catalizador. Ninguna certificada. No se evalua la rentabilidad (E01/E03)."
+ },
+ {
+  "dimension": "Ejecucion y microestructura (perspectiva del operador)",
+  "score_0_10": 3,
+  "criteria": "0-2: no ejecutable; 3-4: mecanica de orden solida pero gestion/salida/entrada incompletas; 5-6: paridad research-paper y cierre por tiempo verificados; 7+: fill-rate/slippage medidos en sombra",
+  "coverage_pct": 75,
+  "justification": "OMS idempotente, bracket, preflight y permisos bien construidos (merito). Pero: sin flat-by ni cancelacion automatica (AUD-201), sin runner en vivo (AUD-204), entrada limit con seleccion adversa y modelo de llenado por open (AUD-207), costes por accion de 12-24 % de R con 1 accion barata (AUD-209), universo no operable con el tope (AUD-202). Patas bracket day sin verificar en paper."
+ }
+]

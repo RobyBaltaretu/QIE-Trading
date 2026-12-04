@@ -1,0 +1,1082 @@
+[
+ {
+  "url": "https://docs.alpaca.markets/docs/regulatory-fees",
+  "author_or_org": "Alpaca",
+  "date": "página mod. 2026-11-24, consultada 2026-12-03",
+  "level": "A",
+  "claim_supported": "Tasas redondeadas al céntimo hacia arriba; TAF solo ventas; CAT compras y ventas",
+  "limitations": "No da tarifas vigentes",
+  "accessed": true,
+  "_source_expert": "E01"
+ },
+ {
+  "url": "https://econpapers.repec.org/RePEc:eee:jfinec:v:129:y:2018:i:2:p:394-414",
+  "author_or_org": "Gao, Han, Li, Zhou (JFE)",
+  "date": "2018",
+  "level": "B",
+  "claim_supported": "Market intraday momentum en SPY 1993-2013",
+  "limitations": "Muestra antigua; persistencia no verificada",
+  "accessed": true,
+  "_source_expert": "E01"
+ },
+ {
+  "url": "https://econpapers.repec.org/RePEc:bla:jfinan:v:65:y:2010:i:4:p:1369-1407",
+  "author_or_org": "Heston, Korajczyk, Sadka (JF)",
+  "date": "2010",
+  "level": "B",
+  "claim_supported": "Periodicidad de media hora; reversión corto plazo por liquidez y rebote bid-ask",
+  "limitations": "Transversal, universo amplio",
+  "accessed": true,
+  "_source_expert": "E01"
+ },
+ {
+  "url": "https://ideas.repec.org/a/bla/jfinan/v61y2006i5p2365-2394.html",
+  "author_or_org": "Avramov, Chordia, Goyal (JF)",
+  "date": "2006",
+  "level": "B",
+  "claim_supported": "Beneficios contrarian de corto plazo menores que costes",
+  "limitations": "Horizonte semanal",
+  "accessed": true,
+  "_source_expert": "E01"
+ },
+ {
+  "url": "https://econpapers.repec.org/RePEc:bla:jfinan:v:71:y:2016:i:1:p:5-32",
+  "author_or_org": "McLean, Pontiff (JF)",
+  "date": "2016",
+  "level": "B",
+  "claim_supported": "Bibliografía del estudio de decaimiento",
+  "limitations": "Abstract no disponible en la página",
+  "accessed": true,
+  "_source_expert": "E01"
+ },
+ {
+  "url": "https://rpc.cfainstitute.org/research/cfa-digest/2016/06/does-academic-research-destroy-stock-return-predictability-digest-summary",
+  "author_or_org": "CFA Institute (resumen de McLean y Pontiff)",
+  "date": "2016",
+  "level": "B",
+  "claim_supported": "-26 pp fuera de muestra, -58 pp tras publicación, 97 predictores",
+  "limitations": "Fuente secundaria",
+  "accessed": true,
+  "_source_expert": "E01"
+ },
+ {
+  "url": "https://abarbon.com/papers/a-profitable-day-trading-strategy-for-the-u-s-equity-market",
+  "author_or_org": "Barbon (página del working paper de Zarattini, Barbon, Aziz)",
+  "date": "rev. 2024-05-28",
+  "level": "B",
+  "claim_supported": "ORB 5 min en stocks in play: >1.600 % neto 2016-2023, Sharpe 2,81",
+  "limitations": "Working paper no revisado; coautores comerciales",
+  "accessed": true,
+  "_source_expert": "E01"
+ },
+ {
+  "url": "https://www.quantconnect.com/research/18444/opening-range-breakout-for-stocks-in-play/p1",
+  "author_or_org": "QuantConnect",
+  "date": "s.f.",
+  "level": "C",
+  "claim_supported": "Reglas detalladas (RV primeros 5 min frente a 14 días, top-20, stop ATR, EOD); Sharpe 2,4 en 2016",
+  "limitations": "Solo 2016; comentarios D sobre debilidad en otros periodos",
+  "accessed": true,
+  "_source_expert": "E01"
+ },
+ {
+  "url": "https://concretumgroup.com/volume-weighted-average-price-vwap-the-holy-grail-for-day-trading-systems/",
+  "author_or_org": "Zarattini, Aziz (Concretum Group)",
+  "date": "2023",
+  "level": "C",
+  "claim_supported": "VWAP long/short en QQQ 2018-2023, Sharpe 2,1",
+  "limitations": "Comercial; no revisado; índice y cortos",
+  "accessed": true,
+  "_source_expert": "E01"
+ },
+ {
+  "url": "https://ideas.repec.org/p/spa/wpaper/2019wpecon47.html",
+  "author_or_org": "Chague, De-Losso, Giovannetti (FEA-USP WP)",
+  "date": "2019",
+  "level": "B",
+  "claim_supported": "97 % de los day traders pierden; sin aprendizaje",
+  "limitations": "Futuros de Brasil; working paper",
+  "accessed": true,
+  "_source_expert": "E01"
+ },
+ {
+  "url": "https://docs.alpaca.markets/us/docs/orders-at-alpaca.md",
+  "author_or_org": "Alpaca",
+  "date": "consultado 2026-12-03",
+  "level": "A",
+  "claim_supported": "Bracket: time_in_force day o gtc; sin horario extendido; orden day sin llenar se cancela tras la subasta de cierre; stop elegido pasa a mercado sin garantia de precio.",
+  "limitations": "No dice si las patas heredan el TIF.",
+  "accessed": true,
+  "_source_expert": "E02"
+ },
+ {
+  "url": "https://docs.alpaca.markets/us/docs/working-with-orders",
+  "author_or_org": "Alpaca",
+  "date": "consultado 2026-12-03",
+  "level": "A",
+  "claim_supported": "Ninguno util (ejemplos bracket con day/gtc).",
+  "limitations": "No responde la pregunta.",
+  "accessed": true,
+  "_source_expert": "E02"
+ },
+ {
+  "url": "https://forum.alpaca.markets/t/bracket-limit-order-time-in-force-applies-to-tp-and-sl-orders-too/7334",
+  "author_or_org": "Usuario del foro Alpaca (timkofu)",
+  "date": "2021-11-06",
+  "level": "D",
+  "claim_supported": "Patas TP/SL canceladas al dia siguiente con bracket limit day.",
+  "limitations": "Informe de usuario, antiguo; no oficial.",
+  "accessed": true,
+  "_source_expert": "E02"
+ },
+ {
+  "url": "https://www.finra.org/rules-guidance/notices/26-10",
+  "author_or_org": "FINRA",
+  "date": "2026-04-20",
+  "level": "A",
+  "claim_supported": "Margenes intradia sustituyen la regla PDT y el minimo de 25.000 USD; vigor 2026-06-04, fases hasta 2027-10-20; aplica a cuentas de margen.",
+  "limitations": "No trata cuentas de efectivo.",
+  "accessed": true,
+  "_source_expert": "E02"
+ },
+ {
+  "url": "https://finra.org/investors/insights/guardrails-market-volatility",
+  "author_or_org": "FINRA",
+  "date": "2024-11-26",
+  "level": "A",
+  "claim_supported": "LULD: bandas 5 % Tier 1 / 10 % Tier 2 (>3 USD), duplicadas 15:35-16:00 para Tier 1; estado limite 15 s; pausa 5 min.",
+  "limitations": "Resumen divulgativo; el plan oficial esta en luldplan.com (no consultado).",
+  "accessed": true,
+  "_source_expert": "E02"
+ },
+ {
+  "url": "https://www.nyse.com/markets/hours-calendars",
+  "author_or_org": "NYSE",
+  "date": "consultado 2026-12-03",
+  "level": "A",
+  "claim_supported": "Festivos y cierres a las 13:00 de 2026-2027 coinciden con NYSE_HOLIDAYS/NYSE_EARLY_CLOSE del legado; sesion 9:30-16:00.",
+  "limitations": "",
+  "accessed": true,
+  "_source_expert": "E02"
+ },
+ {
+  "url": "https://ideas.repec.org/p/chf/rpseri/rp2498.html",
+  "author_or_org": "Zarattini, Barbon, Aziz (SFI RP 24-98)",
+  "date": "2024-03",
+  "level": "B",
+  "claim_supported": "ORB restringido a 'stocks in play' (actividad anormal, sobre todo por noticias); comparacion ORB 5/15/30/60 min.",
+  "limitations": "Working paper no revisado; coautor de firma de formacion; cifras de rendimiento no verificadas ni aceptadas como evidencia.",
+  "accessed": true,
+  "_source_expert": "E02"
+ },
+ {
+  "url": "https://econpapers.repec.org/RePEc:eee:jfinec:v:129:y:2018:i:2:p:394-414",
+  "author_or_org": "Gao, Han, Li, Zhou (JFE)",
+  "date": "2018",
+  "level": "B",
+  "claim_supported": "Momentum intradia de mercado: primera media hora predice la ultima (segun titulo/ficha).",
+  "limitations": "Solo resultado de busqueda; texto no leido.",
+  "accessed": false,
+  "_source_expert": "E02"
+ },
+ {
+  "url": "https://www.quantconnect.com/research/18444/opening-range-breakout-for-stocks-in-play/",
+  "author_or_org": "QuantConnect",
+  "date": "consultado 2026-12-03",
+  "level": "C",
+  "claim_supported": "Implementacion ORB: RVOL primeros 5 min vs media 14 dias > 1, top 20; ATR(14d) > 0,50 USD; buy-stop en maximo del rango; stop por ATR; salida al cierre.",
+  "limitations": "Implementacion de terceros; multiplicador del stop no publicado en la pagina.",
+  "accessed": true,
+  "_source_expert": "E02"
+ },
+ {
+  "url": "https://www.marketsmedia.com/outlook-2026-bryan-harkins-iex-group/",
+  "author_or_org": "Markets Media (entrevista IEX)",
+  "date": "2025-12-30",
+  "level": "C",
+  "claim_supported": "IEX ~6 % de la cuota de bolsas de EE. UU., excluyendo OTC.",
+  "limitations": "Cifra declarada por la propia IEX.",
+  "accessed": true,
+  "_source_expert": "E02"
+ },
+ {
+  "url": "https://papers.ssrn.com/abstract=2460551",
+  "author_or_org": "Bailey, López de Prado",
+  "date": "2014 (J. Portfolio Management)",
+  "level": "B",
+  "claim_supported": "Deflated Sharpe Ratio corrige sesgo de selección por número de ensayos y no normalidad",
+  "limitations": "Solo resultado de buscador (título/URL); WebFetch no disponible por límite de uso: contenido no leído en esta sesión.",
+  "accessed": false,
+  "_source_expert": "E03"
+ },
+ {
+  "url": "https://papers.ssrn.com/abstract=2326253",
+  "author_or_org": "Bailey, Borwein, López de Prado, Zhu",
+  "date": "2014-2017 (J. Computational Finance)",
+  "level": "B",
+  "claim_supported": "PBO mediante CSCV",
+  "limitations": "Solo resultado de buscador (título/URL); WebFetch no disponible por límite de uso: contenido no leído en esta sesión.",
+  "accessed": false,
+  "_source_expert": "E03"
+ },
+ {
+  "url": "https://nber.org/papers/w20592",
+  "author_or_org": "Harvey, Liu, Zhu",
+  "date": "2014 WP / RFS 29(1) 2016",
+  "level": "B",
+  "claim_supported": "Umbral t≈3 por multiple testing en factores",
+  "limitations": "Solo resultado de buscador (título/URL); WebFetch no disponible por límite de uso: contenido no leído en esta sesión.",
+  "accessed": false,
+  "_source_expert": "E03"
+ },
+ {
+  "url": "https://econometricsociety.org/publications/econometrica/browse/2000/09/01/reality-check-data-snooping",
+  "author_or_org": "White",
+  "date": "2000, Econometrica 68(5)",
+  "level": "B",
+  "claim_supported": "Reality Check para data snooping sobre el mejor de muchos modelos",
+  "limitations": "Solo resultado de buscador (título/URL); WebFetch no disponible por límite de uso: contenido no leído en esta sesión.",
+  "accessed": false,
+  "_source_expert": "E03"
+ },
+ {
+  "url": "https://typeset.io/pdf/a-test-for-superior-predictive-ability-1fbgz05jht",
+  "author_or_org": "Hansen",
+  "date": "2005, JBES",
+  "level": "B",
+  "claim_supported": "Test SPA, más potente que Reality Check",
+  "limitations": "Solo resultado de buscador (título/URL); WebFetch no disponible por límite de uso: contenido no leído en esta sesión.",
+  "accessed": false,
+  "_source_expert": "E03"
+ },
+ {
+  "url": "https://ideas.repec.org/a/taf/emetrv/v23y2004i1p53-70.html",
+  "author_or_org": "Politis, White",
+  "date": "2004, Econometric Reviews 23(1)",
+  "level": "B",
+  "claim_supported": "Selección automática de longitud de bloque",
+  "limitations": "Solo resultado de buscador (título/URL); WebFetch no disponible por límite de uso: contenido no leído en esta sesión.",
+  "accessed": false,
+  "_source_expert": "E03"
+ },
+ {
+  "url": "https://public.econ.duke.edu/~ap172/Patton_Politis_White_2009.pdf",
+  "author_or_org": "Patton, Politis, White",
+  "date": "2009, Econometric Reviews 28(4)",
+  "level": "B",
+  "claim_supported": "Corrección de la longitud de bloque del stationary bootstrap",
+  "limitations": "Solo resultado de buscador (título/URL); WebFetch no disponible por límite de uso: contenido no leído en esta sesión.",
+  "accessed": false,
+  "_source_expert": "E03"
+ },
+ {
+  "url": "https://projecteuclid.org/journals/statistical-science/volume-18/issue-2/The-Impact-of-Bootstrap-Methods-on-Time-Series-Analysis/10.1214/ss/1063994977.pdf",
+  "author_or_org": "Politis",
+  "date": "2003, Statistical Science 18(2)",
+  "level": "B",
+  "claim_supported": "Revisión de bootstrap de bloques / stationary bootstrap (Politis-Romano 1994)",
+  "limitations": "Solo resultado de buscador (título/URL); WebFetch no disponible por límite de uso: contenido no leído en esta sesión.",
+  "accessed": false,
+  "_source_expert": "E03"
+ },
+ {
+  "url": "https://docs.alpaca.markets/docs/orders-at-alpaca",
+  "author_or_org": "Alpaca",
+  "date": "consultado 2026-12-03",
+  "level": "A",
+  "claim_supported": "Bracket: TIF day/gtc, extended_hours no soportado, patas activas tras fill completo, cancelación de una cancela el grupo, regla stop >= 0,01 bajo precio base, sub-penny rechazado, semántica day (cancelada tras la subasta de cierre), lista de estados.",
+  "limitations": "No menciona 'held' ni group_id/group_role.",
+  "accessed": true,
+  "_source_expert": "E04"
+ },
+ {
+  "url": "https://docs.alpaca.markets/docs/websocket-streaming",
+  "author_or_org": "Alpaca",
+  "date": "consultado 2026-12-03",
+  "level": "A",
+  "claim_supported": "Lista de eventos trade_updates (15), campos qty/price por evento y position_qty, binary frames en paper, formatos auth/listen.",
+  "limitations": "No documenta replay tras reconexión; ejemplo de order sin group_*.",
+  "accessed": true,
+  "_source_expert": "E04"
+ },
+ {
+  "url": "https://docs.alpaca.markets/docs/paper-trading",
+  "author_or_org": "Alpaca",
+  "date": "consultado 2026-12-03",
+  "level": "A",
+  "claim_supported": "Fills paper contra NBBO cuando la orden es marketable, sin comprobar tamaño, parciales aleatorios 10 %, no simula impacto, slippage por latencia, cola, mejora de precio, tasas ni dividendos; cuentas paper solo IEX.",
+  "limitations": "No dice qué feed de quotes usa para fills.",
+  "accessed": true,
+  "_source_expert": "E04"
+ },
+ {
+  "url": "https://docs.alpaca.markets/reference/deleteorderbyorderid",
+  "author_or_org": "Alpaca",
+  "date": "consultado 2026-12-03",
+  "level": "A",
+  "claim_supported": "DELETE: 422 si no cancelable, 'otherwise accepted with return status 204'.",
+  "limitations": "No afirma que 204 implique cancelada.",
+  "accessed": true,
+  "_source_expert": "E04"
+ },
+ {
+  "url": "https://docs.alpaca.markets/reference/postorder",
+  "author_or_org": "Alpaca",
+  "date": "consultado 2026-12-03",
+  "level": "A",
+  "claim_supported": "client_order_id <= 128 caracteres; TIF y order_class; 403/422.",
+  "limitations": "429 y unicidad estricta no documentadas en la página.",
+  "accessed": true,
+  "_source_expert": "E04"
+ },
+ {
+  "url": "https://docs.alpaca.markets/us/changelog/2026-10-08-order-group-db02af7",
+  "author_or_org": "Alpaca",
+  "date": "2026-10-08",
+  "level": "A",
+  "claim_supported": "group_id/group_role añadidos como campos opcionales en Order/OrderLeg (REST v2 y SSE Broker).",
+  "limitations": "No menciona WebSocket trade_updates ni paper.",
+  "accessed": true,
+  "_source_expert": "E04"
+ },
+ {
+  "url": "https://docs.alpaca.markets/reference/getorderbyorderid",
+  "author_or_org": "Alpaca",
+  "date": "consultado 2026-12-03",
+  "level": "A",
+  "claim_supported": "nested=true agrupa patas en legs.",
+  "limitations": "Esquema de respuesta no renderizado.",
+  "accessed": true,
+  "_source_expert": "E04"
+ },
+ {
+  "url": "https://docs.alpaca.markets/docs/about-market-data-api",
+  "author_or_org": "Alpaca",
+  "date": "consultado 2026-12-03",
+  "level": "A",
+  "claim_supported": "Plan Basic: tiempo real solo IEX; histórico con restricción de últimos 15 min; 30 símbolos WebSocket; 200 req/min histórico.",
+  "limitations": "No da cuota de IEX.",
+  "accessed": true,
+  "_source_expert": "E04"
+ },
+ {
+  "url": "https://docs.alpaca.markets/docs/real-time-stock-pricing-data",
+  "author_or_org": "Alpaca",
+  "date": "consultado 2026-12-03",
+  "level": "A",
+  "claim_supported": "Barras emitidas tras cada minuto; barras actualizadas a la media hora por operaciones tardías.",
+  "limitations": "No dice si hay barras sin operaciones.",
+  "accessed": true,
+  "_source_expert": "E04"
+ },
+ {
+  "url": "https://www.luldplan.com/",
+  "author_or_org": "LULD Plan participants",
+  "date": "consultado 2026-12-03",
+  "level": "A",
+  "claim_supported": "Bandas 5 %/10 % (Tier1/Tier2 > 3 USD), limit state 15 s, pausa de 5 min, bandas dobladas en los últimos 25 min.",
+  "limitations": "Resumen; no el texto completo del plan.",
+  "accessed": true,
+  "_source_expert": "E04"
+ },
+ {
+  "url": "https://www.marketsmedia.com/iex-is-fastest-growing-equities-exchange/",
+  "author_or_org": "Markets Media",
+  "date": "2026-11-05",
+  "level": "C",
+  "claim_supported": "Cuota de IEX en renta variable: 2,75 % (julio 2025) a >5 % (2ª quincena oct. 2026).",
+  "limitations": "Prensa sectorial; no precisa si es volumen total o mostrado.",
+  "accessed": true,
+  "_source_expert": "E04"
+ },
+ {
+  "url": "https://docs.alpaca.markets/docs/trading-api",
+  "author_or_org": "Alpaca",
+  "date": "consultado 2026-12-03",
+  "level": "A",
+  "claim_supported": "Ninguna afirmación útil sobre rate limits o idempotencia del Trading API.",
+  "limitations": "Sin datos de 429.",
+  "accessed": true,
+  "_source_expert": "E04"
+ },
+ {
+  "url": "https://docs.alpaca.markets/us/docs/about-market-data-api",
+  "author_or_org": "Alpaca",
+  "date": "consultado 2026-12-03",
+  "level": "A",
+  "claim_supported": "Basic: IEX, 30 símbolos WS, historia desde 2016, 200 llamadas/min, 'latest 15 minutes'",
+  "limitations": "No vincula explícitamente los 15 min al SIP",
+  "accessed": true,
+  "_source_expert": "E05"
+ },
+ {
+  "url": "https://docs.alpaca.markets/docs/historical-stock-data-1",
+  "author_or_org": "Alpaca",
+  "date": "consultado 2026-12-03",
+  "level": "A",
+  "claim_supported": "IEX ~2,5 % del volumen; SIP 100 %",
+  "limitations": "Cifra del proveedor, no de IEX",
+  "accessed": true,
+  "_source_expert": "E05"
+ },
+ {
+  "url": "https://docs.alpaca.markets/us/docs/market-data-faq",
+  "author_or_org": "Alpaca",
+  "date": "consultado 2026-12-03",
+  "level": "A",
+  "claim_supported": "Barra sólo si ningún campo es 0 (sin operaciones no hay barra); ejemplo AAPL IEX vs SIP; SIP sin suscripción end>=15 min",
+  "limitations": "No trata revisiones históricas",
+  "accessed": true,
+  "_source_expert": "E05"
+ },
+ {
+  "url": "https://docs.alpaca.markets/docs/real-time-stock-pricing-data",
+  "author_or_org": "Alpaca",
+  "date": "consultado 2026-12-03",
+  "level": "A",
+  "claim_supported": "Barras emitidas tras cada minuto, incluyen pre/post; updatedBars por operaciones tardías; canales de halts/LULD",
+  "limitations": "No indica límites del plan gratuito",
+  "accessed": true,
+  "_source_expert": "E05"
+ },
+ {
+  "url": "https://docs.alpaca.markets/us/reference/stockbars",
+  "author_or_org": "Alpaca",
+  "date": "consultado 2026-12-03",
+  "level": "A",
+  "claim_supported": "end inclusivo; adjustment por defecto raw; asof por defecto el día actual",
+  "limitations": "—",
+  "accessed": true,
+  "_source_expert": "E05"
+ },
+ {
+  "url": "https://alpaca.markets/learn/stock-minute-bars",
+  "author_or_org": "Alpaca",
+  "date": "sin fecha",
+  "level": "B",
+  "claim_supported": "Barra calculada 1 s tras el minuto y recalculada a los 30 s",
+  "limitations": "Artículo divulgativo del proveedor",
+  "accessed": true,
+  "_source_expert": "E05"
+ },
+ {
+  "url": "https://forum.alpaca.markets/t/missing-minute-data-for-several-stocks/13223",
+  "author_or_org": "Alpaca (staff en foro)",
+  "date": "2024-06-22",
+  "level": "D",
+  "claim_supported": "'No valid trades then no bar'; más huecos con IEX",
+  "limitations": "Foro; sólo como apoyo",
+  "accessed": true,
+  "_source_expert": "E05"
+ },
+ {
+  "url": "https://docs.alpaca.markets/us/reference/corporateactions-1",
+  "author_or_org": "Alpaca",
+  "date": "consultado 2026-12-03",
+  "level": "A",
+  "claim_supported": "Endpoint /v1/corporate-actions con splits, dividendos, cambios de nombre",
+  "limitations": "Plan que lo cubre no indicado",
+  "accessed": true,
+  "_source_expert": "E05"
+ },
+ {
+  "url": "https://alpaca.markets/blog/introducing-news-api-for-real-time-fiancial-news",
+  "author_or_org": "Alpaca",
+  "date": "2022-02-07",
+  "level": "B",
+  "claim_supported": "News API Benzinga desde 2015, gratis en beta, 200 llamadas/min",
+  "limitations": "Posiblemente obsoleto",
+  "accessed": true,
+  "_source_expert": "E05"
+ },
+ {
+  "url": "https://docs.alpaca.markets/us/docs/historical-news-data",
+  "author_or_org": "Alpaca",
+  "date": "consultado 2026-12-03",
+  "level": "A",
+  "claim_supported": "Noticias con created_at y símbolos; streaming disponible",
+  "limitations": "No indica plan ni historia",
+  "accessed": true,
+  "_source_expert": "E05"
+ },
+ {
+  "url": "https://www.sec.gov/os/accessing-edgar-data",
+  "author_or_org": "SEC",
+  "date": "consultado 2026-12-03",
+  "level": "A",
+  "claim_supported": "10 req/s; User-Agent con contacto",
+  "limitations": "—",
+  "accessed": true,
+  "_source_expert": "E05"
+ },
+ {
+  "url": "https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html",
+  "author_or_org": "BCE",
+  "date": "consultado 2026-12-03",
+  "level": "A",
+  "claim_supported": "Publicación ~16:00 CET, concertación ~14:10 CET, sin tasas en cierre TARGET, uso informativo",
+  "limitations": "—",
+  "accessed": true,
+  "_source_expert": "E05"
+ },
+ {
+  "url": "https://www.bls.gov/schedule/news_release/empsit.htm",
+  "author_or_org": "BLS",
+  "date": "consultado 2026-12-03",
+  "level": "A",
+  "claim_supported": "Employment Situation 08:30; fechas futuras publicadas",
+  "limitations": "—",
+  "accessed": true,
+  "_source_expert": "E05"
+ },
+ {
+  "url": "https://fred.stlouisfed.org/docs/api/fred/realtime_period.html",
+  "author_or_org": "FRED / St. Louis Fed",
+  "date": "consultado 2026-12-03",
+  "level": "A",
+  "claim_supported": "realtime_start/end y ALFRED para datos tal como se conocían",
+  "limitations": "Requiere API key gratuita",
+  "accessed": true,
+  "_source_expert": "E05"
+ },
+ {
+  "url": "https://www.nasdaqtrader.com/trader.aspx?id=symboldirdefs",
+  "author_or_org": "Nasdaq",
+  "date": "consultado 2026-12-03",
+  "level": "A",
+  "claim_supported": "Contenido y campos del SymDir; actualizado durante el día",
+  "limitations": "No documenta versiones históricas",
+  "accessed": true,
+  "_source_expert": "E05"
+ },
+ {
+  "url": "https://legal.yahoo.com/us/en/yahoo/terms/otos/index.html",
+  "author_or_org": "Yahoo",
+  "date": "consultado 2026-12-03",
+  "level": "A",
+  "claim_supported": "Prohibido el acceso automatizado sin permiso; uso personal no comercial",
+  "limitations": "Leído parcialmente (100k de 127k caracteres)",
+  "accessed": true,
+  "_source_expert": "E05"
+ },
+ {
+  "url": "https://www.cboe.com/insights/posts/2025-u-s-equities-year-in-review",
+  "author_or_org": "Cboe",
+  "date": "2025",
+  "level": "B",
+  "claim_supported": "(cuota de mercado de bolsas)",
+  "limitations": "No consultado: sólo aparece en resultados de búsqueda",
+  "accessed": false,
+  "_source_expert": "E05"
+ },
+ {
+  "url": "https://docs.alpaca.markets/us/docs/orders-at-alpaca",
+  "author_or_org": "Alpaca",
+  "date": "desconocida",
+  "level": "A",
+  "claim_supported": "Semántica de bracket/TIF (a verificar)",
+  "limitations": "Solo título en resultados de WebSearch; WebFetch bloqueado por límite de uso",
+  "accessed": false,
+  "_source_expert": "E06"
+ },
+ {
+  "url": "https://docs.alpaca.markets/us/reference/postorder.md",
+  "author_or_org": "Alpaca",
+  "date": "desconocida",
+  "level": "A",
+  "claim_supported": "Parámetros de POST /v2/orders (a verificar)",
+  "limitations": "No accedido",
+  "accessed": false,
+  "_source_expert": "E06"
+ },
+ {
+  "url": "https://forum.alpaca.markets/t/bracket-limit-order-time-in-force-applies-to-tp-and-sl-orders-too/7334",
+  "author_or_org": "Foro Alpaca (usuarios)",
+  "date": "desconocida",
+  "level": "D",
+  "claim_supported": "Si la TIF de la bracket se aplica a las piernas TP/SL (a verificar)",
+  "limitations": "No accedido; el hallazgo QIE-AUD-602 no depende de ello",
+  "accessed": false,
+  "_source_expert": "E06"
+ },
+ {
+  "url": "https://forum.alpaca.markets/t/bracket-orders-should-be-able-to-specify-time-in-force/15060",
+  "author_or_org": "Foro Alpaca (usuarios)",
+  "date": "desconocida",
+  "level": "D",
+  "claim_supported": "Limitaciones de TIF en brackets (a verificar)",
+  "limitations": "No accedido",
+  "accessed": false,
+  "_source_expert": "E06"
+ },
+ {
+  "url": "https://github.com/QuantConnect/Lean",
+  "author_or_org": "QuantConnect",
+  "date": "n/d",
+  "level": "C",
+  "claim_supported": "Motor por eventos con paridad backtest/vivo y modelos enchufables",
+  "limitations": "No consultada en esta sesion; conocimiento previo del auditor",
+  "accessed": false,
+  "_source_expert": "E07"
+ },
+ {
+  "url": "https://github.com/nautechsystems/nautilus_trader",
+  "author_or_org": "Nautech Systems",
+  "date": "n/d",
+  "level": "C",
+  "claim_supported": "Estrategia identica en backtest y live; bus de mensajes; risk engine",
+  "limitations": "No consultada en esta sesion",
+  "accessed": false,
+  "_source_expert": "E07"
+ },
+ {
+  "url": "https://github.com/mementum/backtrader",
+  "author_or_org": "Daniel Rodriguez",
+  "date": "n/d",
+  "level": "C",
+  "claim_supported": "Bucle por barra Strategy.next() en Python puro",
+  "limitations": "No consultada en esta sesion",
+  "accessed": false,
+  "_source_expert": "E07"
+ },
+ {
+  "url": "https://github.com/polakowo/vectorbt",
+  "author_or_org": "Oleg Polakow",
+  "date": "n/d",
+  "level": "C",
+  "claim_supported": "Backtest vectorizado NumPy/Numba para barridos de parametros",
+  "limitations": "No consultada en esta sesion",
+  "accessed": false,
+  "_source_expert": "E07"
+ },
+ {
+  "url": "https://github.com/lballabio/QuantLib",
+  "author_or_org": "QuantLib project",
+  "date": "n/d",
+  "level": "C",
+  "claim_supported": "Biblioteca de valoracion de derivados; no relevante para QIE",
+  "limitations": "No consultada en esta sesion",
+  "accessed": false,
+  "_source_expert": "E07"
+ },
+ {
+  "url": "https://www.sqlite.org/lang_transaction.html",
+  "author_or_org": "SQLite",
+  "date": "n/d",
+  "level": "A",
+  "claim_supported": "BEGIN IMMEDIATE adquiere el lock de escritura al iniciar la transaccion",
+  "limitations": "No consultada en esta sesion; comportamiento verificado empiricamente con R1",
+  "accessed": false,
+  "_source_expert": "E07"
+ },
+ {
+  "url": "https://docs.python.org/3/library/msvcrt.html",
+  "author_or_org": "Python Software Foundation",
+  "date": "n/d",
+  "level": "A",
+  "claim_supported": "msvcrt.locking como lock de SO en Windows",
+  "limitations": "No consultada en esta sesion",
+  "accessed": false,
+  "_source_expert": "E07"
+ },
+ {
+  "url": "https://ethics.house.gov/periodic-transaction-report-calculator",
+  "author_or_org": "U.S. House Committee on Ethics",
+  "date": "s.f. (consultado 2026-12-03)",
+  "level": "A",
+  "claim_supported": "Plazo PTR: el anterior de 30 días desde conocimiento y 45 días desde la transacción",
+  "limitations": "Solo House",
+  "accessed": true,
+  "_source_expert": "E08"
+ },
+ {
+  "url": "https://www.sec.gov/os/accessing-edgar-data",
+  "author_or_org": "U.S. SEC",
+  "date": "s.f. (consultado 2026-12-03)",
+  "level": "A",
+  "claim_supported": "Fair access: máx. 10 peticiones/s; User-Agent declarado",
+  "limitations": "",
+  "accessed": true,
+  "_source_expert": "E08"
+ },
+ {
+  "url": "https://ideas.repec.org/a/eee/pubeco/v207y2022ics0047272722000044.html",
+  "author_or_org": "Belmont, Sacerdote, Sehgal, Van Hoek (J. Public Economics 207)",
+  "date": "2022",
+  "level": "B",
+  "claim_supported": "Sin rendimiento superior de miembros del Congreso 2012-2020; compras House -26 pb a 6 meses",
+  "limitations": "No testa copia directa; horizonte meses",
+  "accessed": true,
+  "_source_expert": "E08"
+ },
+ {
+  "url": "https://www.nber.org/papers/w35041",
+  "author_or_org": "Chen, Sacerdote (NBER WP 35041)",
+  "date": "2026-04",
+  "level": "B",
+  "claim_supported": "Carteras del Congreso infra- o igual rendimiento 2012-2023; siguen señales públicas",
+  "limitations": "Working paper no revisado",
+  "accessed": true,
+  "_source_expert": "E08"
+ },
+ {
+  "url": "https://econpapers.repec.org/RePEc:eee:jfinec:v:70:y:2003:i:2:p:223-260",
+  "author_or_org": "Chan (JFE 70(2):223-260)",
+  "date": "2003",
+  "level": "B",
+  "claim_supported": "Referencia bibliográfica; tesis deriva-con-noticia / reversión-sin-noticia tratada como hipótesis",
+  "limitations": "Resumen no accesible en las páginas consultadas",
+  "accessed": false,
+  "_source_expert": "E08"
+ },
+ {
+  "url": "https://ideas.repec.org/p/chf/rpseri/rp2498.html",
+  "author_or_org": "Zarattini, Barbon, Aziz (SFI RP 24-98)",
+  "date": "2024-03",
+  "level": "B",
+  "claim_supported": "ORB restringido a Stocks in Play mejora resultados tras costes (2016-2023)",
+  "limitations": "Working paper; cifras no replicadas; autores con interés comercial posible",
+  "accessed": true,
+  "_source_expert": "E08"
+ },
+ {
+  "url": "https://arxiv.org/abs/2304.07619",
+  "author_or_org": "Lopez-Lira, Tang (arXiv v6)",
+  "date": "2025-10-28",
+  "level": "B",
+  "claim_supported": "LLM predice deriva tras titulares, más en small caps y malas noticias; decae con adopción",
+  "limitations": "Preprint; costes no tratados en resumen",
+  "accessed": true,
+  "_source_expert": "E08"
+ },
+ {
+  "url": "https://arxiv.org/abs/2309.17322",
+  "author_or_org": "Glasserman, Lin (arXiv)",
+  "date": "2023-09-29",
+  "level": "B",
+  "claim_supported": "Sesgo de anticipación y efecto distracción en backtests de sentimiento con GPT",
+  "limitations": "Preprint",
+  "accessed": true,
+  "_source_expert": "E08"
+ },
+ {
+  "url": "https://bm.hkust.edu.hk/bizinsight/2026/01/finbert-large-language-model-extracting-information-financial-text",
+  "author_or_org": "HKUST Business School (sobre Huang, Wang, Yang, CAR, DOI 10.1111/1911-3846.12832)",
+  "date": "2026-01-16",
+  "level": "B",
+  "claim_supported": "FinBERT supera a Loughran-McDonald y modelos ML clásicos en sentimiento de frases financieras",
+  "limitations": "Resumen secundario del paper",
+  "accessed": true,
+  "_source_expert": "E08"
+ },
+ {
+  "url": "https://huggingface.co/ProsusAI/finbert",
+  "author_or_org": "ProsusAI (Hugging Face model card)",
+  "date": "s.f.",
+  "level": "C",
+  "claim_supported": "FinBERT BERT-base ~0,1B, etiquetas pos/neg/neu, pesos CC BY-NC-SA 4.0",
+  "limitations": "Licencia no comercial",
+  "accessed": true,
+  "_source_expert": "E08"
+ },
+ {
+  "url": "https://sraf.nd.edu/loughranmcdonald-master-dictionary/",
+  "author_or_org": "Notre Dame SRAF (Loughran, McDonald)",
+  "date": "s.f.",
+  "level": "C",
+  "claim_supported": "Diccionario financiero de 7 categorías; gratis para investigación académica",
+  "limitations": "Licencia comercial aparte",
+  "accessed": true,
+  "_source_expert": "E08"
+ },
+ {
+  "url": "https://genai.owasp.org/llmrisk/llm01-prompt-injection/",
+  "author_or_org": "OWASP GenAI Security Project",
+  "date": "2025",
+  "level": "A",
+  "claim_supported": "Definición de inyección indirecta y mitigaciones: mínimo privilegio, aprobación humana, segregar contenido externo",
+  "limitations": "Guía, no norma",
+  "accessed": true,
+  "_source_expert": "E08"
+ },
+ {
+  "url": "https://arxiv.org/abs/2302.12173",
+  "author_or_org": "Greshake et al. (arXiv; AISec 2023)",
+  "date": "2023",
+  "level": "B",
+  "claim_supported": "Inyección indirecta compromete aplicaciones integradas con LLM",
+  "limitations": "Consultado solo vía resultados de búsqueda (título/URL)",
+  "accessed": false,
+  "_source_expert": "E08"
+ },
+ {
+  "url": "https://docs.python.org/3/library/http.server.html",
+  "author_or_org": "Python Software Foundation",
+  "date": "2026 (docs 3.x)",
+  "level": "A",
+  "claim_supported": "http.server 'is not recommended for production'",
+  "limitations": "No trata despliegue detrás de túneles",
+  "accessed": true,
+  "_source_expert": "E09"
+ },
+ {
+  "url": "https://learn.microsoft.com/en-us/windows/win32/api/dpapi/nf-dpapi-cryptprotectdata",
+  "author_or_org": "Microsoft",
+  "date": "n/d",
+  "level": "A",
+  "claim_supported": "DPAPI: descifra el mismo usuario en la misma máquina; MAC incluido; entropía opcional",
+  "limitations": "No cubre malware del mismo usuario explícitamente",
+  "accessed": true,
+  "_source_expert": "E09"
+ },
+ {
+  "url": "https://www.sqlite.org/wal.html",
+  "author_or_org": "SQLite",
+  "date": "n/d",
+  "level": "A",
+  "claim_supported": "WAL: sync por commit con FULL; no funciona en FS de red; checkpoints",
+  "limitations": "—",
+  "accessed": true,
+  "_source_expert": "E09"
+ },
+ {
+  "url": "https://docs.alpaca.markets/docs/websocket-streaming",
+  "author_or_org": "Alpaca",
+  "date": "n/d",
+  "level": "A",
+  "claim_supported": "qty de fill/partial_fill = acciones del evento",
+  "limitations": "No describe reconexión ni mensajes perdidos",
+  "accessed": true,
+  "_source_expert": "E09"
+ },
+ {
+  "url": "https://docs.alpaca.markets/docs/orders-at-alpaca",
+  "author_or_org": "Alpaca",
+  "date": "n/d",
+  "level": "A",
+  "claim_supported": "client_order_id único por orden; consultable",
+  "limitations": "No confirma rechazo de duplicados",
+  "accessed": true,
+  "_source_expert": "E09"
+ },
+ {
+  "url": "https://github.com/alpacahq/alpaca-mcp-server",
+  "author_or_org": "Alpaca (GitHub)",
+  "date": "n/d",
+  "level": "A",
+  "claim_supported": "ALPACA_PAPER_TRADE=false habilita live; instalación vía uvx",
+  "limitations": "Sin pauta general de fijar versión V2",
+  "accessed": true,
+  "_source_expert": "E09"
+ },
+ {
+  "url": "https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/self-hosted-public-app/",
+  "author_or_org": "Cloudflare",
+  "date": "n/d",
+  "level": "A",
+  "claim_supported": "Sin aplicación Access, la app publicada por túnel es accesible para cualquiera en Internet",
+  "limitations": "Leída parcialmente (100k de 120k caracteres)",
+  "accessed": true,
+  "_source_expert": "E09"
+ },
+ {
+  "url": "https://github.com/nccgroup/singularity/wiki/Preventing-DNS-Rebinding-Attacks",
+  "author_or_org": "NCC Group",
+  "date": "n/d",
+  "level": "C",
+  "claim_supported": "Mitigación DNS rebinding: allowlist de Host, autenticación, TLS",
+  "limitations": "Proyecto de referencia, no norma",
+  "accessed": true,
+  "_source_expert": "E09"
+ },
+ {
+  "url": "https://genai.owasp.org/llmrisk/llm01-prompt-injection/",
+  "author_or_org": "OWASP GenAI",
+  "date": "2025",
+  "level": "A",
+  "claim_supported": "Prompt injection indirecta; human-in-the-loop para operaciones privilegiadas",
+  "limitations": "—",
+  "accessed": true,
+  "_source_expert": "E09"
+ },
+ {
+  "url": "https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/",
+  "author_or_org": "Cloudflare",
+  "date": "n/d",
+  "level": "A",
+  "claim_supported": "cloudflared crea conexiones salientes a Cloudflare",
+  "limitations": "No responde sobre Access por defecto",
+  "accessed": true,
+  "_source_expert": "E09"
+ },
+ {
+  "url": "https://docs.alpaca.markets/docs/paper-trading",
+  "author_or_org": "Alpaca",
+  "date": "consultado 2026-12-03",
+  "level": "A",
+  "claim_supported": "Paper casa contra NBBO; parciales aleatorios 10 %; no modela slippage, impacto, cola, mejora de precio ni tasas regulatorias; 100k USD por defecto; solo datos IEX; no simula dividendos",
+  "limitations": "Página de documentación, puede cambiar",
+  "accessed": true,
+  "_source_expert": "E10"
+ },
+ {
+  "url": "https://docs.alpaca.markets/docs/regulatory-fees",
+  "author_or_org": "Alpaca",
+  "date": "consultado 2026-12-03",
+  "level": "A",
+  "claim_supported": "Alpaca redondea al alza el total de tasas al céntimo; TAF solo en ventas; CAT en compras y ventas",
+  "limitations": "No da tarifas",
+  "accessed": true,
+  "_source_expert": "E10"
+ },
+ {
+  "url": "https://alpaca.markets/support/regulatory-fees",
+  "author_or_org": "Alpaca",
+  "date": "2026-02",
+  "level": "A",
+  "claim_supported": "SEC fee y TAF en ventas, redondeo al céntimo, TAF con tope",
+  "limitations": "Sin cifras",
+  "accessed": true,
+  "_source_expert": "E10"
+ },
+ {
+  "url": "https://www.sec.gov/rules-regulations/fee-rate-advisories/2026-2",
+  "author_or_org": "SEC",
+  "date": "2026",
+  "level": "A",
+  "claim_supported": "Section 31: 20,60 USD por millón desde 2026-04-04 (0 hasta 2026-04-03)",
+  "limitations": "Vigente hasta 60 días tras la apropiación FY2027",
+  "accessed": true,
+  "_source_expert": "E10"
+ },
+ {
+  "url": "https://www.finra.org/rules-guidance/rulebooks/corporate-organization/section-1-member-regulatory-fees",
+  "author_or_org": "FINRA",
+  "date": "consultado 2026-12-03",
+  "level": "A",
+  "claim_supported": "TAF 0,000166 USD por acción en ventas, máximo 8,30 USD por operación",
+  "limitations": "La página tiene versiones por periodo; no confirmé que la cifra mostrada sea la del periodo oct-dic 2026",
+  "accessed": true,
+  "_source_expert": "E10"
+ },
+ {
+  "url": "https://www.finra.org/rules-guidance/guidance/trading-activity-fee",
+  "author_or_org": "FINRA",
+  "date": "consultado 2026-12-03",
+  "level": "A",
+  "claim_supported": "Migración del sistema TAF a E-Bill el 2026-07-01 (no cambio de tarifa)",
+  "limitations": "Sin tarifas",
+  "accessed": true,
+  "_source_expert": "E10"
+ },
+ {
+  "url": "https://www.finra.org/rules-guidance/notices/26-10",
+  "author_or_org": "FINRA",
+  "date": "2026-04",
+  "level": "A",
+  "claim_supported": "Normas de margen intradía sustituyen la PDT; elimina el mínimo de 25.000 USD; vigor 2026-06-04; implantación escalonada hasta 2027-10-20",
+  "limitations": "No trata cuentas de menos de 2.000 USD",
+  "accessed": true,
+  "_source_expert": "E10"
+ },
+ {
+  "url": "https://docs.alpaca.markets/docs/understanding-finras-new-intraday-margin-rule-and-the-end-of-pdt",
+  "author_or_org": "Alpaca",
+  "date": "modificada 2026-11-24",
+  "level": "A",
+  "claim_supported": "Transición de 12 meses; la firma puede aplicar PDT antigua o la nueva regla",
+  "limitations": "No dice qué aplica hoy Alpaca a cada cuenta ni a paper",
+  "accessed": true,
+  "_source_expert": "E10"
+ },
+ {
+  "url": "https://alpaca.markets/support/countries-alpaca-is-available",
+  "author_or_org": "Alpaca",
+  "date": "2026-02",
+  "level": "A",
+  "claim_supported": "No lista países; remite a soporte; brokerage por Alpaca Securities LLC (FINRA/SIPC)",
+  "limitations": "Disponibilidad para España no confirmada",
+  "accessed": true,
+  "_source_expert": "E10"
+ },
+ {
+  "url": "https://alpaca.markets/support/international-use-fund-account",
+  "author_or_org": "Alpaca",
+  "date": "2022-11",
+  "level": "A",
+  "claim_supported": "Internacionales financian vía Rapyd o transferencia; solo se depositan USD",
+  "limitations": "Sin costes de cambio; página antigua",
+  "accessed": true,
+  "_source_expert": "E10"
+ },
+ {
+  "url": "https://alpaca.markets/blog/alpaca-completes-eea-passporting-to-29-countries-expanding-access-to-regulated-investment-services-across-europe/",
+  "author_or_org": "Alpaca",
+  "date": "2026-07-07",
+  "level": "A",
+  "claim_supported": "WealthKernel Spain, A.V., S.L.U., CNMV n.º 328; pasaporte MiFID II a 29 países del EEE; orientado a B2B",
+  "limitations": "Blog corporativo; no describe acceso minorista directo",
+  "accessed": true,
+  "_source_expert": "E10"
+ },
+ {
+  "url": "https://sede.agenciatributaria.gob.es/Sede/ayuda/manuales-videos-folletos/manuales-practicos/irpf-2025/c11-ganancias-perdidas-patrimoniales/ganancias-perdidas-patrimoniales-que-no-bi/perdidas-patrimoniales-que-no-se-tales.html",
+  "author_or_org": "AEAT",
+  "date": "Manual IRPF 2025",
+  "level": "A",
+  "claim_supported": "Regla de los dos meses (valores cotizados) y un año (no cotizados); integración diferida al transmitir los valores recomprados",
+  "limitations": "—",
+  "accessed": true,
+  "_source_expert": "E10"
+ },
+ {
+  "url": "https://www3.agenciatributaria.gob.es/static_files/Sede/Procedimiento_ayuda/GI34/Recopilacion_FAQ_720_11.03.2022.pdf",
+  "author_or_org": "AEAT",
+  "date": "2022-03-11",
+  "level": "A",
+  "claim_supported": "Ejemplos de las FAQ aplican el umbral de 50.000 EUR del modelo 720",
+  "limitations": "No hay una frase única con la regla por bloque",
+  "accessed": true,
+  "_source_expert": "E10"
+ },
+ {
+  "url": "https://sede.agenciatributaria.gob.es/Sede/todas-gestiones/impuestos-tasas/declaraciones-informativas/modelo-720-decla_____sobre-bienes-derechos-extranjero_/preguntas-frecuentes/frecuencia-presentacion-declaracion.html",
+  "author_or_org": "AEAT",
+  "date": "consultado 2026-12-03",
+  "level": "A",
+  "claim_supported": "Nueva presentación si el bloque aumenta más de 20.000 EUR",
+  "limitations": "No menciona los 50.000 EUR",
+  "accessed": true,
+  "_source_expert": "E10"
+ },
+ {
+  "url": "https://www.cuatrecasas.com/es/portugal/fiscalidad/art/irpf-incremento-tipo-ahorro-2025",
+  "author_or_org": "Cuatrecasas",
+  "date": "2025",
+  "level": "C",
+  "claim_supported": "Ley 7/2024: tramo del ahorro de más de 300.000 EUR al 30 % desde 2025",
+  "limitations": "No reproduce la escala completa",
+  "accessed": true,
+  "_source_expert": "E10"
+ },
+ {
+  "url": "https://www.irs.gov/instructions/iw8ben",
+  "author_or_org": "IRS",
+  "date": "—",
+  "level": "A",
+  "claim_supported": "Instrucciones del formulario W-8BEN",
+  "limitations": "No abierta (solo aparece en la búsqueda)",
+  "accessed": false,
+  "_source_expert": "E10"
+ },
+ {
+  "url": "https://docs.alpaca.markets/docs/about-market-data-api",
+  "author_or_org": "Alpaca",
+  "date": "—",
+  "level": "A",
+  "claim_supported": "Planes de datos (Basic/IEX)",
+  "limitations": "No abierta (solo aparece en la búsqueda)",
+  "accessed": false,
+  "_source_expert": "E10"
+ }
+]

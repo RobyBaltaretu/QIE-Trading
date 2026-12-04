@@ -1,0 +1,147 @@
+[
+ {
+  "dimension": "Ventaja cuantitativa y estrategias",
+  "score_0_10": 2,
+  "criteria": "0 sin estrategias ni evidencia; 2 estrategias trazables sin fundamento validado y con evaluación defectuosa; 5 hipótesis fundamentada con backtest correcto y costes realistas, sin OOS; 8 gates OOS superados con costes estresados y paper coherente; 10 ventaja persistente demostrada en paper",
+  "coverage_pct": 85,
+  "justification": "Determinismo, trazabilidad y abstención correctos (+). Sin resultados con datos reales; P0 de horizonte (QIE-AUD-100); costes subestimados (103); estabilidad vacía (102); régimen sin valor demostrado (104); universo incompatible con 1 acción (106); fundamento económico débil (107). La expectativa no es medible: el 15 % no cubierto corresponde a la evaluación con datos reales.",
+  "_source_expert": "E01"
+ },
+ {
+  "dimension": "Ventaja cuantitativa y estrategias (perspectiva del operador)",
+  "score_0_10": 2,
+  "criteria": "0-2: reglas no operables o sin horizonte coherente; 3-4: reglas coherentes sin evidencia; 5-6: coherentes y validadas en sombra; 7+: ventaja neta demostrada fuera de muestra",
+  "coverage_pct": 85,
+  "justification": "Las tres estrategias son hipotesis plausibles pero su implementacion operativa es incoherente: horizonte de 10 min por la caducidad (AUD-200), RVOL/regimen ORB mal definidos (AUD-211), MR con R:R<1 (AUD-208), sin ventana horaria, reentradas libres, sin contexto de gap/catalizador. Ninguna certificada. No se evalua la rentabilidad (E01/E03).",
+  "_source_expert": "E02"
+ },
+ {
+  "dimension": "Ejecucion y microestructura (perspectiva del operador)",
+  "score_0_10": 3,
+  "criteria": "0-2: no ejecutable; 3-4: mecanica de orden solida pero gestion/salida/entrada incompletas; 5-6: paridad research-paper y cierre por tiempo verificados; 7+: fill-rate/slippage medidos en sombra",
+  "coverage_pct": 75,
+  "justification": "OMS idempotente, bracket, preflight y permisos bien construidos (merito). Pero: sin flat-by ni cancelacion automatica (AUD-201), sin runner en vivo (AUD-204), entrada limit con seleccion adversa y modelo de llenado por open (AUD-207), costes por accion de 12-24 % de R con 1 accion barata (AUD-209), universo no operable con el tope (AUD-202). Patas bracket day sin verificar en paper.",
+  "_source_expert": "E02"
+ },
+ {
+  "dimension": "Rigor estadístico",
+  "score_0_10": 3,
+  "criteria": "0-10: corrección matemática e implementación del backtest (2), control de sesgos/look-ahead (2), multiple testing y holdout (2), calibración/potencia de gates (2), evidencia empírica real (2)",
+  "coverage_pct": 90,
+  "justification": "Point-in-time, latencia, STOP_FIRST y gaps de stop bien implementados y deterministas (+); control negativo 0/2000 pasa (bajo error tipo I). Pero alpha declarativo, stress de costes duplicado, holdout reutilizable entre experimentos, fill limit optimista (+0,07-0,11R), expiry como time-stop, y gates sin potencia (0 % aceptación con +0,2R incluso con 1.520 sesiones; potencia decrece con más datos). No existe ninguna evidencia empírica real (0 resultados de datos reales).",
+  "_source_expert": "E03"
+ },
+ {
+  "dimension": "Ejecución y microestructura",
+  "score_0_10": 3.0,
+  "criteria": [
+   "Corrección del ciclo de vida y matriz de estados (25 %)",
+   "Idempotencia y manejo de fallos ambiguos (20 %)",
+   "Reconciliación y recuperación (20 %)",
+   "Protección de posiciones y gestión intradía (15 %)",
+   "Realismo microestructural (datos, fills, spread, tick, halts) (10 %)",
+   "Evidencia de ejecución real E2E (10 %)"
+  ],
+  "coverage_pct": 95,
+  "justification": "Diseño defensivo valioso (allowlist paper, gates independientes, client_order_id determinista, no-reenvío tras timeout, cadena SQLite append-only, dedupe de execution_id, verificación exacta del bracket). Pero: la ruta de envío no está cableada y nunca se ejecutó E2E; carrera cancel/fill deja posición fantasma (P1); el stream de trading cae ante cualquier evento no previsto y no reconcilia tras reconexión (P1); no hay cancelación por expiración ni cierre de fin de día, con riesgo overnight sin protección (P1); cantidades/P&L sin fuente de verdad ni liquidación en el ledger (P1); protección bracket depende de 'recover' manual y de campos opcionales (P1 probable); preflight sin checks de mercado. Puntuación por criterio aprox.: 3, 6, 3, 1, 3, 0 -> media ponderada 3,0.",
+  "_source_expert": "E04"
+ },
+ {
+  "dimension": "Datos y fuentes de información",
+  "score_0_10": 4.5,
+  "criteria": {
+   "procedencia_reproducibilidad (25%)": 8.5,
+   "point_in_time (20%)": 6,
+   "robustez_feed (20%)": 3,
+   "cobertura_fuentes_necesarias (20%)": 1.5,
+   "representatividad (15%)": 3
+  },
+  "coverage_pct": 90,
+  "justification": "Procedencia y hashing ejemplares y medición empírica de disponibilidad; pero el stream IEX falla ante minutos sin operaciones (P1 reproducido), catalizadores/universo sin fuente (P1), IEX ~2,5% del volumen y exclusiones silenciosas. No se observó la API real ni licencias de redistribución.",
+  "_source_expert": "E05"
+ },
+ {
+  "dimension": "Gestión de riesgos",
+  "weight_pct": 15,
+  "score_0_10": 3,
+  "criteria": "0-2: sin controles o controles eludibles con exposición actual; 3-4: controles diseñados y probados por piezas pero no integrados en el camino de ejecución o sin datos; 5-6: integrados y fail-closed con huecos P1 menores; 7-8: integrados, alimentados con datos reales, límites coherentes con la muestra, cierre intradía y estrés documentado; 9-10: lo anterior más evidencia operativa (drills, incidentes simulados, anclaje externo).",
+  "coverage_pct": 90,
+  "justification": "Positivo: política coherente y validada (policy.py), sizing determinista en Decimal, reservas atómicas bajo concurrencia (T05/T15), allowlist paper y live prohibido en QIE, preflight fail-closed, OMS idempotente, ninguna ejecución cableada (exposición actual nula). Negativo: gateway no invocado y veredicto literal (P0, QIE-AUD-600); ledger sin liquidaciones (QIE-AUD-601); sin cierre intradía (QIE-AUD-602); límites que se pueden rebasar con stops planificados (QIE-AUD-603); camino heredado con límites USD y live (QIE-AUD-604); presupuesto sin costes/gaps (QIE-AUD-605); límites EUR mal escalados respecto a la muestra (QIE-AUD-614). Cobertura: partición primaria completa; secundaria completa salvo bracket_reconciliation/trade_updates/ecb_fx (parcial). Sin acceso a fuentes externas (no altera la nota: los defectos son internos).",
+  "_source_expert": "E06"
+ },
+ {
+  "dimension": "Arquitectura y calidad de codigo",
+  "score_0_10": 4.5,
+  "criteria": "0-10 ponderando: modularidad/cohesion (2), integracion extremo a extremo (2), persistencia/transacciones/concurrencia (2), duplicacion/codigo muerto (1,5), manejo de errores/validacion (1), rendimiento (0,5), mantenibilidad/dependencias (1)",
+  "subscores": {
+   "modularidad_cohesion": 7,
+   "integracion_e2e": 2,
+   "persistencia_concurrencia": 5,
+   "duplicacion_codigo_muerto": 2,
+   "errores_validacion": 7,
+   "rendimiento": 5,
+   "mantenibilidad_dependencias": 5
+  },
+  "coverage_pct": "100 % estructural de 77 .py productivos; 17 ficheros leidos integros (~3.200 lineas); logica de dominio del resto por muestreo",
+  "justification": "Componentes QIE pequenos, puros, fail-closed y con dependencias minimas; pero el flujo de recomendacion no esta conectado (QIE-AUD-700), hay defectos reproducidos de integridad/concurrencia (701, 703, 708) y de control (702), la certificacion carece de cadena de custodia (709), y ~44 % del Python productivo es codigo heredado sin uso con una ruta de ordenes paralela (705, 706).",
+  "_source_expert": "E07"
+ },
+ {
+  "dimension": "Inteligencia financiera e IA",
+  "score_0_10": 3,
+  "criteria": [
+   {
+    "criterio": "Correspondencia arquitectura declarada vs real",
+    "peso": 0.2,
+    "nota": 2
+   },
+   {
+    "criterio": "Seguridad de la frontera LLM",
+    "peso": 0.25,
+    "nota": 2
+   },
+   {
+    "criterio": "Calidad del procesamiento de información (noticias, earnings, PTR)",
+    "peso": 0.2,
+    "nota": 4
+   },
+   {
+    "criterio": "Evaluación y reproducibilidad de componentes cualitativos",
+    "peso": 0.2,
+    "nota": 3
+   },
+   {
+    "criterio": "Adecuación a presupuesto 0 EUR y a la tesis (sin sobreingeniería IA)",
+    "peso": 0.15,
+    "nota": 6
+   }
+  ],
+  "coverage_pct": 100,
+  "justification": "Media ponderada 3,2. No hay IA ni ML en QIE (correcto para el camino crítico); el componente cualitativo del ADR-0001 no existe y el catalizador es un tri-estado manual con VERIFIED≡NONE; la única IA (SKILL.md heredados) es una ruta LLM->broker publicada que elude el gateway, con inyección reproducida y gate de aprobación textual; parsers de noticias/earnings/PTR correctos pero con atribución, etiquetado y temporalidad débiles y sin evaluación.",
+  "_source_expert": "E08"
+ },
+ {
+  "dimension": "Seguridad y resiliencia",
+  "score_0_10": 4,
+  "criteria": "Separación paper/live, autenticación/autorización, exposición, integridad, resiliencia ante fallos, controles de emergencia, supply chain",
+  "coverage_pct": 80,
+  "justification": "Separación paper/live en qie-paper robusta (FI-01) y redacción de secretos correcta, pero 5 P1: panel publicado sin Host/auth (900), autorización falsificable (901), envíos ambiguos (902), kill switch bloqueado (903), ruta live heredada (905); hashes sin clave; 10/15 escenarios FI fallan.",
+  "_source_expert": "E09"
+ },
+ {
+  "dimension": "Testing y observabilidad",
+  "score_0_10": 4,
+  "criteria": "Cobertura y calidad de pruebas negativas, CI, auditoría, alertas, logs, backups",
+  "coverage_pct": 75,
+  "justification": "589 tests con cobertura alta en OMS/preflight, pero validadores mock, puntos de entrada CLI ~14 % cubiertos, sin CI, suite roja, auditoría no cableada, sin alertas ni backups de ledgers qie-paper.",
+  "_source_expert": "E09"
+ },
+ {
+  "dimension": "Viabilidad y experiencia operativa",
+  "score_0_10": 3,
+  "criteria": "Producto: propuesta de valor alcanzable, universo operable, potencia y horizonte de evidencia, costes, dependencias, independencia de infraestructura (60 %); UX y veracidad del frontend: datos reales, estados, explicabilidad, errores (40 %).",
+  "coverage_pct": 90,
+  "justification": "Frontend honesto y robusto: sin mocks ni PnL inventado, supresión de datos caducados, ticket desactivado, token de operador en memoria, accesibilidad cuidada (≈7/10 en esa parte). Pero el producto no puede cumplir su objetivo: universo observado inoperable con 1 acción entera y 50 EUR por símbolo (QIE-AUD-1000, reproducido); sin potencia estadística ni recorrido económico (QIE-AUD-1003); acceso remoto por el túnel de KOGNIT (QIE-AUD-1002, probable); sin explicabilidad de decisiones (QIE-AUD-1005); métricas de progreso e integridad engañosas (QIE-AUD-1006/1007). Viabilidad ≈1-2/10. Ponderado ≈3/10.",
+  "_source_expert": "E10"
+ }
+]

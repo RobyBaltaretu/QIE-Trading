@@ -1,0 +1,7 @@
+{
+ "dimension": "Rigor estadístico",
+ "score_0_10": 3,
+ "criteria": "0-10: corrección matemática e implementación del backtest (2), control de sesgos/look-ahead (2), multiple testing y holdout (2), calibración/potencia de gates (2), evidencia empírica real (2)",
+ "coverage_pct": 90,
+ "justification": "Point-in-time, latencia, STOP_FIRST y gaps de stop bien implementados y deterministas (+); control negativo 0/2000 pasa (bajo error tipo I). Pero alpha declarativo, stress de costes duplicado, holdout reutilizable entre experimentos, fill limit optimista (+0,07-0,11R), expiry como time-stop, y gates sin potencia (0 % aceptación con +0,2R incluso con 1.520 sesiones; potencia decrece con más datos). No existe ninguna evidencia empírica real (0 resultados de datos reales)."
+}

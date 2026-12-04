@@ -1,0 +1,119 @@
+[
+  {
+    "url": "https://ethics.house.gov/periodic-transaction-report-calculator",
+    "author_or_org": "U.S. House Committee on Ethics",
+    "date": "s.f. (consultado 2026-12-03)",
+    "level": "A",
+    "claim_supported": "Plazo PTR: el anterior de 30 días desde conocimiento y 45 días desde la transacción",
+    "limitations": "Solo House",
+    "accessed": true
+  },
+  {
+    "url": "https://www.sec.gov/os/accessing-edgar-data",
+    "author_or_org": "U.S. SEC",
+    "date": "s.f. (consultado 2026-12-03)",
+    "level": "A",
+    "claim_supported": "Fair access: máx. 10 peticiones/s; User-Agent declarado",
+    "limitations": "",
+    "accessed": true
+  },
+  {
+    "url": "https://ideas.repec.org/a/eee/pubeco/v207y2022ics0047272722000044.html",
+    "author_or_org": "Belmont, Sacerdote, Sehgal, Van Hoek (J. Public Economics 207)",
+    "date": "2022",
+    "level": "B",
+    "claim_supported": "Sin rendimiento superior de miembros del Congreso 2012-2020; compras House -26 pb a 6 meses",
+    "limitations": "No testa copia directa; horizonte meses",
+    "accessed": true
+  },
+  {
+    "url": "https://www.nber.org/papers/w35041",
+    "author_or_org": "Chen, Sacerdote (NBER WP 35041)",
+    "date": "2026-04",
+    "level": "B",
+    "claim_supported": "Carteras del Congreso infra- o igual rendimiento 2012-2023; siguen señales públicas",
+    "limitations": "Working paper no revisado",
+    "accessed": true
+  },
+  {
+    "url": "https://econpapers.repec.org/RePEc:eee:jfinec:v:70:y:2003:i:2:p:223-260",
+    "author_or_org": "Chan (JFE 70(2):223-260)",
+    "date": "2003",
+    "level": "B",
+    "claim_supported": "Referencia bibliográfica; tesis deriva-con-noticia / reversión-sin-noticia tratada como hipótesis",
+    "limitations": "Resumen no accesible en las páginas consultadas",
+    "accessed": false
+  },
+  {
+    "url": "https://ideas.repec.org/p/chf/rpseri/rp2498.html",
+    "author_or_org": "Zarattini, Barbon, Aziz (SFI RP 24-98)",
+    "date": "2024-03",
+    "level": "B",
+    "claim_supported": "ORB restringido a Stocks in Play mejora resultados tras costes (2016-2023)",
+    "limitations": "Working paper; cifras no replicadas; autores con interés comercial posible",
+    "accessed": true
+  },
+  {
+    "url": "https://arxiv.org/abs/2304.07619",
+    "author_or_org": "Lopez-Lira, Tang (arXiv v6)",
+    "date": "2025-10-28",
+    "level": "B",
+    "claim_supported": "LLM predice deriva tras titulares, más en small caps y malas noticias; decae con adopción",
+    "limitations": "Preprint; costes no tratados en resumen",
+    "accessed": true
+  },
+  {
+    "url": "https://arxiv.org/abs/2309.17322",
+    "author_or_org": "Glasserman, Lin (arXiv)",
+    "date": "2023-09-29",
+    "level": "B",
+    "claim_supported": "Sesgo de anticipación y efecto distracción en backtests de sentimiento con GPT",
+    "limitations": "Preprint",
+    "accessed": true
+  },
+  {
+    "url": "https://bm.hkust.edu.hk/bizinsight/2026/01/finbert-large-language-model-extracting-information-financial-text",
+    "author_or_org": "HKUST Business School (sobre Huang, Wang, Yang, CAR, DOI 10.1111/1911-3846.12832)",
+    "date": "2026-01-16",
+    "level": "B",
+    "claim_supported": "FinBERT supera a Loughran-McDonald y modelos ML clásicos en sentimiento de frases financieras",
+    "limitations": "Resumen secundario del paper",
+    "accessed": true
+  },
+  {
+    "url": "https://huggingface.co/ProsusAI/finbert",
+    "author_or_org": "ProsusAI (Hugging Face model card)",
+    "date": "s.f.",
+    "level": "C",
+    "claim_supported": "FinBERT BERT-base ~0,1B, etiquetas pos/neg/neu, pesos CC BY-NC-SA 4.0",
+    "limitations": "Licencia no comercial",
+    "accessed": true
+  },
+  {
+    "url": "https://sraf.nd.edu/loughranmcdonald-master-dictionary/",
+    "author_or_org": "Notre Dame SRAF (Loughran, McDonald)",
+    "date": "s.f.",
+    "level": "C",
+    "claim_supported": "Diccionario financiero de 7 categorías; gratis para investigación académica",
+    "limitations": "Licencia comercial aparte",
+    "accessed": true
+  },
+  {
+    "url": "https://genai.owasp.org/llmrisk/llm01-prompt-injection/",
+    "author_or_org": "OWASP GenAI Security Project",
+    "date": "2025",
+    "level": "A",
+    "claim_supported": "Definición de inyección indirecta y mitigaciones: mínimo privilegio, aprobación humana, segregar contenido externo",
+    "limitations": "Guía, no norma",
+    "accessed": true
+  },
+  {
+    "url": "https://arxiv.org/abs/2302.12173",
+    "author_or_org": "Greshake et al. (arXiv; AISec 2023)",
+    "date": "2023",
+    "level": "B",
+    "claim_supported": "Inyección indirecta compromete aplicaciones integradas con LLM",
+    "limitations": "Consultado solo vía resultados de búsqueda (título/URL)",
+    "accessed": false
+  }
+]

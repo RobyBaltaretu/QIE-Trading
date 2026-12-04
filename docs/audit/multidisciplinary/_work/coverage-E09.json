@@ -1,0 +1,452 @@
+[
+ {
+  "file": "qie-paper/secret_store.py",
+  "lines_reviewed": "1-136",
+  "functions_reviewed": [
+   "_dpapi_protect",
+   "_dpapi_unprotect",
+   "default_path",
+   "save",
+   "save_from_environment",
+   "load",
+   "delete"
+  ],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-913"
+  ],
+  "tests_run": [
+   "scripts/E09_fault_injection.py#FI-13"
+  ],
+  "limitations": "DPAPI real no ejecutable en Linux. cobertura aprox. 58.6%"
+ },
+ {
+  "file": "qie-paper/operator_access.py",
+  "lines_reviewed": "1-74",
+  "functions_reviewed": [
+   "default_path",
+   "ensure",
+   "load",
+   "verify"
+  ],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-900"
+  ],
+  "tests_run": [
+   "scripts/E09_fault_injection.py#FI-13"
+  ],
+  "limitations": " cobertura aprox. 73.3%"
+ },
+ {
+  "file": "qie-paper/paper_private.py",
+  "lines_reviewed": "1-110",
+  "functions_reviewed": [
+   "capture",
+   "_number",
+   "_symbol",
+   "_date"
+  ],
+  "status": "completo",
+  "findings": [],
+  "tests_run": [],
+  "limitations": " cobertura aprox. 67.4%"
+ },
+ {
+  "file": "qie-paper/dashboard.py",
+  "lines_reviewed": "1-256",
+  "functions_reviewed": [
+   "_record_http_error",
+   "_safe",
+   "handler",
+   "create_server",
+   "serve"
+  ],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-900"
+  ],
+  "tests_run": [
+   "scripts/E09_fault_injection.py#FI-12"
+  ],
+  "limitations": " cobertura aprox. 72.1%"
+ },
+ {
+  "file": "qie-paper/dashboard_reads.py",
+  "lines_reviewed": "1-85",
+  "functions_reviewed": [
+   "bars",
+   "audit",
+   "_read_only"
+  ],
+  "status": "completo",
+  "findings": [],
+  "tests_run": [],
+  "limitations": " cobertura aprox. 98.6%"
+ },
+ {
+  "file": "qie-paper/observability.py",
+  "lines_reviewed": "1-165",
+  "functions_reviewed": [
+   "record",
+   "verify",
+   "health",
+   "_validate_payload"
+  ],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-907",
+   "QIE-AUD-910"
+  ],
+  "tests_run": [],
+  "limitations": " cobertura aprox. 92.3%"
+ },
+ {
+  "file": "qie-paper/read_only_validation.py",
+  "lines_reviewed": "1-108",
+  "functions_reviewed": [
+   "collect",
+   "redacted_dict"
+  ],
+  "status": "completo",
+  "findings": [],
+  "tests_run": [],
+  "limitations": " cobertura aprox. 94.5%"
+ },
+ {
+  "file": "qie-paper/process_lock.py",
+  "lines_reviewed": "1-73",
+  "functions_reviewed": [
+   "acquire",
+   "release",
+   "_alive"
+  ],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-908"
+  ],
+  "tests_run": [
+   "scripts/E09_fault_injection.py#FI-10"
+  ],
+  "limitations": " cobertura aprox. 70.5%"
+ },
+ {
+  "file": "qie-paper/config.py",
+  "lines_reviewed": "1-106",
+  "functions_reviewed": [
+   "validate_config",
+   "execution_config",
+   "research_network_config",
+   "Credentials"
+  ],
+  "status": "completo",
+  "findings": [],
+  "tests_run": [
+   "scripts/E09_fault_injection.py#FI-01"
+  ],
+  "limitations": " cobertura aprox. 91.0%"
+ },
+ {
+  "file": "qie-paper/install-autostart.ps1",
+  "lines_reviewed": "1-31",
+  "functions_reviewed": [],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-903",
+   "QIE-AUD-914"
+  ],
+  "tests_run": [],
+  "limitations": "No ejecutado (sin Windows)."
+ },
+ {
+  "file": "qie-paper/start-local.ps1",
+  "lines_reviewed": "1-31",
+  "functions_reviewed": [],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-900",
+   "QIE-AUD-914"
+  ],
+  "tests_run": [],
+  "limitations": "No ejecutado."
+ },
+ {
+  "file": "qie-paper/stop-local.ps1",
+  "lines_reviewed": "1-14",
+  "functions_reviewed": [],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-914"
+  ],
+  "tests_run": [],
+  "limitations": "No ejecutado."
+ },
+ {
+  "file": "audit-tests/test_a02_safety_contract.py",
+  "lines_reviewed": "1-88",
+  "functions_reviewed": [
+   "*"
+  ],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-911"
+  ],
+  "tests_run": [],
+  "limitations": ""
+ },
+ {
+  "file": "docs/operations/sqlite-reservation-recovery.md",
+  "lines_reviewed": "1-53",
+  "functions_reviewed": [],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-910"
+  ],
+  "tests_run": [],
+  "limitations": ""
+ },
+ {
+  "file": "docs/operations/operator-console.md",
+  "lines_reviewed": "85-111",
+  "functions_reviewed": [],
+  "status": "parcial",
+  "findings": [
+   "QIE-AUD-903",
+   "QIE-AUD-910"
+  ],
+  "tests_run": [],
+  "limitations": "Solo secciones de seguridad."
+ },
+ {
+  "file": "qie-paper/alpaca_client.py",
+  "lines_reviewed": "1-216",
+  "functions_reviewed": [
+   "execute",
+   "_validate_request",
+   "urllib_sender"
+  ],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-902"
+  ],
+  "tests_run": [
+   "scripts/E09_fault_injection.py#FI-01,FI-02"
+  ],
+  "limitations": " cobertura aprox. 85.0%"
+ },
+ {
+  "file": "qie-paper/execution.py",
+  "lines_reviewed": "1-157",
+  "functions_reviewed": [
+   "submit_once",
+   "preview_submission",
+   "reconcile_unknown",
+   "cancel_unfilled_entry"
+  ],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-902"
+  ],
+  "tests_run": [
+   "scripts/E09_fault_injection.py#FI-02"
+  ],
+  "limitations": " cobertura aprox. 84.0%"
+ },
+ {
+  "file": "qie-paper/oms.py",
+  "lines_reviewed": "1-380,536-605,689-739",
+  "functions_reviewed": [
+   "create_owner_permit",
+   "build_intent",
+   "_append",
+   "register_intent",
+   "record_fill",
+   "reconcile"
+  ],
+  "status": "parcial",
+  "findings": [
+   "QIE-AUD-901",
+   "QIE-AUD-904"
+  ],
+  "tests_run": [
+   "scripts/E09_fault_injection.py#FI-05,FI-15"
+  ],
+  "limitations": " cobertura aprox. 89.0%"
+ },
+ {
+  "file": "qie-paper/reservations.py",
+  "lines_reviewed": "1-218",
+  "functions_reviewed": [
+   "reserve",
+   "validate_active",
+   "bind_intent",
+   "release"
+  ],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-909"
+  ],
+  "tests_run": [
+   "scripts/E09_fault_injection.py#FI-07"
+  ],
+  "limitations": " cobertura aprox. 82.9%"
+ },
+ {
+  "file": "qie-paper/preflight.py",
+  "lines_reviewed": "1-220",
+  "functions_reviewed": [
+   "evaluate_preflight",
+   "validate_report"
+  ],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-907"
+  ],
+  "tests_run": [
+   "scripts/E09_fault_injection.py#FI-06,FI-14"
+  ],
+  "limitations": " cobertura aprox. 93.5%"
+ },
+ {
+  "file": "qie-paper/broker_preflight.py",
+  "lines_reviewed": "1-68",
+  "functions_reviewed": [
+   "collect"
+  ],
+  "status": "completo",
+  "findings": [],
+  "tests_run": [],
+  "limitations": " cobertura aprox. 92.5%"
+ },
+ {
+  "file": "qie-paper/runtime.py",
+  "lines_reviewed": "1-161",
+  "functions_reviewed": [
+   "dashboard_state",
+   "open_read_connection"
+  ],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-902"
+  ],
+  "tests_run": [
+   "scripts/E09_fault_injection.py#FI-03"
+  ],
+  "limitations": " cobertura aprox. 87.4%"
+ },
+ {
+  "file": "qie-paper/paper_orchestrator.py",
+  "lines_reviewed": "1-185",
+  "functions_reviewed": [
+   "prepare",
+   "dry_run",
+   "execute"
+  ],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-901"
+  ],
+  "tests_run": [],
+  "limitations": " cobertura aprox. 92.6%"
+ },
+ {
+  "file": "qie-paper/operator_cli.py",
+  "lines_reviewed": "1-448",
+  "functions_reviewed": [
+   "main",
+   "_flags",
+   "_run_paper_dry"
+  ],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-901",
+   "QIE-AUD-903"
+  ],
+  "tests_run": [
+   "scripts/E09_fault_injection.py#FI-11"
+  ],
+  "limitations": " cobertura aprox. 14.5%"
+ },
+ {
+  "file": "qie-paper/risk_ledger.py",
+  "lines_reviewed": "51-185",
+  "functions_reviewed": [
+   "verify",
+   "_append",
+   "activate_kill_switch",
+   "state"
+  ],
+  "status": "parcial",
+  "findings": [
+   "QIE-AUD-906",
+   "QIE-AUD-907"
+  ],
+  "tests_run": [
+   "scripts/E09_fault_injection.py#FI-08,FI-09"
+  ],
+  "limitations": " cobertura aprox. 90.1%"
+ },
+ {
+  "file": "qie-paper/recovery.py",
+  "lines_reviewed": "1-40",
+  "functions_reviewed": [
+   "reconcile_all"
+  ],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-902"
+  ],
+  "tests_run": [
+   "scripts/E09_fault_injection.py#FI-04"
+  ],
+  "limitations": " cobertura aprox. 96.7%"
+ },
+ {
+  "file": "qie-paper/trade_updates.py",
+  "lines_reviewed": "49-128",
+  "functions_reviewed": [
+   "parse",
+   "apply"
+  ],
+  "status": "parcial",
+  "findings": [
+   "QIE-AUD-904"
+  ],
+  "tests_run": [
+   "scripts/E09_fault_injection.py#FI-15"
+  ],
+  "limitations": " cobertura aprox. 83.5%"
+ },
+ {
+  "file": "trader-broker/SKILL.md",
+  "lines_reviewed": "1-200",
+  "functions_reviewed": [],
+  "status": "parcial",
+  "findings": [
+   "QIE-AUD-905"
+  ],
+  "tests_run": [],
+  "limitations": ""
+ },
+ {
+  "file": "tests/ (76 .py)",
+  "lines_reviewed": "muestreo",
+  "functions_reviewed": [
+   "test_qie_paper_execution",
+   "test_qie_paper_config",
+   "test_qie_alpaca_client",
+   "test_qie_secret_store",
+   "test_qie_process_lock",
+   "test_qie_dashboard",
+   "test_qie_private_panel"
+  ],
+  "status": "muestreo",
+  "findings": [
+   "QIE-AUD-911"
+  ],
+  "tests_run": [
+   "scripts/E09_line_coverage.py (589 passed, 2 deseleccionados)"
+  ],
+  "limitations": "Resto por cabeceras/fixtures."
+ }
+]

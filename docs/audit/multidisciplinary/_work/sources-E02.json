@@ -1,0 +1,92 @@
+[
+ {
+  "url": "https://docs.alpaca.markets/us/docs/orders-at-alpaca.md",
+  "author_or_org": "Alpaca",
+  "date": "consultado 2026-12-03",
+  "level": "A",
+  "claim_supported": "Bracket: time_in_force day o gtc; sin horario extendido; orden day sin llenar se cancela tras la subasta de cierre; stop elegido pasa a mercado sin garantia de precio.",
+  "limitations": "No dice si las patas heredan el TIF.",
+  "accessed": true
+ },
+ {
+  "url": "https://docs.alpaca.markets/us/docs/working-with-orders",
+  "author_or_org": "Alpaca",
+  "date": "consultado 2026-12-03",
+  "level": "A",
+  "claim_supported": "Ninguno util (ejemplos bracket con day/gtc).",
+  "limitations": "No responde la pregunta.",
+  "accessed": true
+ },
+ {
+  "url": "https://forum.alpaca.markets/t/bracket-limit-order-time-in-force-applies-to-tp-and-sl-orders-too/7334",
+  "author_or_org": "Usuario del foro Alpaca (timkofu)",
+  "date": "2021-11-06",
+  "level": "D",
+  "claim_supported": "Patas TP/SL canceladas al dia siguiente con bracket limit day.",
+  "limitations": "Informe de usuario, antiguo; no oficial.",
+  "accessed": true
+ },
+ {
+  "url": "https://www.finra.org/rules-guidance/notices/26-10",
+  "author_or_org": "FINRA",
+  "date": "2026-04-20",
+  "level": "A",
+  "claim_supported": "Margenes intradia sustituyen la regla PDT y el minimo de 25.000 USD; vigor 2026-06-04, fases hasta 2027-10-20; aplica a cuentas de margen.",
+  "limitations": "No trata cuentas de efectivo.",
+  "accessed": true
+ },
+ {
+  "url": "https://finra.org/investors/insights/guardrails-market-volatility",
+  "author_or_org": "FINRA",
+  "date": "2024-11-26",
+  "level": "A",
+  "claim_supported": "LULD: bandas 5 % Tier 1 / 10 % Tier 2 (>3 USD), duplicadas 15:35-16:00 para Tier 1; estado limite 15 s; pausa 5 min.",
+  "limitations": "Resumen divulgativo; el plan oficial esta en luldplan.com (no consultado).",
+  "accessed": true
+ },
+ {
+  "url": "https://www.nyse.com/markets/hours-calendars",
+  "author_or_org": "NYSE",
+  "date": "consultado 2026-12-03",
+  "level": "A",
+  "claim_supported": "Festivos y cierres a las 13:00 de 2026-2027 coinciden con NYSE_HOLIDAYS/NYSE_EARLY_CLOSE del legado; sesion 9:30-16:00.",
+  "limitations": "",
+  "accessed": true
+ },
+ {
+  "url": "https://ideas.repec.org/p/chf/rpseri/rp2498.html",
+  "author_or_org": "Zarattini, Barbon, Aziz (SFI RP 24-98)",
+  "date": "2024-03",
+  "level": "B",
+  "claim_supported": "ORB restringido a 'stocks in play' (actividad anormal, sobre todo por noticias); comparacion ORB 5/15/30/60 min.",
+  "limitations": "Working paper no revisado; coautor de firma de formacion; cifras de rendimiento no verificadas ni aceptadas como evidencia.",
+  "accessed": true
+ },
+ {
+  "url": "https://econpapers.repec.org/RePEc:eee:jfinec:v:129:y:2018:i:2:p:394-414",
+  "author_or_org": "Gao, Han, Li, Zhou (JFE)",
+  "date": "2018",
+  "level": "B",
+  "claim_supported": "Momentum intradia de mercado: primera media hora predice la ultima (segun titulo/ficha).",
+  "limitations": "Solo resultado de busqueda; texto no leido.",
+  "accessed": false
+ },
+ {
+  "url": "https://www.quantconnect.com/research/18444/opening-range-breakout-for-stocks-in-play/",
+  "author_or_org": "QuantConnect",
+  "date": "consultado 2026-12-03",
+  "level": "C",
+  "claim_supported": "Implementacion ORB: RVOL primeros 5 min vs media 14 dias > 1, top 20; ATR(14d) > 0,50 USD; buy-stop en maximo del rango; stop por ATR; salida al cierre.",
+  "limitations": "Implementacion de terceros; multiplicador del stop no publicado en la pagina.",
+  "accessed": true
+ },
+ {
+  "url": "https://www.marketsmedia.com/outlook-2026-bryan-harkins-iex-group/",
+  "author_or_org": "Markets Media (entrevista IEX)",
+  "date": "2025-12-30",
+  "level": "C",
+  "claim_supported": "IEX ~6 % de la cuota de bolsas de EE. UU., excluyendo OTC.",
+  "limitations": "Cifra declarada por la propia IEX.",
+  "accessed": true
+ }
+]

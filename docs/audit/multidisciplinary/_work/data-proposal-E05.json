@@ -1,0 +1,166 @@
+{
+ "expert": "E05",
+ "status": "PROPUESTA sujeta a evaluación; no modifica el código",
+ "verified_facts": [
+  {
+   "claim": "Alpaca Basic: tiempo real solo de IEX, 30 símbolos por websocket, 200 llamadas/min, histórico desde 2016, restricción de los últimos 15 minutos",
+   "url": "https://docs.alpaca.markets/us/docs/about-market-data-api",
+   "level": "A"
+  },
+  {
+   "claim": "Sin suscripción, el SIP histórico (100 % del volumen) es consultable con end de al menos 15 minutos de antigüedad; IEX ~2,5 % del volumen",
+   "url": "https://docs.alpaca.markets/us/docs/market-data-faq",
+   "level": "A"
+  },
+  {
+   "claim": "IEX ~2,5 % del volumen frente al 100 % del SIP",
+   "url": "https://docs.alpaca.markets/docs/historical-stock-data-1",
+   "level": "A"
+  },
+  {
+   "claim": "Stream: barras de minuto tras cada minuto, updatedBars por operaciones tardías, canales de halts/LULD",
+   "url": "https://docs.alpaca.markets/docs/real-time-stock-pricing-data",
+   "level": "A"
+  },
+  {
+   "claim": "Tiingo IEX API: top-of-book y última operación de IEX en tiempo real, intradía desde agosto de 2017; plan gratis 50 peticiones/hora, 1.000/día, 1 GB/mes, uso interno individual; cita una cuota de IEX de ~4,5 %",
+   "url": "https://www.tiingo.com/products/iex-api",
+   "level": "B"
+  },
+  {
+   "claim": "Databento: 125 USD de créditos gratis al registrarse, caducan a los 6 meses, solo para datos históricos (la página no confirma que cubran renta variable de EE. UU.)",
+   "url": "https://databento.com/docs/faqs/usage-pricing-and-data-credits",
+   "level": "A"
+  },
+  {
+   "claim": "Alpha Vantage gratis: 25 peticiones/día; los datos de EE. UU. en tiempo real y con 15 min de retraso son solo premium",
+   "url": "https://www.alphavantage.co/support/",
+   "level": "B"
+  },
+  {
+   "claim": "SEC EDGAR gratis: 10 req/s y User-Agent con contacto",
+   "url": "https://www.sec.gov/os/accessing-edgar-data",
+   "level": "A"
+  },
+  {
+   "claim": "El coordinador ya verificó (no lo he repetido): Algo Trader Plus 99 USD/mes = SIP en tiempo real; IEX HIST gratis (pcap TOPS/DEEP, T+1, 12 meses); API pública de IEX retirada en 2021; Massive gratis = fin de día, 2 años, 5 llamadas/min",
+   "url": "n/a",
+   "level": "A (según el coordinador)"
+  }
+ ],
+ "candidates": [
+  {
+   "name": "Alpaca SIP histórico (plan Basic, end >= 15 min)",
+   "data": "Barras 1Min/5Min/1Day, trades y quotes consolidados",
+   "realtime": "No; 15 min de retraso",
+   "consolidated": true,
+   "history": "Desde 2016",
+   "limits": "200 llamadas/min; 10.000 puntos por página",
+   "license_ok_personal_automated": "Sí (cuenta propia, términos de Alpaca; no redistribuir)",
+   "cost": "0 EUR",
+   "improves_over_alpaca": "Mejora el uso actual de QIE (solo IEX): volumen, VWAP y spread consolidados para investigación",
+   "verdict": "ADOPT",
+   "reason": "Ya está disponible gratis en la misma API y resuelve QIE-AUD-507 para backtest y aprendizaje; solo cambia feed=sip con end <= now-16 min."
+  },
+  {
+   "name": "Alpaca stream IEX: canales trades, quotes, updatedBars y statuses (halts/LULD)",
+   "data": "Operaciones y BBO de IEX, barras corregidas, halts",
+   "realtime": "Sí (IEX)",
+   "consolidated": false,
+   "history": "n/a",
+   "limits": "30 símbolos",
+   "license_ok_personal_automated": "Sí",
+   "cost": "0 EUR",
+   "improves_over_alpaca": "Mejora el uso actual de QIE (hoy solo canal bars)",
+   "verdict": "ADOPT",
+   "reason": "Halts y correcciones sin coste; base para resolver QIE-AUD-500/503."
+  },
+  {
+   "name": "Tiingo IEX (plan gratis)",
+   "data": "Top-of-book y última operación IEX, intradía histórico",
+   "realtime": "Sí, pero solo IEX",
+   "consolidated": false,
+   "history": "Intradía desde 2017-08",
+   "limits": "50 peticiones/hora, 1.000/día, 1 GB/mes",
+   "license_ok_personal_automated": "Sí, uso interno individual (no redistribuir)",
+   "cost": "0 EUR",
+   "improves_over_alpaca": "No: es la misma bolsa (IEX) con límites más estrictos; solo sirve como segunda fuente de contraste",
+   "verdict": "TRIAL",
+   "reason": "Útil para validar cruzadamente datos IEX de Alpaca; no aporta cobertura consolidada."
+  },
+  {
+   "name": "Databento (125 USD de créditos)",
+   "data": "Históricos de calidad institucional (trades, MBO/BBO) según dataset",
+   "realtime": "No con créditos (solo histórico)",
+   "consolidated": "Depende del dataset (no verificado para EE. UU.)",
+   "history": "Según dataset",
+   "limits": "Créditos que caducan en 6 meses; uso por consumo",
+   "license_ok_personal_automated": "No verificado",
+   "cost": "0 EUR mientras duren los créditos; después de pago",
+   "improves_over_alpaca": "Sí en precisión microestructural para un estudio puntual",
+   "verdict": "TRIAL",
+   "reason": "Solo para un experimento acotado (p. ej., validar spreads/coste de ejecución en un mes); no sostenible a 0 EUR."
+  },
+  {
+   "name": "Finnhub (plan gratis)",
+   "data": "Cotizaciones, websocket de trades, noticias y calendario de resultados (según su web)",
+   "realtime": "Declarado 'realtime' en su web; fuente/bolsa no verificada",
+   "consolidated": "No verificado",
+   "history": "No verificado para el plan gratis",
+   "limits": "No verificado (la página de precios no se pudo leer)",
+   "license_ok_personal_automated": "No verificado",
+   "cost": "0 EUR",
+   "improves_over_alpaca": "Posible solo como fuente de calendario de resultados (catalizadores); precios no demostrados",
+   "verdict": "TRIAL",
+   "reason": "Evaluar únicamente su calendario de resultados frente a EDGAR 8-K 2.02; no adoptar para precios sin verificar fuente y licencia."
+  },
+  {
+   "name": "Alpha Vantage (gratis)",
+   "data": "Series diarias/intradía, indicadores",
+   "realtime": "No en el plan gratis (tiempo real y retraso de 15 min son premium)",
+   "consolidated": "n/a",
+   "history": "No verificado",
+   "limits": "25 peticiones/día",
+   "license_ok_personal_automated": "Sí para clave gratis, con límites",
+   "cost": "0 EUR",
+   "improves_over_alpaca": "No",
+   "verdict": "REJECT",
+   "reason": "25 peticiones/día y sin tiempo real: inferior a Alpaca SIP histórico."
+  },
+  {
+   "name": "SEC EDGAR (submissions/8-K, XBRL)",
+   "data": "Filings con acceptanceDateTime (resultados 8-K 2.02, eventos)",
+   "realtime": "Casi en tiempo real",
+   "consolidated": "n/a",
+   "history": "Décadas",
+   "limits": "10 req/s, User-Agent con contacto",
+   "license_ok_personal_automated": "Sí",
+   "cost": "0 EUR",
+   "improves_over_alpaca": "Sí: Alpaca no ofrece catalizadores oficiales; cubre QIE-AUD-501",
+   "verdict": "ADOPT",
+   "reason": "Fuente oficial point-in-time de catalizadores corporativos."
+  },
+  {
+   "name": "Nasdaq Trader (halts y directorio de símbolos)",
+   "data": "Halts de negociación y listados (SymDir)",
+   "realtime": "Halts publicados durante la sesión (no verificado en esta consulta); SymDir actualizado varias veces al día",
+   "consolidated": "Cubre todas las bolsas para halts (no verificado aquí)",
+   "history": "SymDir sin versiones históricas documentadas",
+   "limits": "No documentados",
+   "license_ok_personal_automated": "No verificado",
+   "cost": "0 EUR",
+   "improves_over_alpaca": "Parcial: Alpaca ya da halts en el stream (statuses); SymDir sirve para congelar el universo a diario",
+   "verdict": "TRIAL",
+   "reason": "Usar SymDir congelado a diario para un universo point-in-time; halts preferiblemente desde el stream de Alpaca."
+  }
+ ],
+ "recommendation": "No hay fuente gratuita que dé SIP consolidado en tiempo real: eso exige Algo Trader Plus (99 USD/mes) u otro plan de pago. Con 0 EUR, lo mejor es: (1) histórico consolidado con Alpaca SIP (end >= 15 min, desde 2016) para investigar y aprender; (2) tiempo real IEX de Alpaca ampliado con trades, quotes, updatedBars y statuses; (3) EDGAR para catalizadores; (4) Tiingo, Finnhub y créditos de Databento solo como contraste o experimento puntual. El propietario tiene razón en parte: el tiempo real de Alpaca Basic no es completo (solo IEX), pero el histórico sí es completo (SIP) con 15 min de retraso. Las velas en vivo seguirán siendo IEX y deben rotularse como tales.",
+ "risks": [
+  "Mezclar SIP histórico con IEX en vivo crea un desfase entre backtest y producción: hay que medirlo antes de certificar",
+  "Licencias: uso interno individual, prohibida la redistribución (Tiingo; Alpaca asumido)",
+  "Créditos de Databento temporales; datos de Finnhub y Nasdaq no verificados",
+  "Cambios de condiciones de los planes gratuitos sin aviso",
+  "Yahoo, Stooq y Alpha Vantage desaconsejados por términos o límites"
+ ],
+ "experiment_to_prove_value": "Durante 20 sesiones, para los 5 símbolos: descargar barras de 1 y 5 min IEX y SIP (SIP con end >= 15 min) y medir la correlación por feature (VWAP, volumen relativo, rango), el porcentaje de minutos sin barra IEX y la diferencia de net R del backtest IEX frente a SIP en el mismo periodo de desarrollo (sin tocar el holdout). Adoptar SIP para investigación si net R o las features cambian de forma material (umbral preregistrado, p. ej., |Δ net R| > 0,05 R o correlación de feature < 0,9). Para EDGAR: comparar volatilidad y net R en sesiones con 8-K 2.02 frente al resto con bootstrap."
+}

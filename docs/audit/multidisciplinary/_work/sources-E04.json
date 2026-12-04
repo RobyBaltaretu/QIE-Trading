@@ -1,0 +1,110 @@
+[
+ {
+  "url": "https://docs.alpaca.markets/docs/orders-at-alpaca",
+  "author_or_org": "Alpaca",
+  "date": "consultado 2026-12-03",
+  "level": "A",
+  "claim_supported": "Bracket: TIF day/gtc, extended_hours no soportado, patas activas tras fill completo, cancelación de una cancela el grupo, regla stop >= 0,01 bajo precio base, sub-penny rechazado, semántica day (cancelada tras la subasta de cierre), lista de estados.",
+  "limitations": "No menciona 'held' ni group_id/group_role.",
+  "accessed": true
+ },
+ {
+  "url": "https://docs.alpaca.markets/docs/websocket-streaming",
+  "author_or_org": "Alpaca",
+  "date": "consultado 2026-12-03",
+  "level": "A",
+  "claim_supported": "Lista de eventos trade_updates (15), campos qty/price por evento y position_qty, binary frames en paper, formatos auth/listen.",
+  "limitations": "No documenta replay tras reconexión; ejemplo de order sin group_*.",
+  "accessed": true
+ },
+ {
+  "url": "https://docs.alpaca.markets/docs/paper-trading",
+  "author_or_org": "Alpaca",
+  "date": "consultado 2026-12-03",
+  "level": "A",
+  "claim_supported": "Fills paper contra NBBO cuando la orden es marketable, sin comprobar tamaño, parciales aleatorios 10 %, no simula impacto, slippage por latencia, cola, mejora de precio, tasas ni dividendos; cuentas paper solo IEX.",
+  "limitations": "No dice qué feed de quotes usa para fills.",
+  "accessed": true
+ },
+ {
+  "url": "https://docs.alpaca.markets/reference/deleteorderbyorderid",
+  "author_or_org": "Alpaca",
+  "date": "consultado 2026-12-03",
+  "level": "A",
+  "claim_supported": "DELETE: 422 si no cancelable, 'otherwise accepted with return status 204'.",
+  "limitations": "No afirma que 204 implique cancelada.",
+  "accessed": true
+ },
+ {
+  "url": "https://docs.alpaca.markets/reference/postorder",
+  "author_or_org": "Alpaca",
+  "date": "consultado 2026-12-03",
+  "level": "A",
+  "claim_supported": "client_order_id <= 128 caracteres; TIF y order_class; 403/422.",
+  "limitations": "429 y unicidad estricta no documentadas en la página.",
+  "accessed": true
+ },
+ {
+  "url": "https://docs.alpaca.markets/us/changelog/2026-10-08-order-group-db02af7",
+  "author_or_org": "Alpaca",
+  "date": "2026-10-08",
+  "level": "A",
+  "claim_supported": "group_id/group_role añadidos como campos opcionales en Order/OrderLeg (REST v2 y SSE Broker).",
+  "limitations": "No menciona WebSocket trade_updates ni paper.",
+  "accessed": true
+ },
+ {
+  "url": "https://docs.alpaca.markets/reference/getorderbyorderid",
+  "author_or_org": "Alpaca",
+  "date": "consultado 2026-12-03",
+  "level": "A",
+  "claim_supported": "nested=true agrupa patas en legs.",
+  "limitations": "Esquema de respuesta no renderizado.",
+  "accessed": true
+ },
+ {
+  "url": "https://docs.alpaca.markets/docs/about-market-data-api",
+  "author_or_org": "Alpaca",
+  "date": "consultado 2026-12-03",
+  "level": "A",
+  "claim_supported": "Plan Basic: tiempo real solo IEX; histórico con restricción de últimos 15 min; 30 símbolos WebSocket; 200 req/min histórico.",
+  "limitations": "No da cuota de IEX.",
+  "accessed": true
+ },
+ {
+  "url": "https://docs.alpaca.markets/docs/real-time-stock-pricing-data",
+  "author_or_org": "Alpaca",
+  "date": "consultado 2026-12-03",
+  "level": "A",
+  "claim_supported": "Barras emitidas tras cada minuto; barras actualizadas a la media hora por operaciones tardías.",
+  "limitations": "No dice si hay barras sin operaciones.",
+  "accessed": true
+ },
+ {
+  "url": "https://www.luldplan.com/",
+  "author_or_org": "LULD Plan participants",
+  "date": "consultado 2026-12-03",
+  "level": "A",
+  "claim_supported": "Bandas 5 %/10 % (Tier1/Tier2 > 3 USD), limit state 15 s, pausa de 5 min, bandas dobladas en los últimos 25 min.",
+  "limitations": "Resumen; no el texto completo del plan.",
+  "accessed": true
+ },
+ {
+  "url": "https://www.marketsmedia.com/iex-is-fastest-growing-equities-exchange/",
+  "author_or_org": "Markets Media",
+  "date": "2026-11-05",
+  "level": "C",
+  "claim_supported": "Cuota de IEX en renta variable: 2,75 % (julio 2025) a >5 % (2ª quincena oct. 2026).",
+  "limitations": "Prensa sectorial; no precisa si es volumen total o mostrado.",
+  "accessed": true
+ },
+ {
+  "url": "https://docs.alpaca.markets/docs/trading-api",
+  "author_or_org": "Alpaca",
+  "date": "consultado 2026-12-03",
+  "level": "A",
+  "claim_supported": "Ninguna afirmación útil sobre rate limits o idempotencia del Trading API.",
+  "limitations": "Sin datos de 429.",
+  "accessed": true
+ }
+]

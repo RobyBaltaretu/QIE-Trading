@@ -1,0 +1,54 @@
+{
+ "status_counts": {
+  "completo": 153,
+  "parcial": 11,
+  "muestreo": 38,
+  "fixture (integridad por hash)": 41,
+  "no revisado": 24
+ },
+ "by_criticality": {
+  "C4-meta": {
+   "completo": 5,
+   "parcial": 1
+  },
+  "T-pruebas": {
+   "completo": 13,
+   "fixture (integridad por hash)": 41,
+   "muestreo": 30,
+   "parcial": 10,
+   "no revisado": 24
+  },
+  "D-documentación": {
+   "completo": 28
+  },
+  "C4-artefacto/config frontend": {
+   "completo": 7,
+   "muestreo": 2
+  },
+  "C3-frontend": {
+   "completo": 6,
+   "muestreo": 4
+  },
+  "C1-ejecución/riesgo/seguridad": {
+   "completo": 25
+  },
+  "C3-operación/soporte": {
+   "completo": 23
+  },
+  "C2-evidencia cuantitativa/datos": {
+   "completo": 28
+  },
+  "C3-heredado": {
+   "completo": 18,
+   "muestreo": 2
+  }
+ },
+ "sources_unique": 96,
+ "sources_accessed": 74,
+ "sources_by_level": {
+  "A": 53,
+  "B": 26,
+  "C": 14,
+  "D": 3
+ }
+}

@@ -1,0 +1,461 @@
+[
+ {
+  "file": "trader-entry/entry.py",
+  "lines_reviewed": "1-967",
+  "functions_reviewed": [
+   "evaluate",
+   "early_cutoff",
+   "entry_doc",
+   "describe",
+   "watch_loop",
+   "cmd_watchlist",
+   "parse_chart",
+   "yahoo_get"
+  ],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-212",
+   "QIE-AUD-213"
+  ],
+  "tests_run": [
+   "pytest tests/test_entry.py test_exit.py test_scanner.py test_analyst.py test_alerts.py test_qie_recommendation.py test_qie_strategies.py: 144 passed",
+   "scripts/E02_legacy_and_universe_rules.py"
+  ],
+  "limitations": "sin red Yahoo"
+ },
+ {
+  "file": "trader-entry/SKILL.md",
+  "lines_reviewed": "1-144",
+  "functions_reviewed": [],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-213"
+  ],
+  "tests_run": [],
+  "limitations": ""
+ },
+ {
+  "file": "trader-exit/exit.py",
+  "lines_reviewed": "1-735",
+  "functions_reviewed": [
+   "compute",
+   "atr_of",
+   "session_bars",
+   "resolve_flat_by",
+   "gather",
+   "build_plan"
+  ],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-212"
+  ],
+  "tests_run": [
+   "pytest tests/test_entry.py test_exit.py test_scanner.py test_analyst.py test_alerts.py test_qie_recommendation.py test_qie_strategies.py: 144 passed",
+   "scripts/E02_legacy_and_universe_rules.py"
+  ],
+  "limitations": ""
+ },
+ {
+  "file": "trader-exit/SKILL.md",
+  "lines_reviewed": "1-132",
+  "functions_reviewed": [],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-213"
+  ],
+  "tests_run": [],
+  "limitations": ""
+ },
+ {
+  "file": "trader-scanner/scan.py",
+  "lines_reviewed": "1-1083",
+  "functions_reviewed": [
+   "classify",
+   "find_setups",
+   "rsi",
+   "daily_closes",
+   "scan_daily",
+   "session_bars",
+   "usable",
+   "orb_candidate",
+   "orb_hit",
+   "orb_window",
+   "scan_orb"
+  ],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-214"
+  ],
+  "tests_run": [
+   "pytest tests/test_entry.py test_exit.py test_scanner.py test_analyst.py test_alerts.py test_qie_recommendation.py test_qie_strategies.py: 144 passed",
+   "scripts/E02_orb_wall_stop_vs_atr.py"
+  ],
+  "limitations": "fixture de una manana"
+ },
+ {
+  "file": "trader-scanner/SKILL.md",
+  "lines_reviewed": "1-203",
+  "functions_reviewed": [],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-213",
+   "QIE-AUD-214"
+  ],
+  "tests_run": [],
+  "limitations": "cifras del dia fuerte no verificadas"
+ },
+ {
+  "file": "trader-analyst/facts.py",
+  "lines_reviewed": "1-548",
+  "functions_reviewed": [
+   "periods",
+   "quarterly",
+   "series",
+   "analyse",
+   "latest_filings",
+   "stale_note"
+  ],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-203"
+  ],
+  "tests_run": [
+   "pytest tests/test_entry.py test_exit.py test_scanner.py test_analyst.py test_alerts.py test_qie_recommendation.py test_qie_strategies.py: 144 passed"
+  ],
+  "limitations": "sin red SEC"
+ },
+ {
+  "file": "trader-analyst/SKILL.md",
+  "lines_reviewed": "1-60 (de 123)",
+  "functions_reviewed": [],
+  "status": "parcial",
+  "findings": [
+   "QIE-AUD-203"
+  ],
+  "tests_run": [],
+  "limitations": "resto del prompt (transcripciones) no relevante para E02"
+ },
+ {
+  "file": "trader-alerts/alerts.py",
+  "lines_reviewed": "1-788",
+  "functions_reviewed": [
+   "market_status",
+   "evaluate",
+   "rules_from_plan",
+   "ring_time",
+   "get_quotes"
+  ],
+  "status": "completo",
+  "findings": [],
+  "tests_run": [
+   "pytest tests/test_entry.py test_exit.py test_scanner.py test_analyst.py test_alerts.py test_qie_recommendation.py test_qie_strategies.py: 144 passed"
+  ],
+  "limitations": "calendario verificado contra NYSE"
+ },
+ {
+  "file": "trader-alerts/SKILL.md",
+  "lines_reviewed": "no leido",
+  "functions_reviewed": [],
+  "status": "parcial",
+  "findings": [],
+  "tests_run": [],
+  "limitations": "se uso el docstring de alerts.py (equivalente); no leido integramente"
+ },
+ {
+  "file": "qie-paper/recommendation.py",
+  "lines_reviewed": "1-269",
+  "functions_reviewed": [
+   "build_card",
+   "validate_card",
+   "release_for_paper"
+  ],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-217",
+   "QIE-AUD-205",
+   "QIE-AUD-208"
+  ],
+  "tests_run": [
+   "pytest tests/test_entry.py test_exit.py test_scanner.py test_analyst.py test_alerts.py test_qie_recommendation.py test_qie_strategies.py: 144 passed"
+  ],
+  "limitations": ""
+ },
+ {
+  "file": "tests/test_entry.py",
+  "lines_reviewed": "nombres de tests (605 lineas)",
+  "functions_reviewed": [],
+  "status": "muestreo",
+  "findings": [],
+  "tests_run": [
+   "pytest tests/test_entry.py test_exit.py test_scanner.py test_analyst.py test_alerts.py test_qie_recommendation.py test_qie_strategies.py: 144 passed"
+  ],
+  "limitations": "ejecutados, no leidos linea a linea"
+ },
+ {
+  "file": "tests/test_exit.py",
+  "lines_reviewed": "nombres de tests",
+  "functions_reviewed": [],
+  "status": "muestreo",
+  "findings": [],
+  "tests_run": [
+   "pytest tests/test_entry.py test_exit.py test_scanner.py test_analyst.py test_alerts.py test_qie_recommendation.py test_qie_strategies.py: 144 passed"
+  ],
+  "limitations": "idem"
+ },
+ {
+  "file": "tests/test_scanner.py",
+  "lines_reviewed": "nombres de tests",
+  "functions_reviewed": [],
+  "status": "muestreo",
+  "findings": [],
+  "tests_run": [
+   "pytest tests/test_entry.py test_exit.py test_scanner.py test_analyst.py test_alerts.py test_qie_recommendation.py test_qie_strategies.py: 144 passed"
+  ],
+  "limitations": "idem"
+ },
+ {
+  "file": "tests/test_analyst.py",
+  "lines_reviewed": "nombres de tests",
+  "functions_reviewed": [],
+  "status": "muestreo",
+  "findings": [],
+  "tests_run": [
+   "pytest tests/test_entry.py test_exit.py test_scanner.py test_analyst.py test_alerts.py test_qie_recommendation.py test_qie_strategies.py: 144 passed"
+  ],
+  "limitations": "idem"
+ },
+ {
+  "file": "tests/test_alerts.py",
+  "lines_reviewed": "nombres de tests",
+  "functions_reviewed": [],
+  "status": "muestreo",
+  "findings": [],
+  "tests_run": [
+   "pytest tests/test_entry.py test_exit.py test_scanner.py test_analyst.py test_alerts.py test_qie_recommendation.py test_qie_strategies.py: 144 passed"
+  ],
+  "limitations": "idem"
+ },
+ {
+  "file": "tests/test_qie_recommendation.py",
+  "lines_reviewed": "1-72",
+  "functions_reviewed": [
+   "item",
+   "3 tests"
+  ],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-217"
+  ],
+  "tests_run": [
+   "pytest tests/test_entry.py test_exit.py test_scanner.py test_analyst.py test_alerts.py test_qie_recommendation.py test_qie_strategies.py: 144 passed"
+  ],
+  "limitations": ""
+ },
+ {
+  "file": "qie-research/strategies.py",
+  "lines_reviewed": "1-384",
+  "functions_reviewed": [
+   "_validate_context",
+   "_signal",
+   "_gated",
+   "orb_long",
+   "_vwap_and_atr",
+   "vwap_pullback_long",
+   "mean_reversion_long"
+  ],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-200",
+   "QIE-AUD-205",
+   "QIE-AUD-206",
+   "QIE-AUD-208",
+   "QIE-AUD-209"
+  ],
+  "tests_run": [
+   "scripts/E02_strategy_timing_rules.py"
+  ],
+  "limitations": "secundaria: perspectiva operativa"
+ },
+ {
+  "file": "qie-research/features.py",
+  "lines_reviewed": "1-241",
+  "functions_reviewed": [
+   "compute_core_features",
+   "compute_opening_features"
+  ],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-211"
+  ],
+  "tests_run": [],
+  "limitations": ""
+ },
+ {
+  "file": "qie-research/regime.py",
+  "lines_reviewed": "1-264",
+  "functions_reviewed": [
+   "classify_regime",
+   "strategy_compatibility"
+  ],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-211",
+   "QIE-AUD-203"
+  ],
+  "tests_run": [],
+  "limitations": ""
+ },
+ {
+  "file": "qie-research/universe.py",
+  "lines_reviewed": "1-128",
+  "functions_reviewed": [
+   "select"
+  ],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-202",
+   "QIE-AUD-215"
+  ],
+  "tests_run": [
+   "scripts/E02_legacy_and_universe_rules.py"
+  ],
+  "limitations": ""
+ },
+ {
+  "file": "qie-paper/execution.py",
+  "lines_reviewed": "1-157",
+  "functions_reviewed": [
+   "preview_submission",
+   "submit_once",
+   "reconcile_unknown",
+   "reconcile_bracket",
+   "cancel_unfilled_entry"
+  ],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-201"
+  ],
+  "tests_run": [],
+  "limitations": ""
+ },
+ {
+  "file": "qie-paper/config.py",
+  "lines_reviewed": "1-106",
+  "functions_reviewed": [
+   "validate_config",
+   "execution_config"
+  ],
+  "status": "completo",
+  "findings": [],
+  "tests_run": [],
+  "limitations": "sin hallazgos operativos"
+ },
+ {
+  "file": "qie-research/replay_pipeline.py",
+  "lines_reviewed": "1-289",
+  "functions_reviewed": [
+   "_context",
+   "_one_series",
+   "generate"
+  ],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-200",
+   "QIE-AUD-206",
+   "QIE-AUD-210",
+   "QIE-AUD-211"
+  ],
+  "tests_run": [],
+  "limitations": "contexto"
+ },
+ {
+  "file": "qie-research/backtest.py",
+  "lines_reviewed": "1-390",
+  "functions_reviewed": [
+   "simulate_trade",
+   "_cost_breakdown"
+  ],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-200",
+   "QIE-AUD-207"
+  ],
+  "tests_run": [
+   "scripts/E02_strategy_timing_rules.py"
+  ],
+  "limitations": "solo perspectiva operativa; matematica es de E03"
+ },
+ {
+  "file": "qie-paper/oms.py",
+  "lines_reviewed": "140-270",
+  "functions_reviewed": [
+   "create_owner_permit",
+   "build_intent",
+   "alpaca_bracket_payload"
+  ],
+  "status": "parcial",
+  "findings": [
+   "QIE-AUD-201"
+  ],
+  "tests_run": [],
+  "limitations": "contexto"
+ },
+ {
+  "file": "qie-paper/paper_orchestrator.py",
+  "lines_reviewed": "1-185",
+  "functions_reviewed": [
+   "prepare",
+   "dry_run",
+   "execute"
+  ],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-204"
+  ],
+  "tests_run": [],
+  "limitations": "contexto"
+ },
+ {
+  "file": "qie-paper/operator_cli.py",
+  "lines_reviewed": "103-170, 330-380",
+  "functions_reviewed": [
+   "_run_paper_dry",
+   "cancel-unfilled"
+  ],
+  "status": "parcial",
+  "findings": [
+   "QIE-AUD-204",
+   "QIE-AUD-201"
+  ],
+  "tests_run": [],
+  "limitations": "contexto"
+ },
+ {
+  "file": "qie-research/sizing.py",
+  "lines_reviewed": "38-60, 225-250",
+  "functions_reviewed": [
+   "size_long"
+  ],
+  "status": "parcial",
+  "findings": [
+   "QIE-AUD-216"
+  ],
+  "tests_run": [
+   "scripts/E02_legacy_and_universe_rules.py"
+  ],
+  "limitations": "contexto"
+ },
+ {
+  "file": "qie-research/policy.py",
+  "lines_reviewed": "60-130",
+  "functions_reviewed": [
+   "DEFAULT_POLICY"
+  ],
+  "status": "parcial",
+  "findings": [
+   "QIE-AUD-202"
+  ],
+  "tests_run": [],
+  "limitations": "contexto"
+ }
+]

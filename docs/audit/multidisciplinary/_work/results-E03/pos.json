@@ -1,0 +1,942 @@
+{
+ "command": "E03_positive_control.py --seeds 15 --out /tmp/qie-audit-E03/pos.json",
+ "seeds_per_cell": 15,
+ "duration_seconds": 192.9,
+ "cells": {
+  "binary|mu=0.00|f=1.0|L=640": {
+   "n": 15,
+   "pass": 0,
+   "holdout_opened": 0,
+   "insufficient": 0,
+   "reasons": {
+    "CONFIDENCE_INTERVAL_NOT_POSITIVE": 15,
+    "COST_STRESS_FAILED": 15,
+    "EXPECTANCY_NOT_POSITIVE": 14,
+    "PROFIT_FACTOR_TOO_LOW": 15,
+    "DRAWDOWN_TOO_HIGH": 11,
+    "PARAMETERS_UNSTABLE": 15
+   },
+   "pass_rate": 0.0
+  },
+  "binary|mu=0.00|f=1.0|L=1015": {
+   "n": 15,
+   "pass": 0,
+   "holdout_opened": 0,
+   "insufficient": 0,
+   "reasons": {
+    "EXPECTANCY_NOT_POSITIVE": 15,
+    "CONFIDENCE_INTERVAL_NOT_POSITIVE": 15,
+    "PROFIT_FACTOR_TOO_LOW": 15,
+    "DRAWDOWN_TOO_HIGH": 15,
+    "COST_STRESS_FAILED": 15,
+    "PARAMETERS_UNSTABLE": 15
+   },
+   "pass_rate": 0.0
+  },
+  "binary|mu=0.00|f=1.0|L=1520": {
+   "n": 15,
+   "pass": 0,
+   "holdout_opened": 0,
+   "insufficient": 0,
+   "reasons": {
+    "EXPECTANCY_NOT_POSITIVE": 15,
+    "CONFIDENCE_INTERVAL_NOT_POSITIVE": 15,
+    "PROFIT_FACTOR_TOO_LOW": 15,
+    "DRAWDOWN_TOO_HIGH": 15,
+    "COST_STRESS_FAILED": 15,
+    "PARAMETERS_UNSTABLE": 15
+   },
+   "pass_rate": 0.0
+  },
+  "binary|mu=0.00|f=0.6|L=640": {
+   "n": 15,
+   "pass": 0,
+   "holdout_opened": 0,
+   "insufficient": 0,
+   "reasons": {
+    "CONFIDENCE_INTERVAL_NOT_POSITIVE": 15,
+    "COST_STRESS_FAILED": 15,
+    "EXPECTANCY_NOT_POSITIVE": 15,
+    "PROFIT_FACTOR_TOO_LOW": 15,
+    "PARAMETERS_UNSTABLE": 15,
+    "DRAWDOWN_TOO_HIGH": 10
+   },
+   "pass_rate": 0.0
+  },
+  "binary|mu=0.00|f=0.6|L=1015": {
+   "n": 15,
+   "pass": 0,
+   "holdout_opened": 0,
+   "insufficient": 0,
+   "reasons": {
+    "CONFIDENCE_INTERVAL_NOT_POSITIVE": 15,
+    "PROFIT_FACTOR_TOO_LOW": 15,
+    "COST_STRESS_FAILED": 15,
+    "EXPECTANCY_NOT_POSITIVE": 15,
+    "DRAWDOWN_TOO_HIGH": 15,
+    "PARAMETERS_UNSTABLE": 15
+   },
+   "pass_rate": 0.0
+  },
+  "binary|mu=0.00|f=0.6|L=1520": {
+   "n": 15,
+   "pass": 0,
+   "holdout_opened": 0,
+   "insufficient": 0,
+   "reasons": {
+    "EXPECTANCY_NOT_POSITIVE": 15,
+    "CONFIDENCE_INTERVAL_NOT_POSITIVE": 15,
+    "PROFIT_FACTOR_TOO_LOW": 15,
+    "COST_STRESS_FAILED": 15,
+    "PARAMETERS_UNSTABLE": 15,
+    "DRAWDOWN_TOO_HIGH": 14
+   },
+   "pass_rate": 0.0
+  },
+  "binary|mu=0.05|f=1.0|L=640": {
+   "n": 15,
+   "pass": 0,
+   "holdout_opened": 0,
+   "insufficient": 0,
+   "reasons": {
+    "CONFIDENCE_INTERVAL_NOT_POSITIVE": 15,
+    "COST_STRESS_FAILED": 15,
+    "EXPECTANCY_NOT_POSITIVE": 14,
+    "PROFIT_FACTOR_TOO_LOW": 15,
+    "DRAWDOWN_TOO_HIGH": 13,
+    "PARAMETERS_UNSTABLE": 15
+   },
+   "pass_rate": 0.0
+  },
+  "binary|mu=0.05|f=1.0|L=1015": {
+   "n": 15,
+   "pass": 0,
+   "holdout_opened": 0,
+   "insufficient": 0,
+   "reasons": {
+    "EXPECTANCY_NOT_POSITIVE": 15,
+    "CONFIDENCE_INTERVAL_NOT_POSITIVE": 15,
+    "PROFIT_FACTOR_TOO_LOW": 15,
+    "DRAWDOWN_TOO_HIGH": 15,
+    "COST_STRESS_FAILED": 15,
+    "PARAMETERS_UNSTABLE": 15
+   },
+   "pass_rate": 0.0
+  },
+  "binary|mu=0.05|f=1.0|L=1520": {
+   "n": 15,
+   "pass": 0,
+   "holdout_opened": 0,
+   "insufficient": 0,
+   "reasons": {
+    "CONFIDENCE_INTERVAL_NOT_POSITIVE": 15,
+    "COST_STRESS_FAILED": 15,
+    "PROFIT_FACTOR_TOO_LOW": 15,
+    "EXPECTANCY_NOT_POSITIVE": 15,
+    "DRAWDOWN_TOO_HIGH": 15,
+    "PARAMETERS_UNSTABLE": 15
+   },
+   "pass_rate": 0.0
+  },
+  "binary|mu=0.05|f=0.6|L=640": {
+   "n": 15,
+   "pass": 0,
+   "holdout_opened": 0,
+   "insufficient": 0,
+   "reasons": {
+    "CONFIDENCE_INTERVAL_NOT_POSITIVE": 15,
+    "PROFIT_FACTOR_TOO_LOW": 15,
+    "COST_STRESS_FAILED": 15,
+    "PARAMETERS_UNSTABLE": 15,
+    "EXPECTANCY_NOT_POSITIVE": 14,
+    "DRAWDOWN_TOO_HIGH": 8
+   },
+   "pass_rate": 0.0
+  },
+  "binary|mu=0.05|f=0.6|L=1015": {
+   "n": 15,
+   "pass": 0,
+   "holdout_opened": 0,
+   "insufficient": 0,
+   "reasons": {
+    "CONFIDENCE_INTERVAL_NOT_POSITIVE": 15,
+    "PROFIT_FACTOR_TOO_LOW": 15,
+    "COST_STRESS_FAILED": 15,
+    "EXPECTANCY_NOT_POSITIVE": 15,
+    "PARAMETERS_UNSTABLE": 15,
+    "DRAWDOWN_TOO_HIGH": 11
+   },
+   "pass_rate": 0.0
+  },
+  "binary|mu=0.05|f=0.6|L=1520": {
+   "n": 15,
+   "pass": 0,
+   "holdout_opened": 0,
+   "insufficient": 0,
+   "reasons": {
+    "EXPECTANCY_NOT_POSITIVE": 15,
+    "CONFIDENCE_INTERVAL_NOT_POSITIVE": 15,
+    "PROFIT_FACTOR_TOO_LOW": 15,
+    "COST_STRESS_FAILED": 15,
+    "PARAMETERS_UNSTABLE": 15,
+    "DRAWDOWN_TOO_HIGH": 15
+   },
+   "pass_rate": 0.0
+  },
+  "binary|mu=0.10|f=1.0|L=640": {
+   "n": 15,
+   "pass": 0,
+   "holdout_opened": 0,
+   "insufficient": 0,
+   "reasons": {
+    "EXPECTANCY_NOT_POSITIVE": 13,
+    "CONFIDENCE_INTERVAL_NOT_POSITIVE": 15,
+    "PROFIT_FACTOR_TOO_LOW": 13,
+    "DRAWDOWN_TOO_HIGH": 9,
+    "COST_STRESS_FAILED": 15,
+    "PARAMETERS_UNSTABLE": 11
+   },
+   "pass_rate": 0.0
+  },
+  "binary|mu=0.10|f=1.0|L=1015": {
+   "n": 15,
+   "pass": 0,
+   "holdout_opened": 0,
+   "insufficient": 0,
+   "reasons": {
+    "CONFIDENCE_INTERVAL_NOT_POSITIVE": 15,
+    "PROFIT_FACTOR_TOO_LOW": 15,
+    "COST_STRESS_FAILED": 15,
+    "PARAMETERS_UNSTABLE": 15,
+    "EXPECTANCY_NOT_POSITIVE": 15,
+    "DRAWDOWN_TOO_HIGH": 13
+   },
+   "pass_rate": 0.0
+  },
+  "binary|mu=0.10|f=1.0|L=1520": {
+   "n": 15,
+   "pass": 0,
+   "holdout_opened": 0,
+   "insufficient": 0,
+   "reasons": {
+    "CONFIDENCE_INTERVAL_NOT_POSITIVE": 15,
+    "PROFIT_FACTOR_TOO_LOW": 15,
+    "COST_STRESS_FAILED": 15,
+    "DRAWDOWN_TOO_HIGH": 15,
+    "PARAMETERS_UNSTABLE": 15,
+    "EXPECTANCY_NOT_POSITIVE": 15
+   },
+   "pass_rate": 0.0
+  },
+  "binary|mu=0.10|f=0.6|L=640": {
+   "n": 15,
+   "pass": 0,
+   "holdout_opened": 0,
+   "insufficient": 0,
+   "reasons": {
+    "EXPECTANCY_NOT_POSITIVE": 13,
+    "CONFIDENCE_INTERVAL_NOT_POSITIVE": 15,
+    "PROFIT_FACTOR_TOO_LOW": 14,
+    "COST_STRESS_FAILED": 15,
+    "PARAMETERS_UNSTABLE": 13,
+    "DRAWDOWN_TOO_HIGH": 7
+   },
+   "pass_rate": 0.0
+  },
+  "binary|mu=0.10|f=0.6|L=1015": {
+   "n": 15,
+   "pass": 0,
+   "holdout_opened": 0,
+   "insufficient": 0,
+   "reasons": {
+    "CONFIDENCE_INTERVAL_NOT_POSITIVE": 15,
+    "PROFIT_FACTOR_TOO_LOW": 15,
+    "COST_STRESS_FAILED": 15,
+    "PARAMETERS_UNSTABLE": 15,
+    "EXPECTANCY_NOT_POSITIVE": 15,
+    "DRAWDOWN_TOO_HIGH": 12
+   },
+   "pass_rate": 0.0
+  },
+  "binary|mu=0.10|f=0.6|L=1520": {
+   "n": 15,
+   "pass": 0,
+   "holdout_opened": 0,
+   "insufficient": 0,
+   "reasons": {
+    "CONFIDENCE_INTERVAL_NOT_POSITIVE": 15,
+    "COST_STRESS_FAILED": 15,
+    "PROFIT_FACTOR_TOO_LOW": 15,
+    "EXPECTANCY_NOT_POSITIVE": 15,
+    "PARAMETERS_UNSTABLE": 15,
+    "DRAWDOWN_TOO_HIGH": 14
+   },
+   "pass_rate": 0.0
+  },
+  "binary|mu=0.15|f=1.0|L=640": {
+   "n": 15,
+   "pass": 0,
+   "holdout_opened": 0,
+   "insufficient": 0,
+   "reasons": {
+    "CONFIDENCE_INTERVAL_NOT_POSITIVE": 15,
+    "COST_STRESS_FAILED": 15,
+    "PROFIT_FACTOR_TOO_LOW": 11,
+    "EXPECTANCY_NOT_POSITIVE": 7,
+    "DRAWDOWN_TOO_HIGH": 5,
+    "PARAMETERS_UNSTABLE": 5
+   },
+   "pass_rate": 0.0
+  },
+  "binary|mu=0.15|f=1.0|L=1015": {
+   "n": 15,
+   "pass": 0,
+   "holdout_opened": 0,
+   "insufficient": 0,
+   "reasons": {
+    "CONFIDENCE_INTERVAL_NOT_POSITIVE": 15,
+    "PROFIT_FACTOR_TOO_LOW": 15,
+    "COST_STRESS_FAILED": 15,
+    "EXPECTANCY_NOT_POSITIVE": 14,
+    "PARAMETERS_UNSTABLE": 13,
+    "DRAWDOWN_TOO_HIGH": 12
+   },
+   "pass_rate": 0.0
+  },
+  "binary|mu=0.15|f=1.0|L=1520": {
+   "n": 15,
+   "pass": 0,
+   "holdout_opened": 0,
+   "insufficient": 0,
+   "reasons": {
+    "EXPECTANCY_NOT_POSITIVE": 15,
+    "CONFIDENCE_INTERVAL_NOT_POSITIVE": 15,
+    "PROFIT_FACTOR_TOO_LOW": 15,
+    "COST_STRESS_FAILED": 15,
+    "PARAMETERS_UNSTABLE": 15,
+    "DRAWDOWN_TOO_HIGH": 15
+   },
+   "pass_rate": 0.0
+  },
+  "binary|mu=0.15|f=0.6|L=640": {
+   "n": 15,
+   "pass": 0,
+   "holdout_opened": 0,
+   "insufficient": 0,
+   "reasons": {
+    "CONFIDENCE_INTERVAL_NOT_POSITIVE": 15,
+    "COST_STRESS_FAILED": 15,
+    "EXPECTANCY_NOT_POSITIVE": 12,
+    "PROFIT_FACTOR_TOO_LOW": 14,
+    "PARAMETERS_UNSTABLE": 14,
+    "DRAWDOWN_TOO_HIGH": 4
+   },
+   "pass_rate": 0.0
+  },
+  "binary|mu=0.15|f=0.6|L=1015": {
+   "n": 15,
+   "pass": 0,
+   "holdout_opened": 0,
+   "insufficient": 0,
+   "reasons": {
+    "CONFIDENCE_INTERVAL_NOT_POSITIVE": 15,
+    "COST_STRESS_FAILED": 15,
+    "PROFIT_FACTOR_TOO_LOW": 15,
+    "EXPECTANCY_NOT_POSITIVE": 14,
+    "DRAWDOWN_TOO_HIGH": 9,
+    "PARAMETERS_UNSTABLE": 14
+   },
+   "pass_rate": 0.0
+  },
+  "binary|mu=0.15|f=0.6|L=1520": {
+   "n": 15,
+   "pass": 0,
+   "holdout_opened": 0,
+   "insufficient": 0,
+   "reasons": {
+    "CONFIDENCE_INTERVAL_NOT_POSITIVE": 15,
+    "COST_STRESS_FAILED": 15,
+    "PROFIT_FACTOR_TOO_LOW": 15,
+    "PARAMETERS_UNSTABLE": 15,
+    "EXPECTANCY_NOT_POSITIVE": 15,
+    "DRAWDOWN_TOO_HIGH": 14
+   },
+   "pass_rate": 0.0
+  },
+  "binary|mu=0.20|f=1.0|L=640": {
+   "n": 15,
+   "pass": 0,
+   "holdout_opened": 0,
+   "insufficient": 0,
+   "reasons": {
+    "CONFIDENCE_INTERVAL_NOT_POSITIVE": 15,
+    "PROFIT_FACTOR_TOO_LOW": 14,
+    "COST_STRESS_FAILED": 15,
+    "PARAMETERS_UNSTABLE": 10,
+    "EXPECTANCY_NOT_POSITIVE": 9,
+    "DRAWDOWN_TOO_HIGH": 7
+   },
+   "pass_rate": 0.0
+  },
+  "binary|mu=0.20|f=1.0|L=1015": {
+   "n": 15,
+   "pass": 0,
+   "holdout_opened": 0,
+   "insufficient": 0,
+   "reasons": {
+    "CONFIDENCE_INTERVAL_NOT_POSITIVE": 15,
+    "COST_STRESS_FAILED": 15,
+    "EXPECTANCY_NOT_POSITIVE": 9,
+    "PROFIT_FACTOR_TOO_LOW": 14,
+    "PARAMETERS_UNSTABLE": 10,
+    "DRAWDOWN_TOO_HIGH": 10
+   },
+   "pass_rate": 0.0
+  },
+  "binary|mu=0.20|f=1.0|L=1520": {
+   "n": 15,
+   "pass": 0,
+   "holdout_opened": 0,
+   "insufficient": 0,
+   "reasons": {
+    "CONFIDENCE_INTERVAL_NOT_POSITIVE": 15,
+    "PROFIT_FACTOR_TOO_LOW": 15,
+    "COST_STRESS_FAILED": 15,
+    "DRAWDOWN_TOO_HIGH": 15,
+    "EXPECTANCY_NOT_POSITIVE": 15,
+    "PARAMETERS_UNSTABLE": 15
+   },
+   "pass_rate": 0.0
+  },
+  "binary|mu=0.20|f=0.6|L=640": {
+   "n": 15,
+   "pass": 0,
+   "holdout_opened": 0,
+   "insufficient": 0,
+   "reasons": {
+    "CONFIDENCE_INTERVAL_NOT_POSITIVE": 15,
+    "PROFIT_FACTOR_TOO_LOW": 11,
+    "COST_STRESS_FAILED": 15,
+    "PARAMETERS_UNSTABLE": 9,
+    "EXPECTANCY_NOT_POSITIVE": 7,
+    "DRAWDOWN_TOO_HIGH": 2
+   },
+   "pass_rate": 0.0
+  },
+  "binary|mu=0.20|f=0.6|L=1015": {
+   "n": 15,
+   "pass": 0,
+   "holdout_opened": 0,
+   "insufficient": 0,
+   "reasons": {
+    "CONFIDENCE_INTERVAL_NOT_POSITIVE": 15,
+    "COST_STRESS_FAILED": 15,
+    "PROFIT_FACTOR_TOO_LOW": 15,
+    "PARAMETERS_UNSTABLE": 15,
+    "EXPECTANCY_NOT_POSITIVE": 12,
+    "DRAWDOWN_TOO_HIGH": 4
+   },
+   "pass_rate": 0.0
+  },
+  "binary|mu=0.20|f=0.6|L=1520": {
+   "n": 15,
+   "pass": 0,
+   "holdout_opened": 0,
+   "insufficient": 0,
+   "reasons": {
+    "PARAMETERS_UNSTABLE": 15,
+    "EXPECTANCY_NOT_POSITIVE": 14,
+    "CONFIDENCE_INTERVAL_NOT_POSITIVE": 15,
+    "PROFIT_FACTOR_TOO_LOW": 15,
+    "DRAWDOWN_TOO_HIGH": 11,
+    "COST_STRESS_FAILED": 15
+   },
+   "pass_rate": 0.0
+  },
+  "binary|mu=0.30|f=1.0|L=640": {
+   "n": 15,
+   "pass": 1,
+   "holdout_opened": 2,
+   "insufficient": 0,
+   "reasons": {
+    "CONFIDENCE_INTERVAL_NOT_POSITIVE": 14,
+    "COST_STRESS_FAILED": 14,
+    "EXPECTANCY_NOT_POSITIVE": 3,
+    "PROFIT_FACTOR_TOO_LOW": 5,
+    "PARAMETERS_UNSTABLE": 4,
+    "DRAWDOWN_TOO_HIGH": 4,
+    "OK": 1
+   },
+   "pass_rate": 0.06666666666666667
+  },
+  "binary|mu=0.30|f=1.0|L=1015": {
+   "n": 15,
+   "pass": 0,
+   "holdout_opened": 0,
+   "insufficient": 0,
+   "reasons": {
+    "CONFIDENCE_INTERVAL_NOT_POSITIVE": 15,
+    "PROFIT_FACTOR_TOO_LOW": 13,
+    "COST_STRESS_FAILED": 15,
+    "EXPECTANCY_NOT_POSITIVE": 8,
+    "DRAWDOWN_TOO_HIGH": 6,
+    "PARAMETERS_UNSTABLE": 7
+   },
+   "pass_rate": 0.0
+  },
+  "binary|mu=0.30|f=1.0|L=1520": {
+   "n": 15,
+   "pass": 0,
+   "holdout_opened": 0,
+   "insufficient": 0,
+   "reasons": {
+    "CONFIDENCE_INTERVAL_NOT_POSITIVE": 15,
+    "COST_STRESS_FAILED": 15,
+    "PROFIT_FACTOR_TOO_LOW": 15,
+    "DRAWDOWN_TOO_HIGH": 11,
+    "PARAMETERS_UNSTABLE": 9,
+    "EXPECTANCY_NOT_POSITIVE": 7
+   },
+   "pass_rate": 0.0
+  },
+  "binary|mu=0.30|f=0.6|L=640": {
+   "n": 15,
+   "pass": 0,
+   "holdout_opened": 0,
+   "insufficient": 0,
+   "reasons": {
+    "CONFIDENCE_INTERVAL_NOT_POSITIVE": 15,
+    "PROFIT_FACTOR_TOO_LOW": 10,
+    "COST_STRESS_FAILED": 15,
+    "PARAMETERS_UNSTABLE": 6,
+    "EXPECTANCY_NOT_POSITIVE": 5,
+    "DRAWDOWN_TOO_HIGH": 2
+   },
+   "pass_rate": 0.0
+  },
+  "binary|mu=0.30|f=0.6|L=1015": {
+   "n": 15,
+   "pass": 0,
+   "holdout_opened": 0,
+   "insufficient": 0,
+   "reasons": {
+    "CONFIDENCE_INTERVAL_NOT_POSITIVE": 15,
+    "COST_STRESS_FAILED": 15,
+    "PROFIT_FACTOR_TOO_LOW": 15,
+    "EXPECTANCY_NOT_POSITIVE": 8,
+    "PARAMETERS_UNSTABLE": 10,
+    "DRAWDOWN_TOO_HIGH": 1
+   },
+   "pass_rate": 0.0
+  },
+  "binary|mu=0.30|f=0.6|L=1520": {
+   "n": 15,
+   "pass": 0,
+   "holdout_opened": 0,
+   "insufficient": 0,
+   "reasons": {
+    "EXPECTANCY_NOT_POSITIVE": 13,
+    "CONFIDENCE_INTERVAL_NOT_POSITIVE": 15,
+    "PROFIT_FACTOR_TOO_LOW": 15,
+    "COST_STRESS_FAILED": 15,
+    "PARAMETERS_UNSTABLE": 13,
+    "DRAWDOWN_TOO_HIGH": 6
+   },
+   "pass_rate": 0.0
+  },
+  "binary|mu=0.40|f=1.0|L=640": {
+   "n": 15,
+   "pass": 4,
+   "holdout_opened": 5,
+   "insufficient": 0,
+   "reasons": {
+    "CONFIDENCE_INTERVAL_NOT_POSITIVE": 11,
+    "COST_STRESS_FAILED": 11,
+    "PROFIT_FACTOR_TOO_LOW": 2,
+    "OK": 4,
+    "PARAMETERS_UNSTABLE": 1,
+    "DRAWDOWN_TOO_HIGH": 2
+   },
+   "pass_rate": 0.26666666666666666
+  },
+  "binary|mu=0.40|f=1.0|L=1015": {
+   "n": 15,
+   "pass": 0,
+   "holdout_opened": 0,
+   "insufficient": 0,
+   "reasons": {
+    "CONFIDENCE_INTERVAL_NOT_POSITIVE": 15,
+    "COST_STRESS_FAILED": 15,
+    "PROFIT_FACTOR_TOO_LOW": 8,
+    "EXPECTANCY_NOT_POSITIVE": 3,
+    "PARAMETERS_UNSTABLE": 4,
+    "DRAWDOWN_TOO_HIGH": 3
+   },
+   "pass_rate": 0.0
+  },
+  "binary|mu=0.40|f=1.0|L=1520": {
+   "n": 15,
+   "pass": 0,
+   "holdout_opened": 0,
+   "insufficient": 0,
+   "reasons": {
+    "CONFIDENCE_INTERVAL_NOT_POSITIVE": 15,
+    "DRAWDOWN_TOO_HIGH": 6,
+    "COST_STRESS_FAILED": 15,
+    "PROFIT_FACTOR_TOO_LOW": 8,
+    "EXPECTANCY_NOT_POSITIVE": 5,
+    "PARAMETERS_UNSTABLE": 5
+   },
+   "pass_rate": 0.0
+  },
+  "binary|mu=0.40|f=0.6|L=640": {
+   "n": 15,
+   "pass": 0,
+   "holdout_opened": 2,
+   "insufficient": 1,
+   "reasons": {
+    "CONFIDENCE_INTERVAL_NOT_POSITIVE": 14,
+    "COST_STRESS_FAILED": 14,
+    "PARAMETERS_UNSTABLE": 7,
+    "EXPECTANCY_NOT_POSITIVE": 3,
+    "PROFIT_FACTOR_TOO_LOW": 5,
+    "EFFECTIVE_SAMPLE_TOO_SMALL": 2,
+    "DRAWDOWN_TOO_HIGH": 1
+   },
+   "pass_rate": 0.0
+  },
+  "binary|mu=0.40|f=0.6|L=1015": {
+   "n": 15,
+   "pass": 0,
+   "holdout_opened": 0,
+   "insufficient": 0,
+   "reasons": {
+    "CONFIDENCE_INTERVAL_NOT_POSITIVE": 15,
+    "COST_STRESS_FAILED": 15,
+    "PROFIT_FACTOR_TOO_LOW": 13,
+    "PARAMETERS_UNSTABLE": 7,
+    "EXPECTANCY_NOT_POSITIVE": 5,
+    "DRAWDOWN_TOO_HIGH": 2
+   },
+   "pass_rate": 0.0
+  },
+  "binary|mu=0.40|f=0.6|L=1520": {
+   "n": 15,
+   "pass": 0,
+   "holdout_opened": 0,
+   "insufficient": 0,
+   "reasons": {
+    "CONFIDENCE_INTERVAL_NOT_POSITIVE": 15,
+    "PROFIT_FACTOR_TOO_LOW": 13,
+    "COST_STRESS_FAILED": 15,
+    "PARAMETERS_UNSTABLE": 13,
+    "EXPECTANCY_NOT_POSITIVE": 3,
+    "DRAWDOWN_TOO_HIGH": 1
+   },
+   "pass_rate": 0.0
+  },
+  "mixed|mu=0.00|f=1.0|L=640": {
+   "n": 15,
+   "pass": 0,
+   "holdout_opened": 0,
+   "insufficient": 0,
+   "reasons": {
+    "EXPECTANCY_NOT_POSITIVE": 13,
+    "CONFIDENCE_INTERVAL_NOT_POSITIVE": 15,
+    "PROFIT_FACTOR_TOO_LOW": 15,
+    "COST_STRESS_FAILED": 15,
+    "PARAMETERS_UNSTABLE": 14,
+    "DRAWDOWN_TOO_HIGH": 6
+   },
+   "pass_rate": 0.0
+  },
+  "mixed|mu=0.00|f=1.0|L=1015": {
+   "n": 15,
+   "pass": 0,
+   "holdout_opened": 0,
+   "insufficient": 0,
+   "reasons": {
+    "EXPECTANCY_NOT_POSITIVE": 15,
+    "CONFIDENCE_INTERVAL_NOT_POSITIVE": 15,
+    "PROFIT_FACTOR_TOO_LOW": 15,
+    "DRAWDOWN_TOO_HIGH": 15,
+    "COST_STRESS_FAILED": 15,
+    "PARAMETERS_UNSTABLE": 15
+   },
+   "pass_rate": 0.0
+  },
+  "mixed|mu=0.00|f=1.0|L=1520": {
+   "n": 15,
+   "pass": 0,
+   "holdout_opened": 0,
+   "insufficient": 0,
+   "reasons": {
+    "CONFIDENCE_INTERVAL_NOT_POSITIVE": 15,
+    "COST_STRESS_FAILED": 15,
+    "EXPECTANCY_NOT_POSITIVE": 15,
+    "PROFIT_FACTOR_TOO_LOW": 15,
+    "PARAMETERS_UNSTABLE": 15,
+    "DRAWDOWN_TOO_HIGH": 15
+   },
+   "pass_rate": 0.0
+  },
+  "mixed|mu=0.05|f=1.0|L=640": {
+   "n": 15,
+   "pass": 0,
+   "holdout_opened": 0,
+   "insufficient": 0,
+   "reasons": {
+    "CONFIDENCE_INTERVAL_NOT_POSITIVE": 15,
+    "COST_STRESS_FAILED": 15,
+    "EXPECTANCY_NOT_POSITIVE": 15,
+    "PROFIT_FACTOR_TOO_LOW": 15,
+    "PARAMETERS_UNSTABLE": 13,
+    "DRAWDOWN_TOO_HIGH": 5
+   },
+   "pass_rate": 0.0
+  },
+  "mixed|mu=0.05|f=1.0|L=1015": {
+   "n": 15,
+   "pass": 0,
+   "holdout_opened": 0,
+   "insufficient": 0,
+   "reasons": {
+    "EXPECTANCY_NOT_POSITIVE": 15,
+    "CONFIDENCE_INTERVAL_NOT_POSITIVE": 15,
+    "PROFIT_FACTOR_TOO_LOW": 15,
+    "COST_STRESS_FAILED": 15,
+    "PARAMETERS_UNSTABLE": 15,
+    "DRAWDOWN_TOO_HIGH": 9
+   },
+   "pass_rate": 0.0
+  },
+  "mixed|mu=0.05|f=1.0|L=1520": {
+   "n": 15,
+   "pass": 0,
+   "holdout_opened": 0,
+   "insufficient": 0,
+   "reasons": {
+    "EXPECTANCY_NOT_POSITIVE": 15,
+    "CONFIDENCE_INTERVAL_NOT_POSITIVE": 15,
+    "PROFIT_FACTOR_TOO_LOW": 15,
+    "COST_STRESS_FAILED": 15,
+    "PARAMETERS_UNSTABLE": 15,
+    "DRAWDOWN_TOO_HIGH": 13
+   },
+   "pass_rate": 0.0
+  },
+  "mixed|mu=0.10|f=1.0|L=640": {
+   "n": 15,
+   "pass": 0,
+   "holdout_opened": 0,
+   "insufficient": 0,
+   "reasons": {
+    "CONFIDENCE_INTERVAL_NOT_POSITIVE": 15,
+    "COST_STRESS_FAILED": 15,
+    "EXPECTANCY_NOT_POSITIVE": 10,
+    "PROFIT_FACTOR_TOO_LOW": 11,
+    "PARAMETERS_UNSTABLE": 8
+   },
+   "pass_rate": 0.0
+  },
+  "mixed|mu=0.10|f=1.0|L=1015": {
+   "n": 15,
+   "pass": 0,
+   "holdout_opened": 0,
+   "insufficient": 0,
+   "reasons": {
+    "CONFIDENCE_INTERVAL_NOT_POSITIVE": 15,
+    "COST_STRESS_FAILED": 15,
+    "EXPECTANCY_NOT_POSITIVE": 15,
+    "PROFIT_FACTOR_TOO_LOW": 15,
+    "DRAWDOWN_TOO_HIGH": 3,
+    "PARAMETERS_UNSTABLE": 15
+   },
+   "pass_rate": 0.0
+  },
+  "mixed|mu=0.10|f=1.0|L=1520": {
+   "n": 15,
+   "pass": 0,
+   "holdout_opened": 0,
+   "insufficient": 0,
+   "reasons": {
+    "CONFIDENCE_INTERVAL_NOT_POSITIVE": 15,
+    "COST_STRESS_FAILED": 15,
+    "PROFIT_FACTOR_TOO_LOW": 15,
+    "EXPECTANCY_NOT_POSITIVE": 15,
+    "PARAMETERS_UNSTABLE": 15,
+    "DRAWDOWN_TOO_HIGH": 4
+   },
+   "pass_rate": 0.0
+  },
+  "mixed|mu=0.15|f=1.0|L=640": {
+   "n": 15,
+   "pass": 0,
+   "holdout_opened": 0,
+   "insufficient": 0,
+   "reasons": {
+    "CONFIDENCE_INTERVAL_NOT_POSITIVE": 15,
+    "PROFIT_FACTOR_TOO_LOW": 11,
+    "COST_STRESS_FAILED": 15,
+    "PARAMETERS_UNSTABLE": 5,
+    "EXPECTANCY_NOT_POSITIVE": 6
+   },
+   "pass_rate": 0.0
+  },
+  "mixed|mu=0.15|f=1.0|L=1015": {
+   "n": 15,
+   "pass": 0,
+   "holdout_opened": 0,
+   "insufficient": 0,
+   "reasons": {
+    "CONFIDENCE_INTERVAL_NOT_POSITIVE": 15,
+    "COST_STRESS_FAILED": 15,
+    "PROFIT_FACTOR_TOO_LOW": 15,
+    "EXPECTANCY_NOT_POSITIVE": 13,
+    "PARAMETERS_UNSTABLE": 11,
+    "DRAWDOWN_TOO_HIGH": 1
+   },
+   "pass_rate": 0.0
+  },
+  "mixed|mu=0.15|f=1.0|L=1520": {
+   "n": 15,
+   "pass": 0,
+   "holdout_opened": 0,
+   "insufficient": 0,
+   "reasons": {
+    "EXPECTANCY_NOT_POSITIVE": 15,
+    "CONFIDENCE_INTERVAL_NOT_POSITIVE": 15,
+    "PROFIT_FACTOR_TOO_LOW": 15,
+    "COST_STRESS_FAILED": 15,
+    "PARAMETERS_UNSTABLE": 11,
+    "DRAWDOWN_TOO_HIGH": 4
+   },
+   "pass_rate": 0.0
+  },
+  "mixed|mu=0.20|f=1.0|L=640": {
+   "n": 15,
+   "pass": 0,
+   "holdout_opened": 0,
+   "insufficient": 0,
+   "reasons": {
+    "CONFIDENCE_INTERVAL_NOT_POSITIVE": 15,
+    "COST_STRESS_FAILED": 15,
+    "EXPECTANCY_NOT_POSITIVE": 5,
+    "PROFIT_FACTOR_TOO_LOW": 8,
+    "PARAMETERS_UNSTABLE": 4,
+    "DRAWDOWN_TOO_HIGH": 1
+   },
+   "pass_rate": 0.0
+  },
+  "mixed|mu=0.20|f=1.0|L=1015": {
+   "n": 15,
+   "pass": 0,
+   "holdout_opened": 0,
+   "insufficient": 0,
+   "reasons": {
+    "CONFIDENCE_INTERVAL_NOT_POSITIVE": 15,
+    "COST_STRESS_FAILED": 15,
+    "EXPECTANCY_NOT_POSITIVE": 8,
+    "PROFIT_FACTOR_TOO_LOW": 10,
+    "PARAMETERS_UNSTABLE": 5
+   },
+   "pass_rate": 0.0
+  },
+  "mixed|mu=0.20|f=1.0|L=1520": {
+   "n": 15,
+   "pass": 0,
+   "holdout_opened": 0,
+   "insufficient": 0,
+   "reasons": {
+    "CONFIDENCE_INTERVAL_NOT_POSITIVE": 15,
+    "COST_STRESS_FAILED": 15,
+    "PROFIT_FACTOR_TOO_LOW": 14,
+    "EXPECTANCY_NOT_POSITIVE": 11,
+    "PARAMETERS_UNSTABLE": 10
+   },
+   "pass_rate": 0.0
+  },
+  "mixed|mu=0.30|f=1.0|L=640": {
+   "n": 15,
+   "pass": 2,
+   "holdout_opened": 2,
+   "insufficient": 0,
+   "reasons": {
+    "CONFIDENCE_INTERVAL_NOT_POSITIVE": 13,
+    "COST_STRESS_FAILED": 13,
+    "OK": 2,
+    "PARAMETERS_UNSTABLE": 1,
+    "EXPECTANCY_NOT_POSITIVE": 1,
+    "PROFIT_FACTOR_TOO_LOW": 1
+   },
+   "pass_rate": 0.13333333333333333
+  },
+  "mixed|mu=0.30|f=1.0|L=1015": {
+   "n": 15,
+   "pass": 2,
+   "holdout_opened": 2,
+   "insufficient": 0,
+   "reasons": {
+    "OK": 2,
+    "CONFIDENCE_INTERVAL_NOT_POSITIVE": 13,
+    "COST_STRESS_FAILED": 13,
+    "PROFIT_FACTOR_TOO_LOW": 3,
+    "EXPECTANCY_NOT_POSITIVE": 1,
+    "PARAMETERS_UNSTABLE": 2
+   },
+   "pass_rate": 0.13333333333333333
+  },
+  "mixed|mu=0.30|f=1.0|L=1520": {
+   "n": 15,
+   "pass": 0,
+   "holdout_opened": 0,
+   "insufficient": 0,
+   "reasons": {
+    "CONFIDENCE_INTERVAL_NOT_POSITIVE": 15,
+    "COST_STRESS_FAILED": 15,
+    "PROFIT_FACTOR_TOO_LOW": 3,
+    "EXPECTANCY_NOT_POSITIVE": 1,
+    "DRAWDOWN_TOO_HIGH": 1,
+    "PARAMETERS_UNSTABLE": 1
+   },
+   "pass_rate": 0.0
+  },
+  "mixed|mu=0.40|f=1.0|L=640": {
+   "n": 15,
+   "pass": 12,
+   "holdout_opened": 12,
+   "insufficient": 0,
+   "reasons": {
+    "CONFIDENCE_INTERVAL_NOT_POSITIVE": 3,
+    "COST_STRESS_FAILED": 3,
+    "OK": 12
+   },
+   "pass_rate": 0.8
+  },
+  "mixed|mu=0.40|f=1.0|L=1015": {
+   "n": 15,
+   "pass": 9,
+   "holdout_opened": 9,
+   "insufficient": 0,
+   "reasons": {
+    "OK": 9,
+    "CONFIDENCE_INTERVAL_NOT_POSITIVE": 6,
+    "COST_STRESS_FAILED": 6
+   },
+   "pass_rate": 0.6
+  },
+  "mixed|mu=0.40|f=1.0|L=1520": {
+   "n": 15,
+   "pass": 5,
+   "holdout_opened": 5,
+   "insufficient": 0,
+   "reasons": {
+    "OK": 5,
+    "CONFIDENCE_INTERVAL_NOT_POSITIVE": 9,
+    "COST_STRESS_FAILED": 9,
+    "PARAMETERS_UNSTABLE": 1
+   },
+   "pass_rate": 0.3333333333333333
+  }
+ }
+}

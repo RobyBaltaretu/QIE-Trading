@@ -1,0 +1,142 @@
+{
+ "command": "E03_intrabar.py --out /tmp/qie-audit-E03/intrabar.json",
+ "hand_cases": {
+  "entry_timing_signal_close_next_next_open": {
+   "outcome": "COMPLETED",
+   "reason": "EXPIRED",
+   "entry_at": "14:40",
+   "entry": "20.2",
+   "exit": "20.0",
+   "exit_at": "14:45",
+   "qty": "1",
+   "net_r": "-0.2857"
+  },
+  "same_bar_stop_and_target": {
+   "outcome": "COMPLETED",
+   "reason": "STOP",
+   "entry_at": "14:40",
+   "entry": "20.0",
+   "exit": "19.5",
+   "exit_at": "14:45",
+   "qty": "2",
+   "net_r": "-1.0000"
+  },
+  "gap_through_stop_after_entry": {
+   "outcome": "COMPLETED",
+   "reason": "STOP",
+   "entry_at": "14:40",
+   "entry": "20.0",
+   "exit": "19.2",
+   "exit_at": "14:45",
+   "qty": "2",
+   "net_r": "-1.6000"
+  },
+  "gap_through_target_after_entry": {
+   "outcome": "COMPLETED",
+   "reason": "TARGET",
+   "entry_at": "14:40",
+   "entry": "20.0",
+   "exit": "21.0",
+   "exit_at": "14:50",
+   "qty": "2",
+   "net_r": "2.0000"
+  },
+  "gap_below_stop_before_entry": {
+   "outcome": "ABSTAIN",
+   "reason": "PLAN_INVALID",
+   "entry_at": null,
+   "entry": null,
+   "exit": null,
+   "exit_at": null,
+   "qty": "0",
+   "net_r": null
+  },
+  "limit_touched_intrabar_not_filled": {
+   "outcome": "ABSTAIN",
+   "reason": "NO_ENTRY",
+   "entry_at": null,
+   "entry": null,
+   "exit": null,
+   "exit_at": null,
+   "qty": "0",
+   "net_r": null
+  },
+  "limit_filled_at_open_below_limit": {
+   "outcome": "COMPLETED",
+   "reason": "EXPIRED",
+   "entry_at": "14:45",
+   "entry": "19.8",
+   "exit": "20.0",
+   "exit_at": "14:55",
+   "qty": "2",
+   "net_r": "0.6667"
+  },
+  "signal_expiry_is_position_time_stop": {
+   "outcome": "COMPLETED",
+   "reason": "EXPIRED",
+   "entry_at": "14:40",
+   "entry": "20.0",
+   "exit": "20.25",
+   "exit_at": "14:45",
+   "qty": "2",
+   "net_r": "0.5000"
+  },
+  "stop_touched_exit_at_stop_price": {
+   "outcome": "COMPLETED",
+   "reason": "STOP",
+   "entry_at": "14:40",
+   "entry": "20.0",
+   "exit": "19.5",
+   "exit_at": "14:45",
+   "qty": "1",
+   "net_r": "-1.0000"
+  }
+ },
+ "random_walk_fill_bias": {
+  "samples": 20000,
+  "seed": 7,
+  "touch_fill_rate_resting_limit": 0.8536,
+  "model_fill_rate": 0.5977,
+  "model_mean_entry_minus_limit_bps": -15.454956863046835,
+  "model_median_entry_minus_limit_bps": -12.673299296142915,
+  "model_entry_improvement_in_R_mean": 0.4206306479021079,
+  "model_fills_opening_below_stop_dropped": 800,
+  "note": "positive improvement = model buys below its own limit price; a resting limit touched earlier would have filled at the limit"
+ },
+ "paired_fill_bias": [
+  {
+   "phi": 0.0,
+   "samples": 20000,
+   "seed": 11,
+   "model_fill_rate": 0.6164,
+   "resting_fill_rate": 1.0,
+   "model_mean_R_per_trade": 0.08596204965051836,
+   "resting_mean_R_per_trade": 0.012144522782998242,
+   "paired_mean_R_difference_model_minus_resting": 0.3738483313666973,
+   "paired_count": 12328
+  },
+  {
+   "phi": -0.15,
+   "samples": 20000,
+   "seed": 11,
+   "model_fill_rate": 0.62375,
+   "resting_fill_rate": 1.0,
+   "model_mean_R_per_trade": 0.046948069033484675,
+   "resting_mean_R_per_trade": 0.007812139387893816,
+   "paired_mean_R_difference_model_minus_resting": 0.3066876436966551,
+   "paired_count": 12475
+  },
+  {
+   "phi": 0.15,
+   "samples": 20000,
+   "seed": 11,
+   "model_fill_rate": 0.6046,
+   "resting_fill_rate": 1.0,
+   "model_mean_R_per_trade": 0.12836475420475232,
+   "resting_mean_R_per_trade": 0.017871468274865653,
+   "paired_mean_R_difference_model_minus_resting": 0.44722366700249544,
+   "paired_count": 12092
+  }
+ ],
+ "duration_seconds": 1.98
+}

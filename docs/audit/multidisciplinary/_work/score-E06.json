@@ -1,0 +1,8 @@
+{
+ "dimension": "Gestión de riesgos",
+ "weight_pct": 15,
+ "score_0_10": 3,
+ "criteria": "0-2: sin controles o controles eludibles con exposición actual; 3-4: controles diseñados y probados por piezas pero no integrados en el camino de ejecución o sin datos; 5-6: integrados y fail-closed con huecos P1 menores; 7-8: integrados, alimentados con datos reales, límites coherentes con la muestra, cierre intradía y estrés documentado; 9-10: lo anterior más evidencia operativa (drills, incidentes simulados, anclaje externo).",
+ "coverage_pct": 90,
+ "justification": "Positivo: política coherente y validada (policy.py), sizing determinista en Decimal, reservas atómicas bajo concurrencia (T05/T15), allowlist paper y live prohibido en QIE, preflight fail-closed, OMS idempotente, ninguna ejecución cableada (exposición actual nula). Negativo: gateway no invocado y veredicto literal (P0, QIE-AUD-600); ledger sin liquidaciones (QIE-AUD-601); sin cierre intradía (QIE-AUD-602); límites que se pueden rebasar con stops planificados (QIE-AUD-603); camino heredado con límites USD y live (QIE-AUD-604); presupuesto sin costes/gaps (QIE-AUD-605); límites EUR mal escalados respecto a la muestra (QIE-AUD-614). Cobertura: partición primaria completa; secundaria completa salvo bracket_reconciliation/trade_updates/ecb_fx (parcial). Sin acceso a fuentes externas (no altera la nota: los defectos son internos)."
+}

@@ -1,0 +1,544 @@
+[
+ {
+  "file": "qie-research/alpaca_adapter.py",
+  "lines_reviewed": "1-216",
+  "functions_reviewed": [
+   "build_historical_request",
+   "request_url",
+   "parse_request_url",
+   "request_fingerprint",
+   "parse_bars_page"
+  ],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-502",
+   "QIE-AUD-509"
+  ],
+  "tests_run": [
+   "pytest 19 ficheros E05 (89 passed)",
+   "scripts/E05_data_checks.py"
+  ],
+  "limitations": ""
+ },
+ {
+  "file": "qie-research/alpaca_calendar.py",
+  "lines_reviewed": "1-83",
+  "functions_reviewed": [
+   "_local_timestamp",
+   "parse_snapshot"
+  ],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-511"
+  ],
+  "tests_run": [
+   "pytest 19 ficheros E05 (89 passed)",
+   "scripts/E05_data_checks.py"
+  ],
+  "limitations": ""
+ },
+ {
+  "file": "qie-research/alpaca_dataset.py",
+  "lines_reviewed": "1-222",
+  "functions_reviewed": [
+   "build_dataset",
+   "validate_dataset"
+  ],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-502",
+   "QIE-AUD-505"
+  ],
+  "tests_run": [
+   "pytest 19 ficheros E05 (89 passed)",
+   "scripts/E05_data_checks.py"
+  ],
+  "limitations": ""
+ },
+ {
+  "file": "qie-research/alpaca_fetch.py",
+  "lines_reviewed": "1-99",
+  "functions_reviewed": [
+   "fetch_all",
+   "urllib_sender"
+  ],
+  "status": "completo",
+  "findings": [],
+  "tests_run": [
+   "pytest 19 ficheros E05 (89 passed)",
+   "scripts/E05_data_checks.py"
+  ],
+  "limitations": ""
+ },
+ {
+  "file": "qie-research/alpaca_minute.py",
+  "lines_reviewed": "1-56",
+  "functions_reviewed": [
+   "fetch_gap"
+  ],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-500"
+  ],
+  "tests_run": [
+   "pytest 19 ficheros E05 (89 passed)",
+   "scripts/E05_data_checks.py"
+  ],
+  "limitations": ""
+ },
+ {
+  "file": "qie-research/availability_collector.py",
+  "lines_reviewed": "1-78",
+  "functions_reviewed": [
+   "next_five_minute_event_start",
+   "observe"
+  ],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-503"
+  ],
+  "tests_run": [
+   "pytest 19 ficheros E05 (89 passed)",
+   "scripts/E05_data_checks.py"
+  ],
+  "limitations": ""
+ },
+ {
+  "file": "qie-research/availability_probe.py",
+  "lines_reviewed": "1-231",
+  "functions_reviewed": [
+   "build_evidence",
+   "validate_evidence",
+   "to_dataset_model",
+   "persist",
+   "load"
+  ],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-503"
+  ],
+  "tests_run": [
+   "pytest 19 ficheros E05 (89 passed)",
+   "scripts/E05_data_checks.py"
+  ],
+  "limitations": ""
+ },
+ {
+  "file": "qie-research/availability_store.py",
+  "lines_reviewed": "1-71",
+  "functions_reviewed": [
+   "connect",
+   "add",
+   "all_observations"
+  ],
+  "status": "completo",
+  "findings": [],
+  "tests_run": [
+   "pytest 19 ficheros E05 (89 passed)",
+   "scripts/E05_data_checks.py"
+  ],
+  "limitations": ""
+ },
+ {
+  "file": "qie-research/dataset_store.py",
+  "lines_reviewed": "1-163",
+  "functions_reviewed": [
+   "persist_bundle",
+   "verify_bundle",
+   "load_bundle"
+  ],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-509"
+  ],
+  "tests_run": [
+   "pytest 19 ficheros E05 (89 passed)",
+   "scripts/E05_data_checks.py"
+  ],
+  "limitations": ""
+ },
+ {
+  "file": "qie-research/ecb_fx.py",
+  "lines_reviewed": "1-123",
+  "functions_reviewed": [
+   "parse_history",
+   "rate_at",
+   "fetch",
+   "urllib_sender"
+  ],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-504"
+  ],
+  "tests_run": [
+   "pytest 19 ficheros E05 (89 passed)",
+   "scripts/E05_data_checks.py"
+  ],
+  "limitations": ""
+ },
+ {
+  "file": "qie-research/market_clock.py",
+  "lines_reviewed": "1-272",
+  "functions_reviewed": [
+   "_new_york_local",
+   "build_calendar_snapshot",
+   "market_phase",
+   "require_regular_session",
+   "build_stream_batch"
+  ],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-511"
+  ],
+  "tests_run": [
+   "pytest 19 ficheros E05 (89 passed)",
+   "scripts/E05_data_checks.py"
+  ],
+  "limitations": ""
+ },
+ {
+  "file": "qie-paper/chart_history.py",
+  "lines_reviewed": "1-251",
+  "functions_reviewed": [
+   "fetch_series",
+   "capture",
+   "publish",
+   "project",
+   "summary",
+   "observe_forever"
+  ],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-506"
+  ],
+  "tests_run": [
+   "pytest 19 ficheros E05 (89 passed)",
+   "scripts/E05_data_checks.py"
+  ],
+  "limitations": ""
+ },
+ {
+  "file": "qie-paper/stream_health.py",
+  "lines_reviewed": "1-261",
+  "functions_reviewed": [
+   "record_bar",
+   "open_gaps",
+   "repair_gap",
+   "verify",
+   "health"
+  ],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-500",
+   "QIE-AUD-510"
+  ],
+  "tests_run": [
+   "pytest 19 ficheros E05 (89 passed)",
+   "scripts/E05_data_checks.py"
+  ],
+  "limitations": ""
+ },
+ {
+  "file": "qie-paper/stream_runtime.py",
+  "lines_reviewed": "1-132",
+  "functions_reviewed": [
+   "run_market_connection",
+   "run_trade_connection",
+   "supervise"
+  ],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-500"
+  ],
+  "tests_run": [
+   "pytest 19 ficheros E05 (89 passed)",
+   "scripts/E05_data_checks.py"
+  ],
+  "limitations": ""
+ },
+ {
+  "file": "qie-paper/stream_service.py",
+  "lines_reviewed": "1-159",
+  "functions_reviewed": [
+   "run",
+   "persist_bar",
+   "on_bar"
+  ],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-500"
+  ],
+  "tests_run": [
+   "pytest 19 ficheros E05 (89 passed)",
+   "scripts/E05_data_checks.py"
+  ],
+  "limitations": ""
+ },
+ {
+  "file": "qie-paper/stream_supervisor.py",
+  "lines_reviewed": "1-134",
+  "functions_reviewed": [
+   "on_event",
+   "close_gap",
+   "heartbeat_check",
+   "disconnected"
+  ],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-500"
+  ],
+  "tests_run": [
+   "pytest 19 ficheros E05 (89 passed)",
+   "scripts/E05_data_checks.py"
+  ],
+  "limitations": ""
+ },
+ {
+  "file": "trader-news/news.py",
+  "lines_reviewed": "1-546",
+  "functions_reviewed": [
+   "Fetcher.get",
+   "cik_map",
+   "parse_rss",
+   "parse_sec_atom",
+   "parse_chart",
+   "collect",
+   "select"
+  ],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-508",
+   "QIE-AUD-512"
+  ],
+  "tests_run": [
+   "pytest 19 ficheros E05 (89 passed)",
+   "scripts/E05_data_checks.py"
+  ],
+  "limitations": ""
+ },
+ {
+  "file": "trader-pelosi/ptr.py",
+  "lines_reviewed": "1-566",
+  "functions_reviewed": [
+   "parse_index",
+   "new_since",
+   "parse_ptr_text",
+   "_fetch_and_read"
+  ],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-508"
+  ],
+  "tests_run": [
+   "pytest 19 ficheros E05 (89 passed)",
+   "scripts/E05_data_checks.py"
+  ],
+  "limitations": "Análisis como fuente de datos; seguridad de rutas para E09"
+ },
+ {
+  "file": "docs/research/free-data-and-alpaca-policy.md",
+  "lines_reviewed": "1-55",
+  "functions_reviewed": [],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-507",
+   "QIE-AUD-509"
+  ],
+  "tests_run": [
+   "pytest 19 ficheros E05 (89 passed)",
+   "scripts/E05_data_checks.py"
+  ],
+  "limitations": ""
+ },
+ {
+  "file": "docs/contracts/alpaca-dataset-stream-performance-v1.md",
+  "lines_reviewed": "1-24",
+  "functions_reviewed": [],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-505"
+  ],
+  "tests_run": [
+   "pytest 19 ficheros E05 (89 passed)",
+   "scripts/E05_data_checks.py"
+  ],
+  "limitations": ""
+ },
+ {
+  "file": "docs/contracts/alpaca-iex-history-v1.md",
+  "lines_reviewed": "1-16",
+  "functions_reviewed": [],
+  "status": "completo",
+  "findings": [],
+  "tests_run": [
+   "pytest 19 ficheros E05 (89 passed)",
+   "scripts/E05_data_checks.py"
+  ],
+  "limitations": ""
+ },
+ {
+  "file": "docs/contracts/availability-evidence-v1.md",
+  "lines_reviewed": "1-30",
+  "functions_reviewed": [],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-503"
+  ],
+  "tests_run": [
+   "pytest 19 ficheros E05 (89 passed)",
+   "scripts/E05_data_checks.py"
+  ],
+  "limitations": ""
+ },
+ {
+  "file": "docs/contracts/market-clock-stream-v1.md",
+  "lines_reviewed": "1-16",
+  "functions_reviewed": [],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-511"
+  ],
+  "tests_run": [
+   "pytest 19 ficheros E05 (89 passed)",
+   "scripts/E05_data_checks.py"
+  ],
+  "limitations": ""
+ },
+ {
+  "file": "qie-research/point_in_time.py",
+  "lines_reviewed": "1-362",
+  "functions_reviewed": [
+   "build_market_snapshot",
+   "select_universe",
+   "validate_fx_rate",
+   "usd_to_eur_minor"
+  ],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-506"
+  ],
+  "tests_run": [
+   "pytest 19 ficheros E05 (89 passed)",
+   "scripts/E05_data_checks.py"
+  ],
+  "limitations": ""
+ },
+ {
+  "file": "qie-research/universe.py",
+  "lines_reviewed": "1-128",
+  "functions_reviewed": [
+   "select"
+  ],
+  "status": "completo",
+  "findings": [
+   "QIE-AUD-506"
+  ],
+  "tests_run": [
+   "pytest 19 ficheros E05 (89 passed)",
+   "scripts/E05_data_checks.py"
+  ],
+  "limitations": "Sólo usado en tests"
+ },
+ {
+  "file": "qie-research/replay_pipeline.py",
+  "lines_reviewed": "15-289",
+  "functions_reviewed": [
+   "_session_groups",
+   "_context",
+   "_one_series",
+   "generate"
+  ],
+  "status": "parcial",
+  "findings": [
+   "QIE-AUD-501",
+   "QIE-AUD-505"
+  ],
+  "tests_run": [
+   "pytest 19 ficheros E05 (89 passed)",
+   "scripts/E05_data_checks.py"
+  ],
+  "limitations": "Contexto; métrica/backtest para E01/E03"
+ },
+ {
+  "file": "qie-research/operator_cli.py",
+  "lines_reviewed": "144-470",
+  "functions_reviewed": [
+   "fetch_certification_dataset",
+   "main (fx, calendar, availability, pipeline)"
+  ],
+  "status": "parcial",
+  "findings": [
+   "QIE-AUD-501",
+   "QIE-AUD-504"
+  ],
+  "tests_run": [
+   "pytest 19 ficheros E05 (89 passed)",
+   "scripts/E05_data_checks.py"
+  ],
+  "limitations": ""
+ },
+ {
+  "file": "qie-paper/research_supervisor.py",
+  "lines_reviewed": "100-175",
+  "functions_reviewed": [
+   "refresh_calendar",
+   "fx_due",
+   "refresh_fx"
+  ],
+  "status": "parcial",
+  "findings": [
+   "QIE-AUD-504"
+  ],
+  "tests_run": [
+   "pytest 19 ficheros E05 (89 passed)",
+   "scripts/E05_data_checks.py"
+  ],
+  "limitations": ""
+ },
+ {
+  "file": "qie-paper/operator_cli.py",
+  "lines_reviewed": "95-165",
+  "functions_reviewed": [
+   "_run_paper_dry"
+  ],
+  "status": "parcial",
+  "findings": [
+   "QIE-AUD-504"
+  ],
+  "tests_run": [
+   "pytest 19 ficheros E05 (89 passed)",
+   "scripts/E05_data_checks.py"
+  ],
+  "limitations": ""
+ },
+ {
+  "file": "qie-paper/alpaca_stream.py",
+  "lines_reviewed": "75-150",
+  "functions_reviewed": [
+   "parse_market_frame",
+   "validate_market_control",
+   "_parse_bar"
+  ],
+  "status": "parcial",
+  "findings": [
+   "QIE-AUD-503"
+  ],
+  "tests_run": [
+   "pytest 19 ficheros E05 (89 passed)",
+   "scripts/E05_data_checks.py"
+  ],
+  "limitations": ""
+ },
+ {
+  "file": "tests/fixtures",
+  "lines_reviewed": "n/a",
+  "functions_reviewed": [],
+  "status": "muestreo",
+  "findings": [],
+  "tests_run": [
+   "pytest 19 ficheros E05 (89 passed)",
+   "scripts/E05_data_checks.py"
+  ],
+  "limitations": "Fixtures de news/pelosi usados vía tests; no leídos íntegros"
+ }
+]

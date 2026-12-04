@@ -1,0 +1,119 @@
+{
+  "audit": "QIE multidisciplinary independent audit",
+  "repository": "https://github.com/RobyBaltaretu/QIE-Trading",
+  "branch": "main",
+  "commit": "0c8ad5b99e0a1ec67931d8dd36df8a96af5583c7",
+  "started_at": "2026-12-03T16:09:00+01:00",
+  "phase": "completed",
+  "baseline_tests": {
+    "command": "python3 -m pytest -q -p no:cacheprovider tests audit-tests",
+    "passed": 589,
+    "failed": 2,
+    "subtests_passed": 77,
+    "duration_s": 14.5,
+    "failures": [
+      "tests/test_repo.py::Repo::test_no_em_dashes_and_no_personal_email",
+      "tests/test_repo.py::Repo::test_root_matches_the_reel"
+    ]
+  },
+  "experts": {
+    "E01": {
+      "report": "03-quantitative-research.md",
+      "status": "completed"
+    },
+    "E02": {
+      "report": "04-intraday-trading.md",
+      "status": "completed"
+    },
+    "E03": {
+      "report": "05-statistical-validation.md",
+      "status": "completed"
+    },
+    "E04": {
+      "report": "06-market-microstructure.md",
+      "status": "completed"
+    },
+    "E05": {
+      "report": "07-market-data-sources.md",
+      "status": "completed"
+    },
+    "E06": {
+      "report": "08-risk-management.md",
+      "status": "completed"
+    },
+    "E07": {
+      "report": "09-software-architecture.md + 02-real-architecture.md",
+      "status": "completed"
+    },
+    "E08": {
+      "report": "10-ai-financial-intelligence.md",
+      "status": "completed"
+    },
+    "E09": {
+      "report": "11-security-sre-qa.md",
+      "status": "completed"
+    },
+    "E10": {
+      "report": "12-product-and-viability.md",
+      "status": "completed"
+    }
+  },
+  "pending": [],
+  "next_task": "Ninguna dentro de la auditoría. Siguiente paso del proyecto: roadmap Fase A (A1, A7 primero).",
+  "interruptions": [
+    {
+      "at": "2026-12-03T~17:00+01:00",
+      "cause": "límite de uso de 5 h (HTTP 429) en los diez subagentes",
+      "resumed_at": "2026-12-03T20:13+01:00",
+      "lost_work": "ninguno escrito en _work; 3 scripts parciales conservados (E02, E07, E08)"
+    }
+  ],
+  "completed_at": "2026-12-04T+01:00",
+  "notes": [
+    "Los summary-E01/E02/E05/E07/E09/E10.md los transcribió el coordinador a partir de los informes finales de los subagentes (la herramienta bloqueó su escritura).",
+    "E03: el lanzamiento de 300 semillas del control negativo se perdió por un reinicio del entorno; las cifras publicadas corresponden a 100 semillas (2.000 experimentos)."
+  ],
+  "result": {
+    "weighted_score": 33.25,
+    "maturity": {
+      "technical": 4,
+      "quantitative": 1,
+      "operational": 1
+    },
+    "findings": 154,
+    "clusters": {
+      "P0": [
+        "C01",
+        "C02"
+      ],
+      "P1": 16
+    },
+    "verdict": {
+      "research": "CONDITIONAL GO",
+      "recommendations": "NO-GO",
+      "paper_supervised": "NO-GO",
+      "paper_automated": "NO-GO",
+      "live_readiness": "NO-GO",
+      "edge": "INSUFFICIENT EVIDENCE"
+    }
+  },
+  "open_owner_actions": [
+    "Retirar .claude-plugin (C06)",
+    "Confirmar en paper la expiración de las patas day del bracket (C03)"
+  ],
+  "residual_gaps": [
+    "24 archivos de test no leídos línea a línea (ejecutados)",
+    "Build del frontend no reproducido (npm bloqueado)",
+    "22 fuentes identificadas no leídas",
+    "Sin datos reales: ventaja no evaluable"
+  ],
+  "owner_confirmations": [
+    {
+      "date": "2026-12-04",
+      "item": "C07",
+      "confirmation": "Cloudflare Access activo en el túnel",
+      "effect": "C07 P1 probable -> P2 mitigado; A7 prioridad 2",
+      "doc": "22-owner-confirmations.md"
+    }
+  ]
+}

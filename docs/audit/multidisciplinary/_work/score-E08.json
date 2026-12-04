@@ -1,0 +1,35 @@
+[
+  {
+    "dimension": "Inteligencia financiera e IA",
+    "score_0_10": 3,
+    "criteria": [
+      {
+        "criterio": "Correspondencia arquitectura declarada vs real",
+        "peso": 0.2,
+        "nota": 2
+      },
+      {
+        "criterio": "Seguridad de la frontera LLM",
+        "peso": 0.25,
+        "nota": 2
+      },
+      {
+        "criterio": "Calidad del procesamiento de información (noticias, earnings, PTR)",
+        "peso": 0.2,
+        "nota": 4
+      },
+      {
+        "criterio": "Evaluación y reproducibilidad de componentes cualitativos",
+        "peso": 0.2,
+        "nota": 3
+      },
+      {
+        "criterio": "Adecuación a presupuesto 0 EUR y a la tesis (sin sobreingeniería IA)",
+        "peso": 0.15,
+        "nota": 6
+      }
+    ],
+    "coverage_pct": 100,
+    "justification": "Media ponderada 3,2. No hay IA ni ML en QIE (correcto para el camino crítico); el componente cualitativo del ADR-0001 no existe y el catalizador es un tri-estado manual con VERIFIED≡NONE; la única IA (SKILL.md heredados) es una ruta LLM->broker publicada que elude el gateway, con inyección reproducida y gate de aprobación textual; parsers de noticias/earnings/PTR correctos pero con atribución, etiquetado y temporalidad débiles y sin evaluación."
+  }
+]
