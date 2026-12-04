@@ -4,7 +4,7 @@ import os
 import tempfile
 import unittest
 
-from _load import load
+from _load import load, PERMIT_KEY
 
 
 execution = load("qie-paper", "execution")
@@ -29,7 +29,7 @@ def release():
 def permit(item):
     return oms.create_owner_permit(
         item.recommendation_hash,
-        "AUTORIZO PAPER QIE %s" % item.recommendation_hash[:12], NOW,
+        "AUTORIZO PAPER QIE %s" % item.recommendation_hash[:12], NOW, PERMIT_KEY,
     )
 
 
@@ -79,7 +79,7 @@ class ExecutionTests(unittest.TestCase):
             item, permit(item), report(item), self.config, self.credentials,
             oms, client, preflight, self.reservation_validator,
             self.risk_validator,
-            self.connection, sender, NOW,
+            self.connection, sender, NOW, PERMIT_KEY,
         )
         self.assertEqual(state.status, oms.IntentStatus.ACKNOWLEDGED)
         with self.assertRaises(oms.OmsError):
@@ -87,7 +87,7 @@ class ExecutionTests(unittest.TestCase):
                 item, permit(item), report(item), self.config, self.credentials,
                 oms, client, preflight, self.reservation_validator,
                 self.risk_validator,
-                self.connection, sender, NOW,
+                self.connection, sender, NOW, PERMIT_KEY,
             )
 
     def test_timeout_enters_unknown_and_reconciles_without_resubmit(self):
@@ -98,7 +98,7 @@ class ExecutionTests(unittest.TestCase):
             item, permit(item), report(item), self.config, self.credentials,
             oms, client, preflight, self.reservation_validator,
             self.risk_validator,
-            self.connection, timeout, NOW,
+            self.connection, timeout, NOW, PERMIT_KEY,
         )
         self.assertEqual(state.status, oms.IntentStatus.SUBMISSION_UNKNOWN)
         calls = []
@@ -123,7 +123,7 @@ class ExecutionTests(unittest.TestCase):
             item, permit(item), report(item), self.config, self.credentials,
             oms, client, preflight, self.reservation_validator,
             self.risk_validator,
-            self.connection, rejected, NOW,
+            self.connection, rejected, NOW, PERMIT_KEY,
         )
         self.assertEqual(state.status, oms.IntentStatus.REJECTED)
 
@@ -135,7 +135,7 @@ class ExecutionTests(unittest.TestCase):
                 item, permit(item), not_ready, self.config, self.credentials,
                 oms, client, preflight, self.reservation_validator,
                 self.risk_validator,
-                self.connection, lambda *args: None, NOW,
+                self.connection, lambda *args: None, NOW, PERMIT_KEY,
             )
 
     def test_missing_reservation_blocks_before_oms_registration(self):
@@ -145,7 +145,7 @@ class ExecutionTests(unittest.TestCase):
                 item, permit(item), report(item), self.config, self.credentials,
                 oms, client, preflight, lambda release, intent, now: False,
                 self.risk_validator,
-                self.connection, lambda *args: None, NOW,
+                self.connection, lambda *args: None, NOW, PERMIT_KEY,
             )
 
     def test_loss_ledger_blocks_before_reservation_and_oms(self):
@@ -155,7 +155,7 @@ class ExecutionTests(unittest.TestCase):
                 item, permit(item), report(item), self.config, self.credentials,
                 oms, client, preflight, self.reservation_validator,
                 lambda now: False,
-                self.connection, lambda *args: None, NOW,
+                self.connection, lambda *args: None, NOW, PERMIT_KEY,
             )
 
     def test_acknowledged_entry_requires_exact_nested_bracket_reconciliation(self):
@@ -169,7 +169,7 @@ class ExecutionTests(unittest.TestCase):
         state = execution.submit_once(
             item, permit(item), report(item), self.config, self.credentials,
             oms, client, preflight, self.reservation_validator,
-            self.risk_validator, self.connection, sender, NOW,
+            self.risk_validator, self.connection, sender, NOW, PERMIT_KEY,
         )
         def nested(method, url, headers, body, timeout):
             self.assertTrue(url.endswith("/broker-entry-1?nested=true"))
@@ -208,7 +208,7 @@ class ExecutionTests(unittest.TestCase):
         state = execution.submit_once(
             item, permit(item), report(item), self.config, self.credentials,
             oms, client, preflight, self.reservation_validator,
-            self.risk_validator, self.connection, submit, NOW,
+            self.risk_validator, self.connection, submit, NOW, PERMIT_KEY,
         )
         def cancel(method, url, unused_headers, body, unused_timeout):
             self.assertEqual(method, "DELETE")

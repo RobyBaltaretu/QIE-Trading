@@ -4,7 +4,7 @@ import os
 import tempfile
 import unittest
 
-from _load import load
+from _load import load, PERMIT_KEY
 
 
 recovery = load("qie-paper", "recovery")
@@ -28,9 +28,9 @@ class RecoveryTests(unittest.TestCase):
         )
         permit = oms.create_owner_permit(
             release.recommendation_hash,
-            "AUTORIZO PAPER QIE %s" % release.recommendation_hash[:12], NOW,
+            "AUTORIZO PAPER QIE %s" % release.recommendation_hash[:12], NOW, PERMIT_KEY,
         )
-        intent = oms.build_intent(release, permit, NOW)
+        intent = oms.build_intent(release, permit, NOW, PERMIT_KEY)
         with tempfile.TemporaryDirectory() as temporary:
             connection = oms.connect(os.path.join(temporary, "oms.sqlite3"))
             oms.register_intent(connection, intent, NOW)

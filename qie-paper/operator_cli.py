@@ -7,6 +7,7 @@ import getpass
 import importlib.util
 import json
 import os
+import sys
 import threading
 
 
@@ -26,7 +27,7 @@ def _load(name, directory=HERE):
 
 def _modules():
     names = ("config", "secret_store", "operator_access", "paper_private",
-             "runtime", "oms", "reservations",
+             "runtime", "oms", "reservations", "owner_permit_secret",
              "risk_ledger", "observability", "performance", "dashboard",
              "dashboard_reads", "paper_observation", "chart_history",
              "quote_observation", "quote_store",
@@ -222,12 +223,13 @@ def _flags(secret_path, runtime_root, modules, now):
     readiness_path = os.path.join(runtime_root, "readiness.sqlite3")
     flags = {name: False for name in modules["runtime"].EXTERNAL_FLAGS}
     flags["credentials_ready"] = _credentials_ready(secret_path, modules)
-    flags["owner_authorized"] = PAPER_POLICY_APPROVED
+    # Program approval is not an order-specific signed permit.
+    flags["owner_authorized"] = False
     if os.path.isfile(readiness_path):
         connection = modules["runtime"].open_read_connection(readiness_path)
         try:
             flags = modules["readiness_registry"].external_flags(
-                connection, flags["credentials_ready"], PAPER_POLICY_APPROVED, now,
+                connection, flags["credentials_ready"], False, now,
             )
         finally:
             connection.close()
@@ -350,6 +352,8 @@ def main(argv=None):
     dashboard_command.add_argument("--port", type=int, default=8765)
     kill = commands.add_parser("kill-switch")
     kill.add_argument("--reason", required=True)
+    permit_command = commands.add_parser("owner-permit-issue")
+    permit_command.add_argument("--recommendation-hash", required=True)
     commands.add_parser("recover")
     cancel = commands.add_parser("cancel-unfilled")
     cancel.add_argument("--intent-id", required=True)
@@ -451,6 +455,38 @@ def main(argv=None):
                 item.risk, args.reason, now,
             )
             print("Paper kill switch activated. It cannot be cleared from this CLI.")
+            return 0
+        if args.command == "owner-permit-issue":
+            if not PAPER_POLICY_APPROVED:
+                raise ValueError("paper program has not passed owner-approved checkpoints")
+            candidate = modules["reservations"].permit_candidate(
+                item.reservations, args.recommendation_hash, now,
+            )
+            if not sys.stdin.isatty():
+                raise ValueError("owner permit requires an interactive terminal")
+            print(json.dumps({"recommendation_hash": candidate["recommendation_hash"],
+                              "reservation_id": candidate["reservation_id"],
+                              "risk_eur": candidate["risk_minor"] / 100,
+                              "notional_eur": candidate["notional_minor"] / 100,
+                              "entry_expires_at": candidate["expires_at"]}, sort_keys=True))
+            phrase = "AUTORIZO PAPER QIE %s" % candidate["recommendation_hash"][:12]
+            reply = input("Escribe exactamente '%s' para una orden paper: " % phrase)
+            if reply != phrase:
+                raise ValueError("owner did not approve this exact paper recommendation")
+            key_path = modules["owner_permit_secret"].default_path()
+            modules["owner_permit_secret"].ensure(key_path, modules["secret_store"])
+            key = modules["owner_permit_secret"].load(key_path, modules["secret_store"])
+            permit = modules["oms"].create_owner_permit(
+                candidate["recommendation_hash"], reply, now, key,
+            )
+            permit_path = os.path.join(runtime_root, "owner-permit-" + permit.nonce + ".dpapi")
+            descriptor = os.open(permit_path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+            with os.fdopen(descriptor, "wb") as target:
+                target.write(modules["owner_permit_secret"].seal_permit(
+                    permit, modules["secret_store"]))
+                target.flush()
+                os.fsync(target.fileno())
+            print("One-use paper permit stored at " + permit_path)
             return 0
         if args.command == "recover":
             credentials = modules["secret_store"].load(

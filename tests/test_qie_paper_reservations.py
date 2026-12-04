@@ -3,7 +3,7 @@ import os
 import tempfile
 import unittest
 
-from _load import load
+from _load import load, PERMIT_KEY
 
 
 reservations = load("qie-paper", "reservations")
@@ -39,9 +39,9 @@ class PaperReservationTests(unittest.TestCase):
         item = release(reservation_id)
         permit = oms.create_owner_permit(
             item.recommendation_hash,
-            "AUTORIZO PAPER QIE %s" % item.recommendation_hash[:12], NOW,
+            "AUTORIZO PAPER QIE %s" % item.recommendation_hash[:12], NOW, PERMIT_KEY,
         )
-        intent = oms.build_intent(item, permit, NOW)
+        intent = oms.build_intent(item, permit, NOW, PERMIT_KEY)
         self.assertTrue(reservations.validate_active(self.connection, item, intent, NOW))
         self.assertTrue(reservations.bind_intent(
             self.connection, reservation_id, intent.intent_hash, NOW,
@@ -63,11 +63,11 @@ class PaperReservationTests(unittest.TestCase):
         item = release(first)
         permit = oms.create_owner_permit(
             item.recommendation_hash,
-            "AUTORIZO PAPER QIE %s" % item.recommendation_hash[:12], NOW,
+            "AUTORIZO PAPER QIE %s" % item.recommendation_hash[:12], NOW, PERMIT_KEY,
         )
         with self.assertRaises(reservations.PaperReservationError):
             reservations.validate_active(
-                self.connection, item, oms.build_intent(item, permit, NOW), NOW,
+                self.connection, item, oms.build_intent(item, permit, NOW, PERMIT_KEY), NOW,
             )
 
     def test_revised_individual_and_aggregate_limits_reject_excess(self):
@@ -128,6 +128,39 @@ class PaperReservationTests(unittest.TestCase):
             self.connection, reservation_id, "b" * 64, "d" * 64,
             100, 5000, later, later + datetime.timedelta(minutes=5),
         ), reservation_id)
+
+    def test_owner_nonce_survives_oms_recreation(self):
+        reservation_id = reservations.derive_reservation_id("rec", "c" * 64)
+        reservations.reserve(self.connection, reservation_id, "a" * 64,
+                             "c" * 64, 80, 4000, NOW,
+                             NOW + datetime.timedelta(minutes=5))
+        item = release(reservation_id)
+        permit = oms.create_owner_permit(
+            item.recommendation_hash,
+            "AUTORIZO PAPER QIE %s" % item.recommendation_hash[:12], NOW,
+            PERMIT_KEY,
+        )
+        intent = oms.build_intent(item, permit, NOW, PERMIT_KEY)
+        self.assertTrue(reservations.validate_and_bind(
+            self.connection, item, intent, NOW, permit))
+        with tempfile.TemporaryDirectory() as temporary:
+            oms.connect(os.path.join(temporary, "recreated-oms.sqlite3")).close()
+        self.connection.close()
+        self.connection = reservations.connect(os.path.join(self.temp.name, "risk.sqlite3"))
+        with self.assertRaises(reservations.PaperReservationError):
+            reservations.validate_and_bind(
+                self.connection, item, intent, NOW, permit)
+        self.assertEqual(self.connection.execute(
+            "SELECT COUNT(*) FROM paper_owner_nonces").fetchone()[0], 1)
+
+        other_id = reservations.derive_reservation_id("other", "d" * 64)
+        reservations.reserve(self.connection, other_id, "d" * 64, "d" * 64,
+                             80, 4000, NOW, NOW + datetime.timedelta(minutes=5))
+        with self.assertRaisesRegex(reservations.PaperReservationError, "nonce"):
+            reservations.bind_intent(self.connection, other_id, "e" * 64, NOW,
+                                     permit.nonce, permit.approval_hash)
+        self.assertEqual(reservations.permit_candidate(
+            self.connection, "d" * 64, NOW)["reservation_id"], other_id)
 
 
 if __name__ == "__main__":

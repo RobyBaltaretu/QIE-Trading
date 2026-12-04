@@ -52,6 +52,14 @@ def connect(path):
             row_hash TEXT NOT NULL
         )
     """)
+    connection.execute("""
+        CREATE TABLE IF NOT EXISTS paper_owner_nonces (
+            nonce TEXT PRIMARY KEY,
+            permit_mac TEXT NOT NULL UNIQUE,
+            intent_hash TEXT NOT NULL,
+            consumed_at TEXT NOT NULL
+        )
+    """)
     return connection
 
 
@@ -148,9 +156,36 @@ def validate_active(connection, release, intent, now):
     return True
 
 
-def bind_intent(connection, reservation_id, intent_hash, now):
+def permit_candidate(connection, recommendation_hash, now):
     now = _utc(now)
-    if now is None or not _is_hash(intent_hash):
+    if now is None or not _is_hash(recommendation_hash):
+        raise PaperReservationError("permit candidate identity is invalid")
+    row = connection.execute(
+        """SELECT reservation_id, recommendation_hash, risk_decision_hash,
+                  risk_minor, notional_minor, issued_at, expires_at, status,
+                  intent_hash, row_hash
+           FROM paper_risk_reservations WHERE recommendation_hash = ?""",
+        (recommendation_hash,),
+    ).fetchone()
+    if row is None or row[-1] != _hash(_projection(*row[1:-1])):
+        raise PaperReservationError("permit candidate is missing or corrupted")
+    if row[7] != "ACTIVE" or row[8] is not None or not (
+                                    datetime.datetime.fromisoformat(row[5]) <= now
+                                    < datetime.datetime.fromisoformat(row[6])):
+        raise PaperReservationError("permit candidate is not an active entry")
+    return {"reservation_id": row[0], "recommendation_hash": row[1],
+            "risk_minor": row[3], "notional_minor": row[4], "expires_at": row[6]}
+
+
+def bind_intent(connection, reservation_id, intent_hash, now,
+                permit_nonce=None, permit_mac=None):
+    now = _utc(now)
+    if (now is None or not _is_hash(intent_hash)
+            or ((permit_nonce is None) != (permit_mac is None))
+            or (permit_nonce is not None and
+                (not isinstance(permit_nonce, str) or len(permit_nonce) != 32
+                 or not all(char in "0123456789abcdef" for char in permit_nonce)
+                 or not _is_hash(permit_mac)))):
         raise PaperReservationError("reservation bind input is invalid")
     connection.execute("BEGIN IMMEDIATE")
     try:
@@ -165,11 +200,16 @@ def bind_intent(connection, reservation_id, intent_hash, now):
             raise PaperReservationError("paper reservation is missing")
         if row[-1] != _hash(_projection(*row[:-1])):
             raise PaperReservationError("paper reservation integrity check failed")
-        if row[6] == "BOUND" and row[7] == intent_hash:
+        if row[6] == "BOUND" and row[7] == intent_hash and permit_nonce is None:
             connection.execute("COMMIT")
             return True
         if row[6] != "ACTIVE" or now > datetime.datetime.fromisoformat(row[5]):
             raise PaperReservationError("paper reservation is not bindable")
+        if permit_nonce is not None:
+            connection.execute(
+                "INSERT INTO paper_owner_nonces VALUES(?,?,?,?)",
+                (permit_nonce, permit_mac, intent_hash, now.isoformat()),
+            )
         projection = _projection(
             row[0], row[1], row[2], row[3], row[4], row[5], "BOUND", intent_hash,
         )
@@ -181,6 +221,9 @@ def bind_intent(connection, reservation_id, intent_hash, now):
         )
         connection.execute("COMMIT")
         return True
+    except sqlite3.IntegrityError as exc:
+        connection.execute("ROLLBACK")
+        raise PaperReservationError("owner permit nonce was already consumed") from exc
     except Exception:
         connection.execute("ROLLBACK")
         raise
@@ -214,6 +257,7 @@ def release(connection, reservation_id):
         raise
 
 
-def validate_and_bind(connection, release, intent, now):
+def validate_and_bind(connection, release, intent, now, permit):
     validate_active(connection, release, intent, now)
-    return bind_intent(connection, release.reservation_id, intent.intent_hash, now)
+    return bind_intent(connection, release.reservation_id, intent.intent_hash, now,
+                       permit.nonce, permit.approval_hash)

@@ -4,6 +4,7 @@
 import datetime
 import hashlib
 import json
+import secrets
 from decimal import Decimal, ROUND_HALF_UP
 from typing import NamedTuple
 
@@ -169,15 +170,17 @@ def dry_run(prepared, credentials, execution_config, data_health, local_position
         preview_only=True, clock=clock,
     )
     now = report.evaluated_at
+    # Preview-only key is ephemeral: no POST and no durable authorization.
+    preview_key = secrets.token_bytes(32)
     permit = modules["oms"].create_owner_permit(
-        prepared.card.card_hash, owner_reply, now,
+        prepared.card.card_hash, owner_reply, now, preview_key,
     )
     preview = modules["execution"].preview_submission(
         prepared.release, permit, report, execution_config,
         modules["oms"], modules["alpaca_client"], modules["preflight"],
         lambda release, intent, at: modules["reservations"].validate_active(
             reservation_connection, release, intent, at,
-        ), risk_validator, now,
+        ), risk_validator, now, preview_key,
     )
     simulation = modules["oms"].connect(":memory:")
     try:
@@ -192,10 +195,13 @@ def dry_run(prepared, credentials, execution_config, data_health, local_position
 def execute(prepared, permit, preflight_report, execution_config, credentials,
             reservation_connection, oms_connection, risk_validator, sender,
             now, modules):
+    permit_key = modules["owner_permit_secret"].load(
+        modules["owner_permit_secret"].default_path(), modules["secret_store"],
+    )
     return modules["execution"].submit_once(
         prepared.release, permit, preflight_report, execution_config, credentials,
         modules["oms"], modules["alpaca_client"], modules["preflight"],
         lambda release, intent, at: modules["reservations"].validate_and_bind(
-            reservation_connection, release, intent, at,
-        ), risk_validator, oms_connection, sender, now,
+            reservation_connection, release, intent, at, permit,
+        ), risk_validator, oms_connection, sender, now, permit_key,
     )

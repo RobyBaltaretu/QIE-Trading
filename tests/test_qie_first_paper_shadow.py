@@ -4,7 +4,7 @@ import os
 import tempfile
 import unittest
 
-from _load import load
+from _load import load, PERMIT_KEY
 
 
 recommendation = load("qie-paper", "recommendation")
@@ -74,7 +74,7 @@ class FirstPaperShadowTests(unittest.TestCase):
         ), NOW)
         permit = oms.create_owner_permit(
             card.card_hash,
-            "AUTORIZO PAPER QIE %s" % card.card_hash[:12], NOW,
+            "AUTORIZO PAPER QIE %s" % card.card_hash[:12], NOW, PERMIT_KEY,
         )
 
         def fake_sender(method, url, headers, body, timeout_seconds):
@@ -93,10 +93,10 @@ class FirstPaperShadowTests(unittest.TestCase):
             release, permit, report, config.execution_config(True, True),
             config.Credentials("test-id", "test-secret"), oms, client, preflight,
             lambda actual_release, intent, at: reservations.validate_and_bind(
-                self.risk_db, actual_release, intent, at,
+                self.risk_db, actual_release, intent, at, permit,
             ),
             lambda at: True,
-            self.oms_db, fake_sender, NOW,
+            self.oms_db, fake_sender, NOW, PERMIT_KEY,
         )
         self.assertEqual(state.status, oms.IntentStatus.ACKNOWLEDGED)
         self.assertTrue(reservations.validate_active(

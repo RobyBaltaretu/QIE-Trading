@@ -1,7 +1,7 @@
 import datetime
 import unittest
 
-from _load import load
+from _load import load, PERMIT_KEY
 
 
 recommendation = load("qie-paper", "recommendation")
@@ -39,8 +39,8 @@ class RecommendationTests(unittest.TestCase):
         self.assertTrue(recommendation.validate_card(card))
         release = recommendation.release_for_paper(card)
         reply = "AUTORIZO PAPER QIE %s" % release.recommendation_hash[:12]
-        permit = oms.create_owner_permit(release.recommendation_hash, reply, NOW)
-        intent = oms.build_intent(release, permit, NOW)
+        permit = oms.create_owner_permit(release.recommendation_hash, reply, NOW, PERMIT_KEY)
+        intent = oms.build_intent(release, permit, NOW, PERMIT_KEY)
         self.assertEqual(intent.symbol, "TEST")
 
     def test_every_hard_gate_produces_no_trade(self):

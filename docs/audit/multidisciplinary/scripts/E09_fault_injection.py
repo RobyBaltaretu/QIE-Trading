@@ -26,6 +26,7 @@ WORK = "/tmp/qie-audit-E09"
 os.makedirs(WORK, exist_ok=True)
 UTC = datetime.timezone.utc
 NOW = datetime.datetime(2026, 12, 1, 15, tzinfo=UTC)
+PERMIT_KEY = b"QIE-E09-test-only-owner-permit-key-32-bytes"
 RESULTS = []
 
 
@@ -77,7 +78,8 @@ def release(rec_hash="a" * 64, reservation_id="reservation", minutes=5, risk=80,
 
 def permit(item, at=NOW, ttl=300):
     return oms.create_owner_permit(
-        item.recommendation_hash, "AUTORIZO PAPER QIE %s" % item.recommendation_hash[:12], at, ttl)
+        item.recommendation_hash, "AUTORIZO PAPER QIE %s" % item.recommendation_hash[:12],
+        at, PERMIT_KEY, ttl_seconds=ttl)
 
 
 def ready_report(item, at=NOW):
@@ -104,7 +106,7 @@ def submit_with(sender, name):
     try:
         state = execution.submit_once(
             item, permit(item), ready_report(item), EXEC_CONFIG, CREDS, oms, client, preflight,
-            lambda r, i, n: True, lambda n: True, connection, sender, NOW)
+            lambda r, i, n: True, lambda n: True, connection, sender, NOW, PERMIT_KEY)
         outcome = ("returned", state.status.value)
     except Exception as exc:  # noqa: BLE001 - we record the class
         outcome = ("raised", type(exc).__name__)
@@ -208,7 +210,7 @@ def fi03_dashboard_counts_submitting():
     try:
         execution.submit_once(item, permit(item), ready_report(item), EXEC_CONFIG, CREDS, oms, client,
                               preflight, lambda r, i, n: True, lambda n: True, connection,
-                              lambda m, u, h, b, t: client.HttpResponse(503, b"", {}), NOW)
+                              lambda m, u, h, b, t: client.HttpResponse(503, b"", {}), NOW, PERMIT_KEY)
     except Exception:
         pass
     risk = risk_ledger.connect(os.path.join(folder, "risk.sqlite3"))
@@ -237,7 +239,7 @@ def fi04_recovery():
         try:
             execution.submit_once(item, permit(item), ready_report(item), EXEC_CONFIG, CREDS, oms,
                                   client, preflight, lambda r, i, n: True, lambda n: True, connection,
-                                  lambda m, u, h, b, t: (_ for _ in ()).throw(socket.timeout()), NOW)
+                                  lambda m, u, h, b, t: (_ for _ in ()).throw(socket.timeout()), NOW, PERMIT_KEY)
         except Exception:
             pass
     modules = {"oms": oms, "execution": execution, "alpaca_client": client,
@@ -267,30 +269,38 @@ def fi05_permits():
     folder = tmpdir("fi05")
     item = release()
     obs = {}
-    # 1) forgery: the permit needs only public data (recommendation hash) - no secret
-    forged = permit(item)
-    obs["forged_from_public_hash_accepted"] = oms.build_intent(item, forged, NOW) is not None
+    # 1) a permit signed with public data but not the operator key must fail.
+    forged = oms.create_owner_permit(
+        item.recommendation_hash,
+        "AUTORIZO PAPER QIE %s" % item.recommendation_hash[:12], NOW,
+        b"wrong-E09-owner-permit-key-32-bytes",
+    )
+    try:
+        oms.build_intent(item, forged, NOW, PERMIT_KEY)
+        obs["forged_from_public_hash_accepted"] = True
+    except oms.OmsError:
+        obs["forged_from_public_hash_accepted"] = False
     # 2) expired
     try:
-        oms.build_intent(item, permit(item, at=NOW - datetime.timedelta(seconds=400)), NOW)
+        oms.build_intent(item, permit(item, at=NOW - datetime.timedelta(seconds=400)), NOW, PERMIT_KEY)
         obs["expired"] = "accepted"
     except oms.OmsError:
         obs["expired"] = "refused"
     # 3) approved in the future (clock skew)
     try:
-        oms.build_intent(item, permit(item, at=NOW + datetime.timedelta(seconds=30)), NOW)
+        oms.build_intent(item, permit(item, at=NOW + datetime.timedelta(seconds=30)), NOW, PERMIT_KEY)
         obs["future_approval"] = "accepted"
     except oms.OmsError:
         obs["future_approval"] = "refused"
     # 4) permit for other recommendation
     try:
-        oms.build_intent(release(rec_hash="e" * 64), forged, NOW)
+        oms.build_intent(release(rec_hash="e" * 64), forged, NOW, PERMIT_KEY)
         obs["cross_recommendation"] = "accepted"
     except oms.OmsError:
         obs["cross_recommendation"] = "refused"
     # 5) tampered expiry
     try:
-        oms.build_intent(item, forged._replace(expires_at=NOW + datetime.timedelta(hours=5)), NOW)
+        oms.build_intent(item, forged._replace(expires_at=NOW + datetime.timedelta(hours=5)), NOW, PERMIT_KEY)
         obs["tampered_expiry"] = "accepted"
     except oms.OmsError:
         obs["tampered_expiry"] = "refused"
@@ -300,11 +310,12 @@ def fi05_permits():
     ack = lambda m, u, h, b, t: sends.append(u) or client.HttpResponse(200, json.dumps({
         "id": "broker-%d" % len(sends), "status": "new",
         "client_order_id": json.loads(b)["client_order_id"]}).encode(), {})
-    execution.submit_once(item, forged, ready_report(item), EXEC_CONFIG, CREDS, oms, client, preflight,
-                          lambda r, i, n: True, lambda n: True, conn, ack, NOW)
+    signed = permit(item)
+    execution.submit_once(item, signed, ready_report(item), EXEC_CONFIG, CREDS, oms, client, preflight,
+                          lambda r, i, n: True, lambda n: True, conn, ack, NOW, PERMIT_KEY)
     try:
-        execution.submit_once(item, forged, ready_report(item), EXEC_CONFIG, CREDS, oms, client,
-                              preflight, lambda r, i, n: True, lambda n: True, conn, ack, NOW)
+        execution.submit_once(item, signed, ready_report(item), EXEC_CONFIG, CREDS, oms, client,
+                              preflight, lambda r, i, n: True, lambda n: True, conn, ack, NOW, PERMIT_KEY)
         obs["reuse_same_oms"] = "accepted"
     except Exception as exc:
         obs["reuse_same_oms"] = "refused:%s" % type(exc).__name__
@@ -316,16 +327,16 @@ def fi05_permits():
     reservations.reserve(resdb, rid, item2.recommendation_hash, "c" * 64, 80, 4000, NOW,
                          item2.expires_at)
     permit2 = permit(item2)
-    validator = lambda r, i, n: reservations.validate_and_bind(resdb, r, i, n)
+    validator = lambda r, i, n: reservations.validate_and_bind(resdb, r, i, n, permit2)
     first_oms = oms.connect(os.path.join(folder, "oms_a.sqlite3"))
     execution.submit_once(item2, permit2, ready_report(item2), EXEC_CONFIG, CREDS, oms, client,
-                          preflight, validator, lambda n: True, first_oms, ack, NOW)
+                          preflight, validator, lambda n: True, first_oms, ack, NOW, PERMIT_KEY)
     first_oms.close()
     os.unlink(os.path.join(folder, "oms_a.sqlite3"))  # simulated OMS loss/corruption
     second_oms = oms.connect(os.path.join(folder, "oms_b.sqlite3"))
     try:
         st = execution.submit_once(item2, permit2, ready_report(item2), EXEC_CONFIG, CREDS, oms,
-                                   client, preflight, validator, lambda n: True, second_oms, ack, NOW)
+                                   client, preflight, validator, lambda n: True, second_oms, ack, NOW, PERMIT_KEY)
         obs["reuse_after_oms_loss"] = "accepted -> second POST (%s)" % st.status.value
     except Exception as exc:
         obs["reuse_after_oms_loss"] = "refused:%s" % type(exc).__name__
@@ -335,7 +346,7 @@ def fi05_permits():
     record("FI-05", "Permisos del propietario: falsificación, caducidad, reutilización",
            "permiso ligado a un factor humano/secreto, de un solo uso y no reutilizable",
            json.dumps(obs), "FAIL" if weak else "PASS",
-           "el permiso es SHA-256 sin clave de una frase pública; el BOUND idempotente permite un 2.º POST "
+           "HMAC de prueba y nonce durable fuera del OMS; un BOUND firmado no permite un 2.º POST "
            "si se pierde oms.sqlite3 (solo el client_order_id único de Alpaca lo frenaría)")
 
 
@@ -483,7 +494,7 @@ def fi09_clock_skew():
                               lambda m, u, h, b, t: sends.append(1) or client.HttpResponse(
                                   200, json.dumps({"id": "b", "status": "new",
                                                    "client_order_id": json.loads(b)["client_order_id"]}).encode(), {}),
-                              NOW + datetime.timedelta(seconds=5))
+                              NOW + datetime.timedelta(seconds=5), PERMIT_KEY)
     except Exception:
         pass
     conn2.close()
@@ -690,7 +701,7 @@ def fi15_events():
                                   preflight, lambda r, i, n: True, lambda n: True, conn,
                                   lambda m, u, h, b, t: client.HttpResponse(200, json.dumps({
                                       "id": "broker-1", "status": "new",
-                                      "client_order_id": json.loads(b)["client_order_id"]}).encode(), {}), NOW)
+                                      "client_order_id": json.loads(b)["client_order_id"]}).encode(), {}), NOW, PERMIT_KEY)
     cid = state.intent.client_order_id
     def msg(event, status, exec_id=None, qty=None, ts="2026-12-01T15:00:05Z"):
         data = {"event": event, "timestamp": ts,
