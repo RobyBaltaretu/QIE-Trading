@@ -1,0 +1,28 @@
+# Progreso QIE hacia paper supervisado
+
+Estado: `RESEARCH_ONLY`. Trading real prohibido. Ninguna orden paper autorizada.
+
+Base auditada: `0c8ad5b99e0a1ec67931d8dd36df8a96af5583c7`.
+Auditoría fusionada a `main`: `0073aefabb30a09a0d4f44a655576b3de8b42e5e`.
+
+| Etapa | Iniciativa | Estado | PR | IDs / criterio | Bloqueo |
+|---|---|---|---|---|---|
+| 0 | E1a: contrato del repositorio QIE y limpieza de dashboard | En revisión | Pendiente | QIE-AUD-911; suite verde | Suite completa tuvo un fallo intermitente en `test_qie_stream_service` (8 eventos frente a 10 esperados); test aislado pasa. |
+| 0 | E4: CI pytest y build reproducible del frontend | Pendiente | Pendiente | QIE-AUD-911, QIE-AUD-912 | E1a y CI verde |
+| 1 | A1–A10 y correcciones auxiliares | Pendiente | Pendiente | C01–C09, C14 y hallazgos indicados en el handoff | Etapa 0 |
+| 1 | CHECKPOINT 1 | Pendiente | — | Informe `stage-1-report.md` y decisión escrita del propietario | Fase A completa |
+| 2 | B1–B7, D1–D2, X1, X4 | Bloqueado | — | CHECKPOINT 2 y protocolo B3 | Aprobación escrita de CHECKPOINT 1 |
+| 3 | B3 | Bloqueado | — | Experimento preregistrado, holdout una sola vez | Aprobación escrita de CHECKPOINT 2 |
+| 4 | C1–C4, X2, X5 | Bloqueado | — | Cadena en vivo y CHECKPOINT 4 | B3 positivo y decisión del propietario |
+| 5 | C5 | Bloqueado | — | Paper supervisado y CHECKPOINT 5 | CHECKPOINT 4 y permiso por orden |
+| 6 | E1–E2, F1–F3 | Pendiente | — | Simplificación y veracidad del producto | F3 requiere ADR aprobado |
+
+## Línea base local (2026-12-04)
+
+- `py -3.12 -m pytest -q -p no:cacheprovider tests audit-tests`: 614 passed, 1 failed, 85 subtests passed. Falló una aserción temporal del stream; su ejecución aislada pasó (14 tests verdes junto con `test_repo.py`).
+- E06: T01 confirma el bypass del gateway; T02, T04–T14 y T16 confirman otros fallos. T03 devuelve `REFUTA` porque el propio script aparece entre los supuestos llamadores productivos de `record_settlement`; no demuestra integración real. T15 refuta correctamente el exceso concurrente del almacén SQLite heredado.
+- E09: FI-02, 05–13 y 15 fallan; FI-01, 03 y 14 pasan; FI-04 está bloqueado de forma segura pero la recuperación se degrada.
+- E07: R1 cadena rota en 5/5 ensayos, R2 kill switch bloqueado por lock, R3 dos poseedores en 2/10 ensayos, R4 reserva huérfana. R5 informa `owner_authorized=false`, a diferencia del hallazgo auditado en el commit anterior.
+- Discrepancia crítica de política: `qie-research/policy.py` todavía contiene capital de 1.000 EUR y riesgo de 5 EUR. La restricción escrita actual del propietario es 200 EUR y 1 EUR. No se habilitará ejecución; se corregirá en iniciativa separada antes de cualquier paper.
+
+Los scripts E06/E09/E07 son pruebas aisladas sin red y sin credenciales. Sus etiquetas `CONFIRMA` o `FAIL` describen el script, no sustituyen una prueba de integración ni autorizan operaciones.
