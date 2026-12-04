@@ -98,7 +98,6 @@
     }
   },
   "open_owner_actions": [
-    "Comprobar si el hostname cloudflared del panel tiene Cloudflare Access (C07)",
     "Retirar .claude-plugin (C06)",
     "Confirmar en paper la expiración de las patas day del bracket (C03)"
   ],
@@ -107,5 +106,14 @@
     "Build del frontend no reproducido (npm bloqueado)",
     "22 fuentes identificadas no leídas",
     "Sin datos reales: ventaja no evaluable"
+  ],
+  "owner_confirmations": [
+    {
+      "date": "2026-12-04",
+      "item": "C07",
+      "confirmation": "Cloudflare Access activo en el túnel",
+      "effect": "C07 P1 probable -> P2 mitigado; A7 prioridad 2",
+      "doc": "22-owner-confirmations.md"
+    }
   ]
 }
