@@ -201,6 +201,7 @@ def _one_series(dataset, groups, sessions, strategy_id, spec, metrics, catalysts
             signal.symbol, "LONG", signal.decision_at, signal.expires_at,
             signal.stop_price, signal.target_price, "1", "50",
             signal.market_snapshot_hash, signal.entry_price,
+            sessions[session_date][1] - datetime.timedelta(minutes=5),
         )
         result = modules["backtest"].simulate_trade(
             plan, replay,

@@ -89,7 +89,8 @@ def plan_from(sig, rows):
     replay = backtest.build_replay_dataset("e02", rows, rows[-1].available_at, "d" * 64, sig.market_snapshot_hash)
     plan = backtest.TradePlan(backtest.PLAN_SCHEMA, sig.signal_hash, "RESEARCH_ONLY", sig.symbol, "LONG",
                               sig.decision_at, sig.expires_at, sig.stop_price, sig.target_price, "1", "50",
-                              sig.market_snapshot_hash, sig.entry_price)
+                              sig.market_snapshot_hash, sig.entry_price,
+                              DAY_OPEN + datetime.timedelta(hours=6, minutes=25))
     return plan, replay
 
 
@@ -118,7 +119,7 @@ def check_c():
             "exit_at": res.exit_at.isoformat() if res.exit_at else None, "reason": res.reason.value,
             "bars_evaluated": res.bars_evaluated, "entry": str(res.entry_reference),
             "exit": str(res.exit_reference), "net_r": str(res.net_r_multiple),
-            "note": "entry skips the bar starting at decision (start < decision+1s); exit forced at expiry"}
+            "note": "entry skips the bar starting at decision; expiry only cancels entry, exit uses stop/target/flat-by"}
 
 
 def random_day(rng, sigma_min, price=20.0, nbars=78):
@@ -135,8 +136,8 @@ def random_day(rng, sigma_min, price=20.0, nbars=78):
 
 def check_d(n=400, seed=7):
     rng = random.Random(seed)
-    counts = {"expiry_15m": {}, "hold_to_1555": {}}
-    hold_bars = {"expiry_15m": [], "hold_to_1555": []}
+    counts = {"flat_15m_counterfactual": {}, "hold_to_1555": {}}
+    hold_bars = {"flat_15m_counterfactual": [], "hold_to_1555": []}
     for _ in range(n):
         rows = random_day(rng, 0.02)
         trs = [r.high - r.low for r in rows[:6]]
@@ -148,11 +149,13 @@ def check_d(n=400, seed=7):
         if not stop < entry < target:
             continue
         decision = rows[k - 1].available_at
-        for label, expiry in (("expiry_15m", decision + datetime.timedelta(minutes=15)),
-                              ("hold_to_1555", DAY_OPEN + datetime.timedelta(hours=6, minutes=25))):
+        for label, exit_by in (("flat_15m_counterfactual", rows[k + 4].event_start),
+                               ("hold_to_1555", DAY_OPEN + datetime.timedelta(hours=6, minutes=25))):
             replay = backtest.build_replay_dataset("mc", rows, rows[-1].available_at, "d" * 64, "e" * 64)
-            plan = backtest.TradePlan(backtest.PLAN_SCHEMA, "s", "RESEARCH_ONLY", "TEST", "LONG", decision, expiry,
-                                      str(stop), str(target), "1", "50", "e" * 64, str(entry))
+            entry_valid_until = decision + datetime.timedelta(minutes=15)
+            plan = backtest.TradePlan(backtest.PLAN_SCHEMA, "s", "RESEARCH_ONLY", "TEST", "LONG",
+                                      decision, entry_valid_until, str(stop), str(target), "1", "50",
+                                      "e" * 64, str(entry), exit_by)
             res = backtest.simulate_trade(plan, replay, COSTS, ASSUME)
             key = res.reason.value
             counts[label][key] = counts[label].get(key, 0) + 1
@@ -160,7 +163,7 @@ def check_d(n=400, seed=7):
     return {"paths": n, "model": "driftless Gaussian random walk, 1-min sigma $0.02 on $20, stop 1.64xATR5, target 1.5R",
             "outcome_counts": counts,
             "mean_bars_held": {k: round(sum(v) / len(v), 2) for k, v in hold_bars.items() if v},
-            "caveat": "synthetic; shows the design consequence of the 15-min expiry, not profitability"}
+            "caveat": "synthetic; compares explicit flat-by deadlines with the same entry TTL, not profitability"}
 
 
 def check_e():

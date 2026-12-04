@@ -48,7 +48,8 @@ def plan(**overrides):
         "symbol": "AAPL",
         "side": "LONG",
         "decision_at": BASE + datetime.timedelta(minutes=5),
-        "expires_at": BASE + datetime.timedelta(minutes=25),
+        "entry_valid_until": BASE + datetime.timedelta(minutes=25),
+        "flat_by": BASE + datetime.timedelta(minutes=25),
         "stop_price": "99",
         "target_price": "102",
         "risk_budget_quote": "1",
@@ -97,6 +98,14 @@ class ReplayValidation(unittest.TestCase):
             )
         self.assertEqual(caught.exception.reason, backtest.ReplayReason.HASH_MISMATCH)
 
+    def test_flat_by_is_mandatory_and_after_decision(self):
+        replay = dataset(tuple(bar(index) for index in range(6)))
+        for invalid in (None, BASE + datetime.timedelta(minutes=5)):
+            with self.subTest(flat_by=invalid):
+                with self.assertRaises(backtest.BacktestError) as caught:
+                    backtest.simulate_trade(plan(flat_by=invalid), replay, COSTS, ASSUMPTIONS)
+                self.assertEqual(caught.exception.reason, backtest.ReplayReason.PLAN_INVALID)
+
 
 class DeterministicExecution(unittest.TestCase):
     def test_entry_is_strictly_after_decision_latency(self):
@@ -135,17 +144,45 @@ class DeterministicExecution(unittest.TestCase):
         self.assertGreater(result.costs.total, result.gross_pnl)
         self.assertLess(result.net_pnl, 0)
 
-    def test_expiry_uses_close_and_data_exhaustion_abstains(self):
-        expiring = plan(expires_at=BASE + datetime.timedelta(minutes=16))
+    def test_entry_expiry_does_not_close_position_and_data_exhaustion_abstains(self):
+        expiring = plan(entry_valid_until=BASE + datetime.timedelta(minutes=16))
         complete = dataset(tuple(bar(index) for index in range(6)))
         expired = backtest.simulate_trade(expiring, complete, COSTS, ASSUMPTIONS)
-        self.assertEqual(expired.reason, backtest.ReplayReason.EXPIRED)
+        self.assertEqual(expired.reason, backtest.ReplayReason.FLAT_BY)
+        self.assertEqual(expired.exit_at, BASE + datetime.timedelta(minutes=25))
+        self.assertEqual(expired.exit_reference, Decimal("100.0"))
         short = dataset(tuple(bar(index) for index in range(3)))
-        incomplete = backtest.simulate_trade(plan(), short, COSTS, ASSUMPTIONS)
+        incomplete = backtest.simulate_trade(plan(entry_valid_until=BASE + datetime.timedelta(minutes=15)), short, COSTS, ASSUMPTIONS)
         self.assertEqual(
             (incomplete.outcome, incomplete.reason),
             (backtest.ReplayOutcome.ABSTAIN, backtest.ReplayReason.DATA_INCOMPLETE),
         )
+
+    def test_target_after_entry_expiry_is_counted(self):
+        rows = tuple(bar(index, high=103 if index == 4 else 100.4)
+                     for index in range(6))
+        result = backtest.simulate_trade(
+            plan(entry_valid_until=BASE + datetime.timedelta(minutes=16)),
+            dataset(rows), COSTS, ASSUMPTIONS,
+        )
+        self.assertEqual(result.reason, backtest.ReplayReason.TARGET)
+        self.assertEqual(result.exit_at, BASE + datetime.timedelta(minutes=25))
+
+    def test_flat_by_matches_paper_deadline(self):
+        from _load import load
+        oms = load("qie-paper", "oms")
+        session_close = BASE + datetime.timedelta(minutes=30)
+        self.assertEqual(plan().flat_by, oms.flat_by(session_close))
+
+    def test_unobservable_intrabar_flat_by_abstains(self):
+        replay = dataset(tuple(bar(index) for index in range(6)))
+        result = backtest.simulate_trade(
+            plan(flat_by=BASE + datetime.timedelta(minutes=23)),
+            replay, COSTS, ASSUMPTIONS,
+        )
+        self.assertEqual((result.outcome, result.reason),
+                         (backtest.ReplayOutcome.ABSTAIN,
+                          backtest.ReplayReason.DATA_INCOMPLETE))
 
     def test_same_input_is_bit_for_bit_deterministic(self):
         replay = dataset(tuple(bar(index, high=103 if index == 4 else 100.4) for index in range(6)))

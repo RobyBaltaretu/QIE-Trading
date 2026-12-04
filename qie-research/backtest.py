@@ -14,7 +14,7 @@ from typing import NamedTuple
 
 
 REPLAY_SCHEMA = "qie.replay-dataset.v1"
-PLAN_SCHEMA = "qie.trade-plan.v1"
+PLAN_SCHEMA = "qie.trade-plan.v2"
 RESEARCH_ONLY = "RESEARCH_ONLY"
 
 
@@ -32,7 +32,7 @@ class ReplayOutcome(str, Enum):
 class ReplayReason(str, Enum):
     TARGET = "TARGET"
     STOP = "STOP"
-    EXPIRED = "EXPIRED"
+    FLAT_BY = "FLAT_BY"
     MODE_NOT_ALLOWED = "MODE_NOT_ALLOWED"
     SCHEMA_INVALID = "SCHEMA_INVALID"
     DATA_INVALID = "DATA_INVALID"
@@ -67,13 +67,14 @@ class TradePlan(NamedTuple):
     symbol: str
     side: str
     decision_at: datetime.datetime
-    expires_at: datetime.datetime
+    entry_valid_until: datetime.datetime
     stop_price: str
     target_price: str
     risk_budget_quote: str
     max_notional_quote: str
     market_snapshot_hash: str
     entry_limit: object = None
+    flat_by: object = None
 
 
 class ReplayDataset(NamedTuple):
@@ -253,8 +254,11 @@ def _validate_plan(plan, dataset, assumptions, costs):
         raise BacktestError(ReplayReason.PLAN_INVALID, "initial policy is long-only")
     if str(plan.symbol).strip().upper() != dataset.symbol:
         raise BacktestError(ReplayReason.SYMBOL_MISMATCH, "plan and dataset symbols differ")
-    decision, expiry = _utc(plan.decision_at), _utc(plan.expires_at)
-    if decision is None or expiry is None or decision >= expiry or expiry > dataset.as_of:
+    decision, entry_valid_until, exit_by = (
+        _utc(plan.decision_at), _utc(plan.entry_valid_until), _utc(plan.flat_by))
+    if (decision is None or entry_valid_until is None or exit_by is None
+            or decision >= entry_valid_until or decision >= exit_by
+            or entry_valid_until > dataset.as_of or exit_by > dataset.as_of):
         raise BacktestError(ReplayReason.PLAN_INVALID, "plan timeline is invalid")
     if not str(plan.signal_id).strip() or not _is_hash(plan.market_snapshot_hash):
         raise BacktestError(ReplayReason.PLAN_INVALID, "plan provenance is invalid")
@@ -274,7 +278,8 @@ def _validate_plan(plan, dataset, assumptions, costs):
         assumptions.minimum_notional, "minimum_notional", Decimal("0"), strict=True,
     )
     rates = tuple(_decimal(value, "cost", Decimal("0")) for value in costs)
-    return decision, expiry, stop, target, risk_budget, max_notional, latency, minimum_notional, rates
+    return (decision, entry_valid_until, exit_by, stop, target, risk_budget,
+            max_notional, latency, minimum_notional, rates)
 
 
 def _cost_breakdown(entry, exit_price, quantity, costs):
@@ -306,7 +311,7 @@ def _abstain(plan, reason, bars_evaluated=0):
 
 def simulate_trade(plan, dataset, costs, assumptions):
     validate_replay_dataset(dataset)
-    (decision, expiry, stop, target, risk_budget, max_notional, latency,
+    (decision, entry_valid_until, exit_by, stop, target, risk_budget, max_notional, latency,
      minimum_notional, unused_rates) = _validate_plan(plan, dataset, assumptions, costs)
     earliest = decision + datetime.timedelta(seconds=float(latency))
     entry_limit = (_decimal(plan.entry_limit, "entry limit", Decimal("0"), strict=True)
@@ -314,9 +319,9 @@ def simulate_trade(plan, dataset, costs, assumptions):
     entry_index = None
     for index, bar in enumerate(dataset.bars):
         start = _bar_time(bar, "event_start")
-        if (start >= earliest and start < expiry
+        if (start >= earliest and start < entry_valid_until and start < exit_by
                 and (entry_limit is None or Decimal(str(bar.open)) <= entry_limit)
-                and (entry_limit is None or _bar_time(bar, "event_end") <= expiry)):
+                and (entry_limit is None or _bar_time(bar, "event_end") <= entry_valid_until)):
             entry_index = index
             break
     if entry_index is None:
@@ -348,12 +353,14 @@ def simulate_trade(plan, dataset, costs, assumptions):
     exit_at = None
     reason = None
     for bar in dataset.bars[entry_index:]:
-        if entry_limit is not None and _bar_time(bar, "event_end") > expiry:
-            previous = dataset.bars[entry_index + bars_evaluated - 1]
-            exit_price = _decimal(previous.close, "last complete close", Decimal("0"), strict=True)
-            exit_at = _bar_time(previous, "event_end")
-            reason = ReplayReason.EXPIRED
+        start, end = _bar_time(bar, "event_start"), _bar_time(bar, "event_end")
+        if start == exit_by:
+            exit_price = _decimal(bar.open, "flat-by opening price", Decimal("0"), strict=True)
+            exit_at = start
+            reason = ReplayReason.FLAT_BY
             break
+        if start > exit_by or end > exit_by:
+            return _abstain(plan, ReplayReason.DATA_INCOMPLETE, bars_evaluated)
         bars_evaluated += 1
         open_price = _decimal(bar.open, "open", Decimal("0"), strict=True)
         high = _decimal(bar.high, "high", Decimal("0"), strict=True)
@@ -369,11 +376,6 @@ def simulate_trade(plan, dataset, costs, assumptions):
             exit_price = target
             exit_at = _bar_time(bar, "event_end")
             reason = ReplayReason.TARGET
-            break
-        if _bar_time(bar, "event_end") >= expiry:
-            exit_price = _decimal(bar.close, "close", Decimal("0"), strict=True)
-            exit_at = expiry
-            reason = ReplayReason.EXPIRED
             break
     if exit_price is None:
         return _abstain(plan, ReplayReason.DATA_INCOMPLETE, bars_evaluated)

@@ -95,7 +95,7 @@ def main():
 
     def recording(plan, replay, costs, assumptions):
         res = bt.simulate_trade(plan, replay, costs, assumptions)
-        held = bt.simulate_trade(plan._replace(expires_at=replay.bars[-1].event_end), replay, costs, assumptions)
+        held = bt.simulate_trade(plan, replay, costs, assumptions)
         nocost = bt.simulate_trade(plan, replay, bt.CostModel("0", "0", "0", "0", "0"), assumptions)
         calls.append((current["sid"], plan, res, held, nocost))
         return res
