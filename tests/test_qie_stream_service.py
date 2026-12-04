@@ -184,7 +184,7 @@ class StreamServiceTests(unittest.TestCase):
         with temporary_runtime() as root:
             result = modules["stream_service"].run(
                 modules["config"].Credentials("fixture", "fixture"), ("SPY",),
-                root, 0.75, modules, NOW - datetime.timedelta(hours=1),
+                root, 3.0, modules, NOW - datetime.timedelta(hours=1),
                 NOW + datetime.timedelta(hours=1),
                 socket_factory=lambda url: market if "/iex" in url else trade,
                 now_fn=lambda: NOW, historical_sender=historical,
