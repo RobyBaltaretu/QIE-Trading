@@ -7,8 +7,8 @@ Auditoría fusionada a `main`: `0073aefabb30a09a0d4f44a655576b3de8b42e5e`.
 
 | Etapa | Iniciativa | Estado | PR | IDs / criterio | Bloqueo |
 |---|---|---|---|---|---|
-| 0 | E1a: contrato del repositorio QIE y limpieza de dashboard | En revisión | Pendiente | QIE-AUD-911; suite verde | Suite completa tuvo un fallo intermitente en `test_qie_stream_service` (8 eventos frente a 10 esperados); test aislado pasa. |
-| 0 | E4: CI pytest y build reproducible del frontend | Pendiente | Pendiente | QIE-AUD-911, QIE-AUD-912 | E1a y CI verde |
+| 0 | E1a: contrato del repositorio QIE y limpieza de dashboard | Fusionado | [PR #1](https://github.com/RobyBaltaretu/QIE-Trading/pull/1) | QIE-AUD-911; 608 tests y 95 subtests verdes | — |
+| 0 | E4: CI pytest y build reproducible del frontend | En revisión | Pendiente | QIE-AUD-911, QIE-AUD-912 | Espera a CI verde |
 | 1 | A1–A10 y correcciones auxiliares | Pendiente | Pendiente | C01–C09, C14 y hallazgos indicados en el handoff | Etapa 0 |
 | 1 | CHECKPOINT 1 | Pendiente | — | Informe `stage-1-report.md` y decisión escrita del propietario | Fase A completa |
 | 2 | B1–B7, D1–D2, X1, X4 | Bloqueado | — | CHECKPOINT 2 y protocolo B3 | Aprobación escrita de CHECKPOINT 1 |

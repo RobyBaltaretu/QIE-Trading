@@ -10,7 +10,7 @@ npm ci
 npm run build
 ```
 
-`dist/` se versiona para operar sin Node.js. Después de construir, reiniciar `qie-paper/stop-local.ps1` y `qie-paper/start-local.ps1`. El túnel existente apunta al mismo puerto local.
+`dist/` no se versiona. El workflow `QIE quality` lo genera dos veces desde `package-lock.json`, compara los hashes y publica el artefacto `qie-frontend-dist` de cada ejecución. Para operar localmente, extrae el artefacto de una ejecución verde en `qie-frontend/dist/` o usa el build local anterior; después reinicia `qie-paper/stop-local.ps1` y `qie-paper/start-local.ps1`. El túnel existente apunta al mismo puerto local.
 
 ## Fuentes de lectura
 
