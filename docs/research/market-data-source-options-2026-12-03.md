@@ -2,6 +2,8 @@
 
 Status: research recommendation, not a provider migration or a strategy certification. Checked 2026-12-03 against provider documentation and QIE's GET-only Alpaca Paper observations.
 
+Update 2026-12-04: Alpaca's [Paper Trading documentation](https://docs.alpaca.markets/us/docs/paper-trading) says a **Paper Only** account is entitled to receive and use only IEX market data, while the [Market Data FAQ](https://docs.alpaca.markets/us/docs/market-data-faq) says historical SIP queries with an `end` at least 15 minutes old work without a subscription. QIE's paper credentials returned HTTP 200 for older SIP bars, but an endpoint response does not establish contractual entitlement for this account or permission to redistribute/display SIP. ADR-014/019 and QIE-004/036 must resolve the account type and applicable terms before SIP is incorporated into certified datasets or the panel.
+
 ## The actual gap
 
 Alpaca Basic provides real-time IEX data, one exchange, and historical SIP after a 15-minute delay. In QIE's one short 2026-12-03 window, IEX volume was 1.01%–6.20% of SIP volume for SPY, AAPL, MSFT, NVDA and QQQ. This does not estimate a long-run coverage percentage, but is enough to prohibit calling IEX volume or IEX VWAP consolidated US market volume/VWAP. Recent IEX REST bars did respond; first completed-bar availability and the collector's zero-observation cause remain unverified. See [the measured audit](iex-sip-free-feed-audit-2026-12-03.md).
