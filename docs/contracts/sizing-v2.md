@@ -29,3 +29,16 @@ New York, including daylight-saving transitions. On Windows this uses the
 post-2007 US DST rule already used by `qie-research/market_clock.py`, because
 the standard library's IANA zone database is absent locally and adding a
 dependency requires an ADR. E2 should centralize that time conversion.
+
+## FX validation
+
+Sourced USD-to-EUR rates must have been available at decision time, have an
+event age strictly below 96 hours and fall within the conservative sanity
+band 0.5–1.5 EUR per USD. `ecb_fx.rate_at` applies the same age and band;
+readiness expires FX evidence at event time plus 96 hours. Missing or expired
+FX appears as a separate blocked gate in the panel. Sizing also caps a new
+symbol at USD 60 notional even if a rate near the lower band would make the
+EUR 50 concentration limit appear to permit more. The band and USD cap are
+safety bounds, not statements about a market-clearing exchange rate. The ECB
+reference remains nontransactional; ADR-018 and broker-specific FX treatment
+are pending.

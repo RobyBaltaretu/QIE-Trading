@@ -13,6 +13,10 @@ ROUND_TRIP_COST_FLOOR_MINOR = Decimal("5")
 GAP_FRACTION_OF_STOP = Decimal("0.25")
 MIN_GAP_TICKS = Decimal("2")
 USD_TICK = Decimal("0.01")
+FX_MAX_AGE = datetime.timedelta(hours=96)
+FX_MIN_EUR_PER_USD = Decimal("0.5")
+FX_MAX_EUR_PER_USD = Decimal("1.5")
+MAX_USD_NOTIONAL_PER_SYMBOL = Decimal("60")
 
 
 class SizingOutcome(str, Enum):
@@ -125,10 +129,13 @@ def _validate_fx(fx_rate, decision_at):
             or getattr(fx_rate, "base_currency", None) != "USD"
             or getattr(fx_rate, "quote_currency", None) != "EUR"
             or event_at is None or available_at is None or available_at < event_at
-            or available_at > decision_at
+            or available_at > decision_at or decision_at - event_at >= FX_MAX_AGE
             or not _is_hash(getattr(fx_rate, "source_hash", None))):
         raise SizingError("FX rate is not valid at decision time")
-    return _decimal(fx_rate.quote_per_base, "FX rate", Decimal("0"), strict=True)
+    value = _decimal(fx_rate.quote_per_base, "FX rate", Decimal("0"), strict=True)
+    if not FX_MIN_EUR_PER_USD <= value <= FX_MAX_EUR_PER_USD:
+        raise SizingError("FX rate is outside the plausibility band")
+    return value
 
 
 def size_long(request, risk_policy, fx_rate, fractional_precision=6,
@@ -249,7 +256,10 @@ def size_long(request, risk_policy, fx_rate, fractional_precision=6,
     risk_per_share_minor = stop_risk_per_share_minor + gap_buffer_per_share_minor
     notional_per_share_minor = entry * fx * Decimal("100")
     quantity_by_risk = (Decimal(available_risk) - ROUND_TRIP_COST_FLOOR_MINOR) / risk_per_share_minor
-    quantity_by_exposure = Decimal(available_exposure) / notional_per_share_minor
+    quantity_by_exposure = min(
+        Decimal(available_exposure) / notional_per_share_minor,
+        MAX_USD_NOTIONAL_PER_SYMBOL / entry,
+    )
     binding = "RISK" if quantity_by_risk <= quantity_by_exposure else binding_exposure
     if maximum_quantity is not None and Decimal(maximum_quantity) <= min(
             quantity_by_risk, quantity_by_exposure):

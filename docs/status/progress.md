@@ -13,7 +13,8 @@ Auditoría fusionada a `main`: `0073aefabb30a09a0d4f44a655576b3de8b42e5e`.
 | 1 | Restaurar política escrita de EUR 200 | Fusionado | [PR #4](https://github.com/RobyBaltaretu/QIE-Trading/pull/4) | ADR-0003/0004; schema v3, migración solo ledger vacío; CI verde | A2–A10 y aprobación específica para cada orden |
 | 1 | A2: separar ventana de entrada y salida del replay | Fusionado | [PR #5](https://github.com/RobyBaltaretu/QIE-Trading/pull/5) | QIE-AUD-100/200/308, resolución parcial; 511 tests y 186 subtests | A4 debe vincular `flat_by` al OMS y ejecutar el cierre |
 | 1 | A3: Risk Gateway obligatorio en preparación | Fusionado | [PR #6](https://github.com/RobyBaltaretu/QIE-Trading/pull/6) | QIE-AUD-600; E06 T01 queda REFUTA; 511 tests y 186 subtests | Sin estados de halt autenticados el dry-run operativo bloquea |
-| 1 | A6: presupuesto prospectivo y día de riesgo NY | En revisión | [PR #7](https://github.com/RobyBaltaretu/QIE-Trading/pull/7) | QIE-AUD-603; E06 T02/T16 REFUTA; QIE-AUD-605 parcial | Costes/spread/gaps reales requieren B1; settlement OMS requiere A5 |
+| 1 | A6: presupuesto prospectivo y día de riesgo NY | Fusionado | [PR #7](https://github.com/RobyBaltaretu/QIE-Trading/pull/7) | QIE-AUD-603; E06 T02/T16 REFUTA; QIE-AUD-605 parcial | Costes/spread/gaps reales requieren B1; settlement OMS requiere A5 |
+| 1 | FX: antigüedad, banda y gate visible | En revisión | [PR #8](https://github.com/RobyBaltaretu/QIE-Trading/pull/8) | QIE-AUD-504/609; E06 T07 REFUTA | ADR-018 pendiente, FX BCE no transaccional |
 | 1 | A2–A10 y correcciones auxiliares | Pendiente | Pendiente | C01–C05, C07–C09, C14 y hallazgos indicados en el handoff | A1 y discrepancia de política |
 | 1 | CHECKPOINT 1 | Pendiente | — | Informe `stage-1-report.md` y decisión escrita del propietario | Fase A completa |
 | 2 | B1–B7, D1–D2, X1, X4 | Bloqueado | — | CHECKPOINT 2 y protocolo B3 | Aprobación escrita de CHECKPOINT 1 |

@@ -23,17 +23,24 @@ class ReadinessRegistryTests(unittest.TestCase):
             try:
                 registry.record(connection, "DATASET", "CERTIFICATION_ELIGIBLE",
                                 digest, artifact, now)
+                registry.record(connection, "FX", "VERIFIED", digest, artifact,
+                                now, expires_at=now + datetime.timedelta(seconds=30))
                 registry.record(
                     connection, "STREAM", "HEALTHY", digest, artifact, now,
                     expires_at=now + datetime.timedelta(seconds=30),
                 )
                 flags = registry.external_flags(connection, True, True, now)
                 self.assertTrue(flags["dataset_ready"])
+                self.assertTrue(flags["fx_ready"])
                 self.assertTrue(flags["stream_ready"])
+                self.assertFalse(registry.external_flags(
+                    connection, True, True,
+                    now + datetime.timedelta(seconds=30))["fx_ready"])
                 later = registry.external_flags(
                     connection, True, True, now + datetime.timedelta(seconds=31),
                 )
                 self.assertFalse(later["stream_ready"])
+                self.assertFalse(later["fx_ready"])
                 self.assertTrue(registry.verify(connection))
             finally:
                 connection.close()

@@ -17,6 +17,9 @@ from typing import NamedTuple
 
 ECB_HISTORY_URL = "https://www.ecb.europa.eu/stats/eurofxref/eurofxref-hist.xml"
 SCHEMA = "qie.fx-rate.v1"
+MAX_AGE = datetime.timedelta(hours=96)
+MIN_EUR_PER_USD = Decimal("0.5")
+MAX_EUR_PER_USD = Decimal("1.5")
 
 
 class EcbFxError(ValueError):
@@ -96,10 +99,29 @@ def rate_at(snapshot, decision_at):
     decision_at = _utc(decision_at)
     if not isinstance(snapshot, FxSnapshot) or decision_at is None:
         raise EcbFxError("FX selection input is invalid")
-    eligible = [rate for rate in snapshot.rates if rate.available_at <= decision_at]
+    eligible = []
+    for rate in snapshot.rates:
+        event_at = _utc(getattr(rate, "event_at", None))
+        available_at = _utc(getattr(rate, "available_at", None))
+        if (not isinstance(rate, FxRate) or rate.schema_version != SCHEMA
+                or rate.base_currency != "USD" or rate.quote_currency != "EUR"
+                or event_at is None or available_at is None
+                or available_at < event_at or not isinstance(rate.source_hash, str)
+                or len(rate.source_hash) != 64):
+            raise EcbFxError("ECB rate provenance is invalid")
+        if available_at <= decision_at:
+            eligible.append(rate)
     if not eligible:
         raise EcbFxError("no point-in-time ECB rate is available")
-    return eligible[-1]
+    selected = max(eligible, key=lambda rate: rate.event_at)
+    try:
+        rate = Decimal(selected.quote_per_base)
+    except (InvalidOperation, TypeError) as exc:
+        raise EcbFxError("ECB rate is invalid") from exc
+    if (decision_at - selected.event_at >= MAX_AGE or not rate.is_finite()
+            or not MIN_EUR_PER_USD <= rate <= MAX_EUR_PER_USD):
+        raise EcbFxError("ECB rate is stale or outside the plausibility band")
+    return selected
 
 
 def fetch(sender, clock, timeout_seconds=15):
