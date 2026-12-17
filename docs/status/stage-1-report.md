@@ -5,6 +5,13 @@ La suite local del árbol 421465e suma 543 pruebas y 203 subpruebas correctas.
 Los ejercicios adversariales se ejecutan por separado y todavía encuentran defectos.
 Sin órdenes, datos de la reserva oficial ni cambios en el servicio desplegado.
 
+## Repeticion E06 tras verificar reservas
+
+[Salida E06 del PR #25](evidence/2026-12-17/E06-after-615.txt). Los 16 casos devuelven REFUTA.
+T12 bloquea el veredicto textual y T15 conserva tres reservas validas de doce. El
+libro de referencia no tiene autoridad paper ni sustituye los limites de cartera.
+Los resultados anteriores se conservan para comparar.
+
 ## Segunda repeticion de E09
 
 [Resultados de los PR #23 y #24](evidence/2026-12-17/E09-after-907.txt).
@@ -61,7 +68,7 @@ independientes. Los POST y DELETE de los ejercicios usan dobles de prueba.
 1. A2, A4 y A5. Probar paridad de salidas, supervisión continua, reinicio y cierre propio
    con evidencia de posición. Completar liquidación de parciales, costes, FX y valoración
    en tiempo real sin habilitar transporte de órdenes.
-2. A7 a A9. Cerrar T12, verificar el aislamiento del panel, proteger la
+2. A7 a A9. Verificar el aislamiento del panel, proteger la
    cabeza del historial contra reescritura y documentar recuperación. Probar permisos
    vinculados a la operación completa. El marcador de identidad del PR #20 no cubre FI08.
 3. A10. Revisar la procedencia de todos los caminos de certificación tras el recálculo
