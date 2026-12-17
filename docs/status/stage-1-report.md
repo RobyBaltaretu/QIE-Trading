@@ -5,6 +5,16 @@ La suite local del árbol 421465e suma 543 pruebas y 203 subpruebas correctas.
 Los ejercicios adversariales se ejecutan por separado y todavía encuentran defectos.
 Sin órdenes, datos de la reserva oficial ni cambios en el servicio desplegado.
 
+## Recuperacion y cierre propio en simulacion
+
+El PR #28 recupera una accion a 39,90 al recibir el acumulado junto con un
+ultimo fill de 0,5. Si faltan los acumulados, F06 conserva 0,5 hasta la
+reconciliacion REST. El PR #30 exige cantidad de salida explicita, posicion
+cero, identificador y limite. El ensayo compra a 40 y cierra a 39,99 con
+paridad y cinco centimos de costes. Resultado simulado de -6 centimos una
+sola vez tras reiniciar. Un fill tardio de una pata concurrente exige parada.
+La contabilidad de sombra no libera reservas paper ni alimenta certificacion.
+
 ## Supervisor continuo simulado
 
 El PR #27 comprueba el vencimiento de entrada, reinicio tras una pausa de mas
