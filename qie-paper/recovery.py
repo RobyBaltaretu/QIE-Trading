@@ -17,7 +17,7 @@ class RecoveryItem(NamedTuple):
 
 def reconcile_all(connection, config, credentials, sender, now, modules):
     results = []
-    terminal = {"PREPARED", "CANCELED", "REJECTED"}
+    terminal = {"PREPARED", "REJECTED"}
     for initial in modules["oms"].list_states(connection):
         if initial.status.value in terminal:
             continue
@@ -27,7 +27,16 @@ def reconcile_all(connection, config, credentials, sender, now, modules):
                 state.intent.intent_id, config, credentials, modules["oms"],
                 modules["alpaca_client"], connection, sender, now,
             )
-        if state.broker_order_id is not None and state.status.value not in {"CANCELED", "REJECTED"}:
+        # Regular US equity sessions fit within one UTC date.
+        if state.status.value == "CANCELED" and state.intent.expires_at.date() != now.astimezone(
+                state.intent.expires_at.tzinfo).date():
+            continue
+        if state.status.value in {"PENDING_CANCEL", "CANCELED"}:
+            state = modules["execution"].confirm_entry_cancel(
+                state.intent.intent_id, config, credentials, modules["oms"],
+                modules["alpaca_client"], connection, sender, now,
+            )
+        if state.broker_order_id is not None and state.status.value not in {"CANCELED", "REJECTED", "PENDING_CANCEL"}:
             state = modules["execution"].reconcile_bracket(
                 state.intent.intent_id, config, credentials, modules["oms"],
                 modules["alpaca_client"], modules["bracket_reconciliation"],

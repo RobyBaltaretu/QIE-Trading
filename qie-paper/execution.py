@@ -132,6 +132,7 @@ def reconcile_bracket(intent_id, config, credentials, oms_module, client_module,
             raise ExecutionError("nested order response does not match OMS entry")
         oms_module.reconcile(
             connection, intent_id, payload["id"], payload["status"], now,
+            payload.get("filled_qty"), payload.get("filled_avg_price"),
         )
         snapshot = bracket_module.parse(response.payload)
         return bracket_module.apply(connection, snapshot, oms_module, now)
@@ -145,13 +146,41 @@ def cancel_unfilled_entry(intent_id, config, credentials, oms_module,
     if (state.broker_order_id is None or state.status.value != "ACKNOWLEDGED"
             or state.filled_quantity != "0"):
         raise ExecutionError("only an acknowledged, unfilled QIE entry may be canceled")
+    oms_module.mark_cancel_requested(connection, intent_id, now)
     response = client_module.execute(
         config, credentials,
         client_module.cancel_order_request(state.broker_order_id), sender,
     )
     if response.status_code not in {200, 202, 204}:
         raise ExecutionError("paper cancellation was not acknowledged")
-    oms_module.reconcile(
-        connection, intent_id, state.broker_order_id, "canceled", now,
+    # Alpaca's DELETE acknowledgement only starts cancellation. A fill can
+    # still arrive before the broker confirms a terminal state.
+    return oms_module.get_state(connection, intent_id)
+
+
+def confirm_entry_cancel(intent_id, config, credentials, oms_module,
+                         client_module, connection, sender, now):
+    state = oms_module.get_state(connection, intent_id)
+    if state.status.value not in {"PENDING_CANCEL", "CANCELED"} or state.broker_order_id is None:
+        raise ExecutionError("entry cancellation is not pending")
+    response = client_module.execute(
+        config, credentials,
+        client_module.order_by_id_request(state.broker_order_id), sender,
     )
+    payload = response.payload
+    if (not isinstance(payload, dict) or payload.get("id") != state.broker_order_id
+            or payload.get("client_order_id") != state.intent.client_order_id):
+        raise ExecutionError("cancel confirmation does not match QIE entry")
+    broker_status = payload.get("status")
+    if broker_status in {"new", "accepted", "pending_new", "pending_cancel"}:
+        if state.status.value == "CANCELED" or payload.get("filled_qty", "0") != "0":
+            raise ExecutionError("inconsistent cancellation evidence")
+        return state
+    if broker_status not in {"pending_cancel", "canceled", "expired",
+                             "partially_filled", "filled", "rejected"}:
+        raise ExecutionError("cancel confirmation has an unsupported status")
+    if payload.get("filled_qty") is None:
+        raise ExecutionError("cancel confirmation lacks cumulative quantity")
+    oms_module.reconcile(connection, intent_id, state.broker_order_id,
+                         broker_status, now, payload["filled_qty"], payload.get("filled_avg_price"))
     return oms_module.get_state(connection, intent_id)
