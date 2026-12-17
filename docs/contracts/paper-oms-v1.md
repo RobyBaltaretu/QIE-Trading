@@ -71,3 +71,14 @@ Para una accion, ambos recalculan el nocional en centimos EUR (HALF_UP) y el rie
 (CEILING del stop mas el mayor entre 25 % del stop y dos ticks, mas 5 centimos de costes).
 Una diferencia de un centimo bloquea la entrada. El hash identifica la fuente, su
 autenticidad y vigencia se verifican por separado antes de la autorizacion operativa.
+
+## QIE-AUD-610 / continuidad del estado
+
+El operador usa la carpeta de datos locales del perfil del sistema. Una ruta alternativa
+o redirigida bloquea la apertura. La primera apertura sin eventos OMS registra el mismo
+identificador aleatorio en OMS y riesgo. Si hay actividad OMS sin marcador o falta una
+de las identidades, detener el arranque y reconciliar la pareja con las evidencias del
+broker antes de restaurar una copia coherente. No borrar archivos ni regenerar el marcador.
+El kill switch puede escribir la parada independientemente del estado del OMS.
+La identidad detecta sustituciones de un solo libro. Una copia antigua de ambos o la
+reescritura del historial exige un anclaje externo de la cabeza, pendiente.
