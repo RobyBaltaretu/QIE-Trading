@@ -139,7 +139,7 @@ def _decide(db, state, window, close, now, obs):
 
 
 def run_session(db, oms, session_open, session_close, observations, stop, *,
-                clock=lambda: dt.datetime.now(dt.timezone.utc), monotonic=time.monotonic):
+                accounting=None, clock=lambda: dt.datetime.now(dt.timezone.utc), monotonic=time.monotonic):
     """Shadow loop for one verified session. Read cached observations, never send orders."""
     db.execute("""CREATE TABLE IF NOT EXISTS shadow_heartbeat(
         session_close TEXT PRIMARY KEY, checked_at TEXT NOT NULL, health TEXT NOT NULL,
@@ -163,6 +163,7 @@ def run_session(db, oms, session_open, session_close, observations, stop, *,
         if previous_tick is not None and not 0 <= started - previous_tick <= 5:
             missed = True
         actions = {}
+        pending = False
         for (intent_id,) in db.execute("SELECT DISTINCT intent_id FROM paper_oms_events").fetchall():
             try:
                 state = oms.get_state(db, intent_id)
@@ -176,12 +177,17 @@ def run_session(db, oms, session_open, session_close, observations, stop, *,
                     observation = None
                 action, _ = supervise(db, oms, intent_id, session_open, session_close, now, observation)
                 actions[intent_id] = action
+                if Decimal(state.filled_quantity):
+                    status = (accounting.observe(db, oms, intent_id, action, observation, now)
+                              if accounting is not None else "UNAVAILABLE")
+                    if status != "SETTLED":
+                        pending = True
             except (ValueError, ArithmeticError, TypeError, AttributeError, KeyError):
                 actions[intent_id] = "INVALID_STATE"
         elapsed = monotonic() - started
         blocked = (missed or not 0 <= elapsed <= 5 or
                    any(a in {"INVALID_STATE", "KILL_SWITCH"} for a in actions.values()))
-        if now >= session_close and any(a not in {"FLAT", "ENTRY_TERMINAL"} for a in actions.values()):
+        if now >= session_close and (pending or any(a not in {"FLAT", "ENTRY_TERMINAL"} for a in actions.values())):
             blocked = True
         health = "BLOCKED" if blocked else ("COMPLETE" if now >= session_close else "RUNNING")
         written = db.execute("""INSERT INTO shadow_heartbeat VALUES(?,?,?,?)

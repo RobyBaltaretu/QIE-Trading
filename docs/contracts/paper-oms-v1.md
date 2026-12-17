@@ -120,3 +120,16 @@ cierre de mercado, posicion cero y ninguna orden restante. Si una pata se
 ejecuta despues de emitir la salida, se exige reconciliacion con parada.
 settle_shadow_close persiste solo en shadow_settlements con identificadores
 unicos de ejecucion e intent. No modifica saldos, reservas ni permisos paper.
+
+## Supervisión contable de investigación
+
+Cada iteración de run_session con posición ejecutada necesita ShadowAccounting
+para completar la sesión. Las cachés de FX y pruebas de ejecución se indexan por
+intent_id. La marca en céntimos EUR usa el bid observado hace 0 a 5 segundos,
+la cantidad restante conciliada y el cambio validado. Es bruta, sin tasas de salida
+hipotéticas. El consumidor debe comprobar quote_at y checked_at antes de mostrarla.
+UNAVAILABLE, PENDING y SETTLED carecen de marca abierta. FLAT por sí solo no
+acredita liquidación. Al cierre se exige la prueba de cada ejecución, incluidos
+costes explícitos, aunque sean cero. Las salidas bracket usan el mismo cálculo que
+el ledger de riesgo. Cierre propio y bracket escriben solo en la base de simulación.
+Se valida cada ID, también los parciales previos. Un conflicto bloquea la sesión.

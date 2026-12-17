@@ -129,3 +129,18 @@ Tras el informe definitivo y aprobación escrita vendrán validación de datos, 
 y protocolo B3. Solo un B3 positivo y la decisión del propietario permiten construir la
 cadena en vivo. Después se exigen cinco sesiones sin envío y autorización específica
 por operación para las veinte sesiones paper supervisadas.
+
+
+## Revisión A5 posterior al PR #33
+
+La simulación separa FLAT y SETTLED. En la regresión se compra una acción a 40,
+se venden 0,4 a 39,10 y 0,6 a 39,15. Con FX sintético 1 y costes 0,05 EUR, el
+resultado es -0,92 EUR una vez tras dos reinicios. La marca al bid 39,50 para
+0,6 acciones es -0,30 EUR y deja de estar disponible al caducar. Sin prueba de
+costes la sesión termina bloqueada. Esto no demuestra rentabilidad ni fills reales.
+
+Nueva ejecución E06 antes y después con 16 REFUTA. E09 FI08 detecta borrado
+y reescritura con ancla independiente. FI02 falla y FI04 degrada recuperación.
+E07 R1 y R4 siguen abiertos. R3 arroja cero dobles propietarios en diez ensayos.
+E04 F15 solo genera cierre simulado. F16 imprime un veredicto fijo que contradice
+la observación de rechazo de la tercera reserva. No usar esa etiqueta como evidencia.

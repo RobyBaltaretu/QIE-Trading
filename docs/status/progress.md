@@ -7,6 +7,7 @@ Auditoría fusionada a `main`: `0073aefabb30a09a0d4f44a655576b3de8b42e5e`.
 
 | Etapa | Iniciativa | Estado | PR | IDs / criterio | Bloqueo |
 |---|---|---|---|---|---|
+| 1 | A5 contabilidad del supervisor simulado | [CI](https://github.com/RobyBaltaretu/QIE-Trading/pull/34/checks) | [PR #34](https://github.com/RobyBaltaretu/QIE-Trading/pull/34) | QIE-AUD-405/402 parciales. Marca en EUR, liquidación de parciales y cierre propio tras reinicio | Falta la cadena de datos operativa y paridad completa |
 | 0 | E1a: contrato del repositorio QIE y limpieza de dashboard | Fusionado | [PR #1](https://github.com/RobyBaltaretu/QIE-Trading/pull/1) | QIE-AUD-911; 608 tests y 95 subtests verdes | — |
 | 0 | E4: CI pytest y build reproducible del frontend | Fusionado | [PR #2](https://github.com/RobyBaltaretu/QIE-Trading/pull/2) | QIE-AUD-911, QIE-AUD-912 (CI/build); tres jobs verdes | — |
 | 1 | A1: retirar ruta heredada de órdenes | Fusionado | [PR #3](https://github.com/RobyBaltaretu/QIE-Trading/pull/3) | QIE-AUD-604, 705, 800, 905; 801 parcial | Gate operativo A2–A9 sigue pendiente |
