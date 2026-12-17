@@ -32,7 +32,7 @@ class FakeDpapi:
 class OwnerPermitCliTests(unittest.TestCase):
     def test_interactive_exact_approval_writes_a_signed_short_lived_permit(self):
         with tempfile.TemporaryDirectory() as temporary:
-            root = os.path.join(temporary, "runtime")
+            root = os.path.join(os.path.realpath(temporary), "runtime")
             os.makedirs(root)
             ledger.connect(os.path.join(root, "risk.sqlite3")).close()
             now = datetime.datetime.now(datetime.timezone.utc)
@@ -49,6 +49,7 @@ class OwnerPermitCliTests(unittest.TestCase):
             finally:
                 connection.close()
             modules = cli._modules()
+            modules["runtime"].default_root = lambda: root
             modules["secret_store"] = FakeDpapi
             phrase = "AUTORIZO PAPER QIE %s" % recommendation_hash[:12]
             with (mock.patch.object(cli, "_modules", return_value=modules),

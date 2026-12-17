@@ -19,6 +19,37 @@ NOW = datetime.datetime(2026, 12, 1, 15, tzinfo=datetime.timezone.utc)
 
 
 class RuntimeTests(unittest.TestCase):
+    def test_operator_root_ignores_environment_and_refuses_alternate(self):
+        fixed = runtime.default_root()
+        with tempfile.TemporaryDirectory() as other, mock.patch.dict(
+                os.environ, {"LOCALAPPDATA": other, "HOME": other}):
+            self.assertEqual(runtime.default_root(), fixed)
+            self.assertEqual(runtime.operator_root(None), fixed)
+            with self.assertRaisesRegex(runtime.RuntimeError, "alternate"):
+                runtime.operator_root(other)
+
+    def test_fresh_risk_file_with_same_policy_cannot_replace_bound_ledger(self):
+        with tempfile.TemporaryDirectory() as root:
+            item = runtime.open_runtime(root, oms, reservations, risk, audit, performance)
+            try:
+                risk.activate_kill_switch(item.risk, "test", NOW)
+            finally:
+                runtime.close_runtime(item)
+            path = os.path.join(root, "risk.sqlite3")
+            original = path + ".original"
+            os.rename(path, original)
+            risk.connect(path).close()
+            with self.assertRaisesRegex(runtime.RuntimeError, "identity mismatch"):
+                runtime.open_runtime(root, oms, reservations, risk, audit, performance)
+            with self.assertRaisesRegex(runtime.RuntimeError, "identity mismatch"):
+                runtime.open_read_runtime(root)
+            os.replace(original, path)
+            restored = runtime.open_runtime(root, oms, reservations, risk, audit, performance)
+            try:
+                self.assertTrue(risk.state(restored.risk, NOW).kill_switch)
+            finally:
+                runtime.close_runtime(restored)
+
     def test_owner_gate_stays_closed_pending_replacement_adr(self):
         with tempfile.TemporaryDirectory() as temporary, \
                 mock.patch.object(operator_cli, "_credentials_ready", return_value=True):
