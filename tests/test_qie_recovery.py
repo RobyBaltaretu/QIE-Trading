@@ -22,9 +22,9 @@ class RecoveryTests(unittest.TestCase):
         release = oms.RecommendationRelease(
             "qie.recommendation-release.v1", "rec", "a" * 64,
             "ORB_LONG_V1", "TEST", "LONG", NOW,
-            NOW + datetime.timedelta(minutes=5), "40", "39", "42", "1",
+            NOW + datetime.timedelta(minutes=5), "40", "39.24", "42", "1",
             100, 4000, "b" * 64, "c" * 64, "reservation",
-            "READY_FOR_OWNER_PAPER_APPROVAL",
+            "READY_FOR_OWNER_PAPER_APPROVAL", "1", "d" * 64,
         )
         permit = oms.create_owner_permit(
             release.recommendation_hash,
@@ -55,7 +55,7 @@ class RecoveryTests(unittest.TestCase):
                          "filled_qty": "0", "filled_avg_price": None,
                          "status": "new", "group_id": "group-123",
                          "group_role": "stop_loss", "limit_price": None,
-                         "stop_price": "39"},
+                         "stop_price": "39.24"},
                     ]
                     payload = {"id": "entry-123", "status": "filled",
                                "client_order_id": intent.client_order_id,

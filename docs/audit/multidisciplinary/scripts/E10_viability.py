@@ -49,8 +49,9 @@ def replay_at(price):
 
 def card_at(price, fx_eur_per_usd):
     now = datetime.datetime(2026, 12, 1, 15, tzinfo=UTC)
-    notional_minor = int(round(price * fx_eur_per_usd * 100))
-    risk_minor = int(round(price * 0.01 * fx_eur_per_usd * 100))
+    from decimal import Decimal
+    risk_minor, notional_minor = recommendation._sizing.paper_amounts(
+        Decimal(str(price)), Decimal(str(round(price * 0.99, 4))), str(fx_eur_per_usd))
     item = recommendation.RecommendationInput(
         recommendation_id="e10", strategy_id="ORB_LONG_V1", symbol="X", side="LONG", decision_at=now,
         expires_at=now + datetime.timedelta(minutes=5), entry_price=str(price),
@@ -61,7 +62,7 @@ def card_at(price, fx_eur_per_usd):
         cost_stress_passed=True, regime="UPWARD_TREND", regime_hash="c" * 64,
         market_snapshot_hash="d" * 64, feature_vector_hash="e" * 64, risk_verdict="PASS_RESEARCH",
         risk_decision_hash="f" * 64, sizing_hash="1" * 64, reservation_id="r", data_fresh=True,
-        session_open=True, paper_program_authorized=True, paper_authorization_hash="2" * 64)
+        session_open=True, paper_program_authorized=True, paper_authorization_hash="2" * 64, eur_per_usd=str(fx_eur_per_usd), fx_source_hash="d" * 64)
     c = recommendation.build_card(item, now)
     return c.status.value, list(c.reasons)
 

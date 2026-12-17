@@ -135,7 +135,7 @@ def prepare(proposal, sizing_request, risk_policy, fx_rate, reservation_connecti
         proposal.regime, proposal.regime_hash, proposal.market_snapshot_hash,
         proposal.feature_vector_hash, gateway_decision.verdict.value, risk_decision_hash,
         sizing_hash, reservation_id, now < gateway_decision.expires_at,
-        gateway_snapshot.session_open, False, None,
+        gateway_snapshot.session_open, False, None, str(fx_rate.quote_per_base), fx_rate.source_hash,
     )
     card = modules["recommendation"].build_card(item, now, preview_only=True)
     release = modules["recommendation"].release_for_paper(card, preview_only=True)

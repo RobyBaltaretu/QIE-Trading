@@ -55,13 +55,13 @@ def report(fid, title, observed, verdict):
     print("[%s] %s\n    observed: %s\n    verdict:  %s" % (fid, title, observed, verdict))
 
 
-def release(rec_hash="a" * 64, qty="1", entry="40", stop="39.2", target="41.2",
+def release(rec_hash="a" * 64, qty="1", entry="40", stop="39.4", target="41.2",
             minutes=5, notional=4000):
     return oms.RecommendationRelease(
         "qie.recommendation-release.v1", "rec", rec_hash, "ORB_LONG_V1", "TEST",
         "LONG", NOW, NOW + datetime.timedelta(minutes=minutes), entry, stop, target,
         qty, 80, notional, "b" * 64, "c" * 64, "reservation",
-        "READY_FOR_OWNER_PAPER_APPROVAL",
+        "READY_FOR_OWNER_PAPER_APPROVAL", "1", "d" * 64,
     )
 
 
@@ -391,7 +391,7 @@ def nested_entry(intent, stop_status="held", with_group=True):
     target = dict(base, id="broker-target-1", client_order_id="alpaca-target",
                   limit_price="41.2", stop_price=None, status="new")
     stop = dict(base, id="broker-stop-1", client_order_id="alpaca-stop",
-                limit_price=None, stop_price="39.2", status=stop_status)
+                limit_price=None, stop_price="39.4", status=stop_status)
     if with_group:
         target["group_role"], stop["group_role"] = "take_profit", "stop_loss"
     payload = {"id": "broker-entry-1", "client_order_id": intent.client_order_id,
@@ -544,7 +544,7 @@ def f16_reservation_expiry():
 
 
 def f17_subpenny():
-    item = release(entry="40.123", stop="39.2051", target="41.2")
+    item = release(entry="40.123", stop="39.5231", target="41.2", notional=4012)
     intent = oms.build_intent(item, permit(item), NOW, PERMIT_KEY)
     payload = oms.alpaca_bracket_payload(intent)
     report("F17", "precios sub-penny en recomendacion",

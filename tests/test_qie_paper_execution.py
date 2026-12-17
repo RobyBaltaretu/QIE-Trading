@@ -21,8 +21,8 @@ def release():
     return oms.RecommendationRelease(
         "qie.recommendation-release.v1", "rec", "a" * 64,
         "ORB_LONG_V1", "TEST", "LONG", NOW,
-        NOW + datetime.timedelta(minutes=5), "40", "39.2", "41.2", "1",
-        80, 4000, "b" * 64, "c" * 64, "reservation", "READY_FOR_OWNER_PAPER_APPROVAL",
+        NOW + datetime.timedelta(minutes=5), "40", "39.4", "41.2", "1",
+        80, 4000, "b" * 64, "c" * 64, "reservation", "READY_FOR_OWNER_PAPER_APPROVAL", "1", "d" * 64,
     )
 
 
@@ -183,7 +183,7 @@ class ExecutionTests(unittest.TestCase):
                  "symbol": "TEST", "side": "sell", "qty": "1",
                  "filled_qty": "0", "filled_avg_price": None, "status": "held",
                  "group_id": "group-1", "group_role": "stop_loss",
-                 "limit_price": None, "stop_price": "39.2"},
+                 "limit_price": None, "stop_price": "39.4"},
             ]
             payload = {"id": "broker-entry-1", "client_order_id": state.intent.client_order_id,
                        "status": "new",
