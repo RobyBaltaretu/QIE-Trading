@@ -5,6 +5,15 @@ La suite local del árbol 421465e suma 543 pruebas y 203 subpruebas correctas.
 Los ejercicios adversariales se ejecutan por separado y todavía encuentran defectos.
 Sin órdenes, datos de la reserva oficial ni cambios en el servicio desplegado.
 
+## Supervisor continuo simulado
+
+El PR #27 comprueba el vencimiento de entrada, reinicio tras una pausa de mas
+de cinco segundos, cierre anticipado y falta de confirmacion a dos minutos del cierre.
+El bucle registra las acciones y la salud en SQLite sin enviar ordenes. La prueba
+de cierre usa un simulador que confirma las cancelaciones y la venta. No acredita
+un cierre ejecutado por el broker. Falta integrar observaciones verificadas y
+reconciliar el cierre propio antes de declarar completada la etapa.
+
 ## Liquidacion parcial de una salida de una accion
 
 El ensayo del PR #26 compra una accion a 40 y vende 0,4 a 39,10 y 0,6 a 39,15.

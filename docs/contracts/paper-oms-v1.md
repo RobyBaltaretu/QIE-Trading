@@ -93,3 +93,13 @@ hasta conciliar cantidad, promedio y todas las ejecuciones en la misma sesion.
 El ledger usa como clave el ultimo execution_id y verifica todos los anteriores bajo
 el bloqueo de escritura. Se redondea una vez el neto agregado hacia menos infinito.
 El cierre propio y las discrepancias REST/stream requieren reconciliacion independiente.
+
+## QIE-AUD-402/602 / supervision en simulacion
+
+El preflight rechaza entradas con caducidad posterior al cierre menos 15 minutos.
+run_session recibe un calendario y observaciones en memoria, revisa el OMS cada
+segundo y persiste shadow_heartbeat. Una pausa de mas de cinco segundos bloquea
+la sesion. A cinco minutos del cierre solicita cancelar las patas y espera
+confirmacion antes de simular la venta limitada. Sin confirmacion de posicion
+cero a dos minutos del cierre registra una parada simulada. Ninguna accion
+de esta tabla se entrega al broker. El bucle no arranca con el panel.
