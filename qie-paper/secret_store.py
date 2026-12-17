@@ -70,11 +70,20 @@ def default_path(environment=None):
     return os.path.join(root, "QIE", "secrets", "alpaca-paper.dpapi")
 
 
+def _validate_pair(key_id, secret_key):
+    if (not isinstance(key_id, str) or not key_id.strip().startswith("PK")
+            or len(key_id.strip()) <= 2 or not isinstance(secret_key, str)
+            or not secret_key.strip()
+            or any(not 33 <= ord(ch) <= 126 for ch in key_id.strip() + secret_key.strip())):
+        raise SecretStoreError("expected paper credentials with a PK key ID")
+
+
 def save(path, key_id, secret_key, protect=_dpapi_protect):
     if (not isinstance(key_id, str) or not key_id.strip()
             or not isinstance(secret_key, str) or not secret_key.strip()
             or not callable(protect)):
         raise SecretStoreError("paper credentials are incomplete")
+    _validate_pair(key_id, secret_key)
     path = os.path.abspath(os.fspath(path))
     payload = json.dumps({
         "schema_version": SCHEMA,
@@ -118,13 +127,18 @@ def load(path, credentials_type, unprotect=_dpapi_unprotect):
     except OSError as exc:
         raise SecretStoreError("paper secret store is unreadable") from exc
     try:
-        payload = json.loads(unprotect(encrypted).decode("utf-8"))
+        decrypted = unprotect(encrypted)
+        if not isinstance(decrypted, bytes):
+            raise SecretStoreError("invalid decrypted payload type")
+        payload = json.loads(decrypted.decode("utf-8"))
     except (UnicodeDecodeError, json.JSONDecodeError, KeyError) as exc:
         raise SecretStoreError("paper secret store is invalid") from exc
-    if (set(payload) != {"schema_version", "key_id", "secret_key", "trading_host"}
+    if (not isinstance(payload, dict)
+            or set(payload) != {"schema_version", "key_id", "secret_key", "trading_host"}
             or payload["schema_version"] != SCHEMA
             or payload["trading_host"] != "paper-api.alpaca.markets"):
         raise SecretStoreError("paper secret identity is invalid")
+    _validate_pair(payload["key_id"], payload["secret_key"])
     return credentials_type(payload["key_id"], payload["secret_key"])
 
 

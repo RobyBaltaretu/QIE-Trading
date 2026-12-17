@@ -625,9 +625,9 @@ def fi13_secret_store():
     obs = {}
     try:
         secret_store.save(os.path.join(folder, "s.dpapi"), "PKX", "Y")
-        obs["save_default_linux"] = "saved (!)"
+        obs["save_default"] = "saved"
     except secret_store.SecretStoreError as exc:
-        obs["save_default_linux"] = "refused: %s" % exc
+        obs["save_default"] = "refused: %s" % exc
     obs["files_after"] = os.listdir(folder)
     try:
         operator_access.ensure(os.path.join(folder, "op.dpapi"), secret_store)
@@ -648,13 +648,13 @@ def fi13_secret_store():
             obs["load_" + label] = "SecretStoreError"
         except Exception as exc:
             obs["load_" + label] = "uncaught %s" % type(exc).__name__
-    # live-looking key ID with paper host is accepted (no prefix check)
+    # A paper host alone does not establish a paper credential.
     good = json.dumps({"schema_version": secret_store.SCHEMA, "key_id": "AKLIVEKEY",
                        "secret_key": "s", "trading_host": "paper-api.alpaca.markets"}).encode()
     try:
         secret_store.load(path, config.Credentials, unprotect=lambda d: good)
         obs["live_prefix_key_accepted"] = True
-    except Exception:
+    except secret_store.SecretStoreError:
         obs["live_prefix_key_accepted"] = False
     # repr / str of credentials must not leak
     obs["repr_leak"] = "fake-secret" in repr(CREDS) or "fake-secret" in str(CREDS)
@@ -664,8 +664,18 @@ def fi13_secret_store():
     except Exception as exc:
         obs["401_message_leak"] = "fake-secret" in str(exc)
         obs["401_class"] = type(exc).__name__
-    ok = obs["save_default_linux"].startswith("refused") and not obs["repr_leak"]
-    record("FI-13", "Secret store DPAPI en Linux, cargas malformadas, credenciales inválidas",
+    if os.name == "nt":
+        def pair(key_id, secret):
+            return key_id == "PKX" and secret == "Y"
+        platform_ok = (obs["save_default"] == "saved"
+                       and secret_store.load(os.path.join(folder, "s.dpapi"), pair)
+                       and obs["operator_access_ensure"] == "created")
+    else:
+        platform_ok = obs["save_default"].startswith("refused") and not obs["files_after"]
+    ok = (platform_ok and not obs["repr_leak"] and obs.get("401_message_leak") is False
+          and not obs["live_prefix_key_accepted"] and not obs["verify_without_store"]
+          and all(obs["load_" + name] == "SecretStoreError" for name in ("int", "list", "live_host")))
+    record("FI-13", "DPAPI, malformed payloads, credential validation and redaction",
            "fail-closed sin persistir secretos en claro; errores controlados",
            json.dumps(obs), "PASS" if ok else "FAIL")
 

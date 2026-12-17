@@ -5,6 +5,14 @@ La suite local del árbol 421465e suma 543 pruebas y 203 subpruebas correctas.
 Los ejercicios adversariales se ejecutan por separado y todavía encuentran defectos.
 Sin órdenes, datos de la reserva oficial ni cambios en el servicio desplegado.
 
+## Actualizacion posterior al corte inicial
+
+[Repeticion E09 tras QIE-AUD-913](evidence/2026-12-17/E09-after-913.txt).
+FI13 pasa en Windows con un secreto sintetico cifrado y recuperado por DPAPI.
+Se exige PK al cargar y guardar en el almacen. En otros sistemas se exige rechazo sin
+persistencia. Los datos no estructurados producen SecretStoreError. Las cadenas Python
+siguen sin garantia de borrado en memoria. Siguen fallando FI02, FI06 y FI08.
+
 ## Evidencia reproducible
 
 Desde la raíz, ejecutar cada script con Python 3.12 y la opción -I, en un entorno de
@@ -45,7 +53,7 @@ independientes. Los POST y DELETE de los ejercicios usan dobles de prueba.
 1. A2, A4 y A5. Probar paridad de salidas, supervisión continua, reinicio y cierre propio
    con evidencia de posición. Completar liquidación de parciales, costes, FX y valoración
    en tiempo real sin habilitar transporte de órdenes.
-2. A7 a A9. Cerrar T12, FI06 y FI13, verificar el aislamiento del panel, proteger la
+2. A7 a A9. Cerrar T12 y FI06, verificar el aislamiento del panel, proteger la
    cabeza del historial contra reescritura y documentar recuperación. Probar permisos
    vinculados a la operación completa. El marcador de identidad del PR #20 no cubre FI08.
 3. A10. Revisar la procedencia de todos los caminos de certificación tras el recálculo
