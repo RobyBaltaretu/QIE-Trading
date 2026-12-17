@@ -185,20 +185,23 @@ def _hash(value):
     return hashlib.sha256(_canonical(value).encode("utf-8")).hexdigest()
 
 
-def _permit_mac(key, recommendation_hash, approved_at, expires_at, nonce):
+def _permit_mac(key, release, approved_at, expires_at, nonce):
     if not isinstance(key, bytes) or len(key) < 32:
         raise OmsError("owner permit signing key is unavailable")
+    if not all(hasattr(release, name) for name in RecommendationRelease._fields):
+        raise OmsError("complete owner permit release required")
     payload = _canonical({
-        "recommendation_hash": recommendation_hash,
+        "release": {name: getattr(release, name) for name in RecommendationRelease._fields},
         "approved_at": approved_at,
         "expires_at": expires_at,
         "nonce": nonce,
     }).encode("utf-8")
-    return hmac.new(key, b"QIE/owner-permit/v2:" + payload, hashlib.sha256).hexdigest()
+    return hmac.new(key, b"QIE/owner-permit/v3:" + payload, hashlib.sha256).hexdigest()
 
 
-def create_owner_permit(recommendation_hash, reply, approved_at, permit_key,
+def create_owner_permit(release, reply, approved_at, permit_key,
                         ttl_seconds=300, nonce=None):
+    recommendation_hash = getattr(release, "recommendation_hash", None)
     approved_at = _utc(approved_at)
     if not _is_hash(recommendation_hash) or approved_at is None:
         raise OmsError("owner permit provenance is invalid")
@@ -214,7 +217,7 @@ def create_owner_permit(recommendation_hash, reply, approved_at, permit_key,
     expires = approved_at + datetime.timedelta(seconds=ttl_seconds)
     return OwnerPermit(
         recommendation_hash, approved_at, expires, nonce,
-        _permit_mac(permit_key, recommendation_hash, approved_at, expires, nonce),
+        _permit_mac(permit_key, release, approved_at, expires, nonce),
     )
 
 
@@ -236,7 +239,7 @@ def build_intent(release, permit, now, permit_key, *, preview_only=False):
             or not re.fullmatch(r"[0-9a-f]{32}", permit.nonce)):
         raise OmsError("owner permit identity is invalid")
     expected_approval_hash = _permit_mac(
-        permit_key, release.recommendation_hash, approved_at,
+        permit_key, release, approved_at,
         permit_expires, permit.nonce,
     )
     if (not _is_hash(permit.approval_hash)

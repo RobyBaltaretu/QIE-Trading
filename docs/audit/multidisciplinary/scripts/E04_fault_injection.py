@@ -67,7 +67,7 @@ def release(rec_hash="a" * 64, qty="1", entry="40", stop="39.4", target="41.2",
 
 def permit(item):
     return oms.create_owner_permit(
-        item.recommendation_hash, "AUTORIZO PAPER QIE %s" % item.recommendation_hash[:12],
+        item, "AUTORIZO PAPER QIE %s" % item.recommendation_hash[:12],
         NOW, PERMIT_KEY)
 
 

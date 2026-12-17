@@ -485,17 +485,13 @@ def main(argv=None):
             print(json.dumps(result, sort_keys=True, indent=2))
             return 0
         if args.command == "owner-permit-issue":
-            candidate = modules["reservations"].permit_candidate(
-                item.reservations, args.recommendation_hash, now,
+            release = modules["reservations"].permit_release(
+                item.reservations, args.recommendation_hash, now, modules["oms"],
             )
             if not sys.stdin.isatty():
                 raise ValueError("owner permit requires an interactive terminal")
-            print(json.dumps({"recommendation_hash": candidate["recommendation_hash"],
-                              "reservation_id": candidate["reservation_id"],
-                              "risk_eur": candidate["risk_minor"] / 100,
-                              "notional_eur": candidate["notional_minor"] / 100,
-                              "entry_expires_at": candidate["expires_at"]}, sort_keys=True))
-            phrase = "AUTORIZO PAPER QIE %s" % candidate["recommendation_hash"][:12]
+            print(modules["oms"]._canonical(release))
+            phrase = "AUTORIZO PAPER QIE %s" % release.recommendation_hash[:12]
             reply = input("Escribe exactamente '%s' para una orden paper: " % phrase)
             if reply != phrase:
                 raise ValueError("owner did not approve this exact paper recommendation")
@@ -503,8 +499,9 @@ def main(argv=None):
             modules["owner_permit_secret"].ensure(key_path, modules["secret_store"])
             key = modules["owner_permit_secret"].load(key_path, modules["secret_store"])
             permit = modules["oms"].create_owner_permit(
-                candidate["recommendation_hash"], reply, now, key,
+                release, reply, datetime.datetime.now(datetime.timezone.utc), key,
             )
+            modules["oms"].build_intent(release, permit, permit.approved_at, key)
             permit_path = os.path.join(runtime_root, "owner-permit-" + permit.nonce + ".dpapi")
             descriptor = os.open(permit_path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
             with os.fdopen(descriptor, "wb") as target:

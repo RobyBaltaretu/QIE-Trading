@@ -27,7 +27,7 @@ class BracketReconciliationTests(unittest.TestCase):
         self.connection = oms.connect(os.path.join(self.temp.name, "oms.sqlite3"))
         item = release()
         permit = oms.create_owner_permit(
-            item.recommendation_hash,
+            item,
             "AUTORIZO PAPER QIE %s" % item.recommendation_hash[:12], NOW, PERMIT_KEY,
         )
         self.intent = oms.build_intent(item, permit, NOW, PERMIT_KEY)

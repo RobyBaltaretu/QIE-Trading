@@ -162,3 +162,12 @@ entrada. La cuarta regresión demuestra un fallo de tamaño independiente. A 10 
 y 60 USD de techo, antes se compraban seis acciones. Ahora se permite una.
 Invalidar resultados anteriores para selección de estrategias. El experimento
 sintético E01 no evalúa ventaja estadística ni toca el holdout oficial.
+
+## Revisión A8 del alcance del permiso
+
+El MAC anterior permitía sustituir símbolo, objetivo, reserva, certificado,
+origen FX, estrategia o caducidad sin cambiar recommendation_hash. El test
+nuevo fallaba en siete de siete mutaciones. Ahora se rechazan todas y un MAC
+v2 reconstruido con la clave correcta. FI05 ejercita el cambio de símbolo y
+verifica todos sus rechazos. Los dos POST contados por FI05 son de un doble
+en memoria para dos casos distintos. No hay peticiones de órdenes al broker.

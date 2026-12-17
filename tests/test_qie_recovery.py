@@ -27,7 +27,7 @@ class RecoveryTests(unittest.TestCase):
             "READY_FOR_OWNER_PAPER_APPROVAL", "1", "d" * 64,
         )
         permit = oms.create_owner_permit(
-            release.recommendation_hash,
+            release,
             "AUTORIZO PAPER QIE %s" % release.recommendation_hash[:12], NOW, PERMIT_KEY,
         )
         intent = oms.build_intent(release, permit, NOW, PERMIT_KEY)

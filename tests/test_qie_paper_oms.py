@@ -40,7 +40,7 @@ def release(**overrides):
 def permit(item=None):
     item = item or release()
     reply = "AUTORIZO PAPER QIE %s" % item.recommendation_hash[:12]
-    return oms.create_owner_permit(item.recommendation_hash, reply, NOW, PERMIT_KEY)
+    return oms.create_owner_permit(item, reply, NOW, PERMIT_KEY)
 
 
 class PaperOmsTests(unittest.TestCase):
@@ -63,10 +63,31 @@ class PaperOmsTests(unittest.TestCase):
             with self.subTest(**changes), self.assertRaises(oms.OmsError):
                 self.intent(release(**changes))
 
+    def test_permit_cannot_move_to_another_order_with_same_recommendation_hash(self):
+        item = release()
+        signed = permit(item)
+        for changes in (dict(symbol="OTHER"), dict(target_price="41.50"),
+                        dict(reservation_id="different"), dict(certification_hash="f" * 64),
+                        dict(fx_source_hash="e" * 64), dict(strategy_id="OTHER"),
+                        dict(expires_at=NOW + datetime.timedelta(hours=1))):
+            with self.subTest(**changes), self.assertRaisesRegex(oms.OmsError, "integrity"):
+                oms.build_intent(item._replace(**changes), signed, NOW, PERMIT_KEY)
+
+    def test_old_hash_only_mac_is_invalid(self):
+        import hmac
+        item = release()
+        signed = permit(item)
+        payload = oms._canonical(dict(recommendation_hash=item.recommendation_hash,
+                                      approved_at=signed.approved_at, expires_at=signed.expires_at,
+                                      nonce=signed.nonce)).encode()
+        old = hmac.new(PERMIT_KEY, b"QIE/owner-permit/v2:" + payload, "sha256").hexdigest()
+        with self.assertRaisesRegex(oms.OmsError, "integrity"):
+            oms.build_intent(item, signed._replace(approval_hash=old), NOW, PERMIT_KEY)
+
     def test_exact_owner_permit_and_whole_share_bracket(self):
         item = release()
         with self.assertRaises(oms.OmsError):
-            oms.create_owner_permit(item.recommendation_hash, "yes", NOW, PERMIT_KEY)
+            oms.create_owner_permit(item, "yes", NOW, PERMIT_KEY)
         intent = self.intent(item)
         payload = oms.alpaca_bracket_payload(intent)
         self.assertEqual(payload["order_class"], "bracket")

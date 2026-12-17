@@ -28,7 +28,7 @@ def release():
 
 def permit(item):
     return oms.create_owner_permit(
-        item.recommendation_hash,
+        item,
         "AUTORIZO PAPER QIE %s" % item.recommendation_hash[:12], NOW, PERMIT_KEY,
     )
 

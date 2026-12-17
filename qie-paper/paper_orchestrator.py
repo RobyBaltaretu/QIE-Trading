@@ -142,7 +142,7 @@ def prepare(proposal, sizing_request, risk_policy, fx_rate, reservation_connecti
     modules["reservations"].reserve(
         reservation_connection, reservation_id, card.card_hash,
         risk_decision_hash, decision.risk_minor, notional_minor,
-        now, proposal.expires_at,
+        now, proposal.expires_at, release=release,
     )
     return PreparedRecommendation(decision, risk_decision_hash, sizing_hash, card, release)
 
@@ -169,7 +169,7 @@ def dry_run(prepared, credentials, execution_config, data_health, local_position
     now = report.evaluated_at
     # Preview-only key is ephemeral: no POST and no durable authorization.
     permit = modules["oms"].create_owner_permit(
-        prepared.card.card_hash, owner_reply, now, preview_key,
+        prepared.release, owner_reply, now, preview_key,
     )
     preview = modules["execution"].preview_submission(
         prepared.release, permit, report, execution_config,

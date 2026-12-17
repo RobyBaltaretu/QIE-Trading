@@ -254,7 +254,7 @@ def t09():
         return
     rel = recommendation.release_for_paper(card)
     permit_key = b"QIE-E06-test-only-owner-permit-key-32-bytes"
-    permit = oms.create_owner_permit(rel.recommendation_hash,
+    permit = oms.create_owner_permit(rel,
                                       "AUTORIZO PAPER QIE %s" % rel.recommendation_hash[:12],
                                       NOW, permit_key)
     intent = oms.build_intent(rel, permit, NOW, permit_key)
