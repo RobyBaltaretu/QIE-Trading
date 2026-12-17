@@ -1,0 +1,16 @@
+# Certification gates v2 — Stage A
+
+Development only. The operator requires a v2 batch plus the original bundle,
+calendar, universe, catalyst evidence and benchmark. Generation records the
+source hash and verifies it again after replay. Evaluation replays the bundle
+using the current code, compares the complete canonical digest, and consumes
+only in-memory series from that replay. A changed input, neighbor, return or
+source tree invalidates the batch. The registered calendar and dataset hashes
+are mandatory. Input authenticity beyond these checks remains a data gate.
+
+The experiment registry stores all fold hashes, missing folds and development
+metrics before assessing the gate. The evidence flag requires registry readback
+and the result digest participates in finalization. A positive development
+sample remains insufficient. The operator cannot consume the official holdout.
+Use only development inputs. Period exclusion, aggregate bootstrap, multiplicity
+correction and a preregistered final evaluator remain B2/B3 work.
