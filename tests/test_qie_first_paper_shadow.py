@@ -4,7 +4,7 @@ import os
 import tempfile
 import unittest
 
-from _load import load
+from _load import load, PERMIT_KEY
 
 
 recommendation = load("qie-paper", "recommendation")
@@ -43,11 +43,11 @@ class FirstPaperShadowTests(unittest.TestCase):
         )
         item = recommendation.RecommendationInput(
             recommendation_id, "ORB_LONG_V1", "TEST", "LONG", NOW,
-            NOW + datetime.timedelta(minutes=5), "40", "39.2", "41.2", "1",
+            NOW + datetime.timedelta(minutes=5), "40", "39.4", "41.2", "1",
             80, 4000, "CANDIDATE", "a" * 64, "QUANT_GATE_PASS", "b" * 64,
             320, "0.03", "1.4", "5", True, "UPWARD_TREND", "c" * 64,
             "d" * 64, "e" * 64, "PASS_RESEARCH", risk_hash, "1" * 64,
-            reservation_id, True, True, True, "2" * 64,
+            reservation_id, True, True, True, "2" * 64, "1", "d" * 64,
         )
         card = recommendation.build_card(item, NOW)
         release = recommendation.release_for_paper(card)
@@ -74,7 +74,7 @@ class FirstPaperShadowTests(unittest.TestCase):
         ), NOW)
         permit = oms.create_owner_permit(
             card.card_hash,
-            "AUTORIZO PAPER QIE %s" % card.card_hash[:12], NOW,
+            "AUTORIZO PAPER QIE %s" % card.card_hash[:12], NOW, PERMIT_KEY,
         )
 
         def fake_sender(method, url, headers, body, timeout_seconds):
@@ -90,13 +90,13 @@ class FirstPaperShadowTests(unittest.TestCase):
             }).encode("utf-8"), {})
 
         state = execution.submit_once(
-            release, permit, report, config.execution_config(True, True),
+            release, permit, report, config.DEFAULT_CONFIG._replace(mode="PAPER", network_enabled=True, owner_paper_authorized=True),
             config.Credentials("test-id", "test-secret"), oms, client, preflight,
             lambda actual_release, intent, at: reservations.validate_and_bind(
-                self.risk_db, actual_release, intent, at,
+                self.risk_db, actual_release, intent, at, permit,
             ),
             lambda at: True,
-            self.oms_db, fake_sender, NOW,
+            self.oms_db, fake_sender, NOW, PERMIT_KEY,
         )
         self.assertEqual(state.status, oms.IntentStatus.ACKNOWLEDGED)
         self.assertTrue(reservations.validate_active(

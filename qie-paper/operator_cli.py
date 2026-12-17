@@ -7,6 +7,7 @@ import getpass
 import importlib.util
 import json
 import os
+import sys
 import threading
 
 
@@ -26,14 +27,14 @@ def _load(name, directory=HERE):
 
 def _modules():
     names = ("config", "secret_store", "operator_access", "paper_private",
-             "runtime", "oms", "reservations",
+             "runtime", "oms", "reservations", "owner_permit_secret",
              "risk_ledger", "observability", "performance", "dashboard",
              "dashboard_reads", "paper_observation", "chart_history",
              "quote_observation", "quote_store",
              "research_supervisor",
              "alpaca_client", "snapshots", "read_only_validation",
              "readiness_registry", "execution", "bracket_reconciliation",
-             "recovery", "process_lock", "gap_recovery", "stream_service", "stream_runtime",
+             "recovery", "settlement", "process_lock", "gap_recovery", "stream_service", "stream_runtime",
              "stream_health", "stream_supervisor", "alpaca_stream", "trade_updates",
              "paper_orchestrator", "recommendation", "broker_preflight", "preflight")
     modules = {name: _load(name) for name in names}
@@ -222,12 +223,13 @@ def _flags(secret_path, runtime_root, modules, now):
     readiness_path = os.path.join(runtime_root, "readiness.sqlite3")
     flags = {name: False for name in modules["runtime"].EXTERNAL_FLAGS}
     flags["credentials_ready"] = _credentials_ready(secret_path, modules)
-    flags["owner_authorized"] = PAPER_POLICY_APPROVED
+    # Program approval is not an order-specific signed permit.
+    flags["owner_authorized"] = False
     if os.path.isfile(readiness_path):
         connection = modules["runtime"].open_read_connection(readiness_path)
         try:
             flags = modules["readiness_registry"].external_flags(
-                connection, flags["credentials_ready"], PAPER_POLICY_APPROVED, now,
+                connection, flags["credentials_ready"], False, now,
             )
         finally:
             connection.close()
@@ -350,6 +352,8 @@ def main(argv=None):
     dashboard_command.add_argument("--port", type=int, default=8765)
     kill = commands.add_parser("kill-switch")
     kill.add_argument("--reason", required=True)
+    permit_command = commands.add_parser("owner-permit-issue")
+    permit_command.add_argument("--recommendation-hash", required=True)
     commands.add_parser("recover")
     cancel = commands.add_parser("cancel-unfilled")
     cancel.add_argument("--intent-id", required=True)
@@ -452,6 +456,38 @@ def main(argv=None):
             )
             print("Paper kill switch activated. It cannot be cleared from this CLI.")
             return 0
+        if args.command == "owner-permit-issue":
+            if not PAPER_POLICY_APPROVED:
+                raise ValueError("paper program has not passed owner-approved checkpoints")
+            candidate = modules["reservations"].permit_candidate(
+                item.reservations, args.recommendation_hash, now,
+            )
+            if not sys.stdin.isatty():
+                raise ValueError("owner permit requires an interactive terminal")
+            print(json.dumps({"recommendation_hash": candidate["recommendation_hash"],
+                              "reservation_id": candidate["reservation_id"],
+                              "risk_eur": candidate["risk_minor"] / 100,
+                              "notional_eur": candidate["notional_minor"] / 100,
+                              "entry_expires_at": candidate["expires_at"]}, sort_keys=True))
+            phrase = "AUTORIZO PAPER QIE %s" % candidate["recommendation_hash"][:12]
+            reply = input("Escribe exactamente '%s' para una orden paper: " % phrase)
+            if reply != phrase:
+                raise ValueError("owner did not approve this exact paper recommendation")
+            key_path = modules["owner_permit_secret"].default_path()
+            modules["owner_permit_secret"].ensure(key_path, modules["secret_store"])
+            key = modules["owner_permit_secret"].load(key_path, modules["secret_store"])
+            permit = modules["oms"].create_owner_permit(
+                candidate["recommendation_hash"], reply, now, key,
+            )
+            permit_path = os.path.join(runtime_root, "owner-permit-" + permit.nonce + ".dpapi")
+            descriptor = os.open(permit_path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+            with os.fdopen(descriptor, "wb") as target:
+                target.write(modules["owner_permit_secret"].seal_permit(
+                    permit, modules["secret_store"]))
+                target.flush()
+                os.fsync(target.fileno())
+            print("One-use paper permit stored at " + permit_path)
+            return 0
         if args.command == "recover":
             credentials = modules["secret_store"].load(
                 secret_path, modules["config"].Credentials,
@@ -460,24 +496,13 @@ def main(argv=None):
                 results = modules["recovery"].reconcile_all(
                     item.oms, modules["config"].research_network_config(True),
                     credentials, modules["alpaca_client"].urllib_sender, now,
-                    modules,
+                    modules, runtime=item,
                 )
             print(json.dumps([result._asdict() for result in results],
                              sort_keys=True, indent=2))
             return 0
         if args.command == "cancel-unfilled":
-            credentials = modules["secret_store"].load(
-                secret_path, modules["config"].Credentials,
-            )
-            with modules["process_lock"].ProcessLock(lock_path):
-                state = modules["execution"].cancel_unfilled_entry(
-                    args.intent_id, modules["config"].execution_config(True, True),
-                    credentials, modules["oms"], modules["alpaca_client"],
-                    item.oms, modules["alpaca_client"].urllib_sender, now,
-                )
-            print(json.dumps({"intent_id": state.intent.intent_id,
-                              "status": state.status.value}, sort_keys=True))
-            return 0
+            raise ValueError("paper cancellation disabled in research mode")
         provider = lambda: modules["runtime"].dashboard_state(
             item, _flags(
                 secret_path, runtime_root, modules,

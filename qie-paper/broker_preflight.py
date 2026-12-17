@@ -24,7 +24,8 @@ def collect(release, credentials, config, data_health, local_positions,
             unresolved_submission_count, kill_switch, now, sender,
             client_module, snapshots_module, preflight_module, preview_only=False,
             clock=None):
-    if (release.status != "READY_FOR_OWNER_PAPER_APPROVAL"
+    if ((release.status != "READY_FOR_OWNER_PAPER_APPROVAL"
+         and not (preview_only is True and release.status == "PREVIEW_ONLY"))
             or not isinstance(unresolved_submission_count, int)
             or isinstance(unresolved_submission_count, bool)
             or unresolved_submission_count < 0

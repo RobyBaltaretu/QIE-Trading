@@ -2,12 +2,28 @@
 """Durable, idempotent OMS contract for the first QIE Alpaca paper order."""
 
 import datetime
+import importlib.util
+from pathlib import Path
 import hashlib
+import hmac
 import json
+import re
+import secrets
 import sqlite3
 from decimal import Decimal, InvalidOperation
 from enum import Enum
 from typing import NamedTuple
+
+
+def _load_sizing():
+    path = Path(__file__).resolve().parents[1] / "qie-research" / "sizing.py"
+    spec = importlib.util.spec_from_file_location("qie_release_sizing", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+_sizing = _load_sizing()
 
 
 OMS_SCHEMA = "qie.paper-oms.v1"
@@ -25,6 +41,7 @@ class IntentStatus(str, Enum):
     SUBMITTING = "SUBMITTING"
     SUBMISSION_UNKNOWN = "SUBMISSION_UNKNOWN"
     ACKNOWLEDGED = "ACKNOWLEDGED"
+    PENDING_CANCEL = "PENDING_CANCEL"
     PARTIALLY_FILLED = "PARTIALLY_FILLED"
     FILLED = "FILLED"
     CANCELED = "CANCELED"
@@ -50,12 +67,15 @@ class RecommendationRelease(NamedTuple):
     risk_decision_hash: str
     reservation_id: str
     status: str
+    eur_per_usd: str
+    fx_source_hash: str
 
 
 class OwnerPermit(NamedTuple):
     recommendation_hash: str
     approved_at: datetime.datetime
     expires_at: datetime.datetime
+    nonce: str
     approval_hash: str
 
 
@@ -160,7 +180,20 @@ def _hash(value):
     return hashlib.sha256(_canonical(value).encode("utf-8")).hexdigest()
 
 
-def create_owner_permit(recommendation_hash, reply, approved_at, ttl_seconds=300):
+def _permit_mac(key, recommendation_hash, approved_at, expires_at, nonce):
+    if not isinstance(key, bytes) or len(key) < 32:
+        raise OmsError("owner permit signing key is unavailable")
+    payload = _canonical({
+        "recommendation_hash": recommendation_hash,
+        "approved_at": approved_at,
+        "expires_at": expires_at,
+        "nonce": nonce,
+    }).encode("utf-8")
+    return hmac.new(key, b"QIE/owner-permit/v2:" + payload, hashlib.sha256).hexdigest()
+
+
+def create_owner_permit(recommendation_hash, reply, approved_at, permit_key,
+                        ttl_seconds=300, nonce=None):
     approved_at = _utc(approved_at)
     if not _is_hash(recommendation_hash) or approved_at is None:
         raise OmsError("owner permit provenance is invalid")
@@ -170,39 +203,47 @@ def create_owner_permit(recommendation_hash, reply, approved_at, ttl_seconds=300
     if (not isinstance(ttl_seconds, int) or isinstance(ttl_seconds, bool)
             or not 1 <= ttl_seconds <= 900):
         raise OmsError("owner permit TTL is invalid")
+    nonce = secrets.token_hex(16) if nonce is None else nonce
+    if not isinstance(nonce, str) or not re.fullmatch(r"[0-9a-f]{32}", nonce):
+        raise OmsError("owner permit nonce is invalid")
     expires = approved_at + datetime.timedelta(seconds=ttl_seconds)
     return OwnerPermit(
-        recommendation_hash, approved_at, expires,
-        _hash({"reply": reply, "approved_at": approved_at, "expires_at": expires}),
+        recommendation_hash, approved_at, expires, nonce,
+        _permit_mac(permit_key, recommendation_hash, approved_at, expires, nonce),
     )
 
 
-def build_intent(release, permit, now):
+def build_intent(release, permit, now, permit_key, *, preview_only=False):
     now = _utc(now)
     required_fields = set(RecommendationRelease._fields)
     if (not all(hasattr(release, field) for field in required_fields)
             or release.schema_version != "qie.recommendation-release.v1"
-            or release.status != "READY_FOR_OWNER_PAPER_APPROVAL"):
+            or (release.status != "READY_FOR_OWNER_PAPER_APPROVAL"
+                and not (preview_only is True and release.status == "PREVIEW_ONLY"))):
         raise OmsError("recommendation is not releasable to paper")
     if not isinstance(permit, OwnerPermit) or permit.recommendation_hash != release.recommendation_hash:
         raise OmsError("owner permit does not match recommendation")
     approved_at, permit_expires, release_expires = map(
         _utc, (permit.approved_at, permit.expires_at, release.expires_at),
     )
-    expected_reply = "AUTORIZO PAPER QIE %s" % release.recommendation_hash[:12]
-    expected_approval_hash = _hash({
-        "reply": expected_reply, "approved_at": approved_at,
-        "expires_at": permit_expires,
-    }) if approved_at is not None and permit_expires is not None else None
-    if permit.approval_hash != expected_approval_hash:
+    if (approved_at is None or permit_expires is None
+            or not isinstance(permit.nonce, str)
+            or not re.fullmatch(r"[0-9a-f]{32}", permit.nonce)):
+        raise OmsError("owner permit identity is invalid")
+    expected_approval_hash = _permit_mac(
+        permit_key, release.recommendation_hash, approved_at,
+        permit_expires, permit.nonce,
+    )
+    if (not _is_hash(permit.approval_hash)
+            or not hmac.compare_digest(permit.approval_hash, expected_approval_hash)):
         raise OmsError("owner permit integrity check failed")
     if (now is None or approved_at is None or permit_expires is None
             or release_expires is None or now < approved_at
-            or now > permit_expires or now > release_expires):
+            or now >= permit_expires or now >= release_expires):
         raise OmsError("owner permit or recommendation has expired")
     if (not all(_is_hash(value) for value in (
             release.recommendation_hash, release.certification_hash,
-            release.risk_decision_hash)) or not str(release.reservation_id).strip()):
+            release.risk_decision_hash, release.fx_source_hash)) or not str(release.reservation_id).strip()):
         raise OmsError("recommendation evidence is incomplete")
     if release.side != "LONG":
         raise OmsError("QIE paper v1 is long-only")
@@ -222,6 +263,12 @@ def build_intent(release, permit, now):
             or isinstance(release.notional_minor, bool)
             or release.notional_minor <= 0 or release.notional_minor > 5_000):
         raise OmsError("paper release exceeds EUR 1 risk or EUR 50 symbol exposure")
+    try:
+        amounts = _sizing.paper_amounts(entry, stop, release.eur_per_usd)
+    except _sizing.SizingError as exc:
+        raise OmsError("paper amount evidence invalid") from exc
+    if entry > _sizing.MAX_USD_NOTIONAL_PER_SYMBOL or amounts != (release.risk_minor, release.notional_minor):
+        raise OmsError("paper amounts differ from recomputed risk or exposure")
     core = {
         "recommendation_hash": release.recommendation_hash,
         "symbol": release.symbol.strip().upper(),
@@ -284,7 +331,7 @@ def validate_intent(intent):
         _decimal, (intent.limit_price, intent.stop_price, intent.target_price),
         ("entry", "stop", "target"),
     )
-    if quantity < 1 or quantity != quantity.to_integral_value() or not stop < entry < target:
+    if quantity != 1 or not stop < entry < target:
         raise OmsError("order intent geometry is invalid")
     if (target - entry) / (entry - stop) < MIN_REWARD_RISK:
         raise OmsError("order intent reward/risk is below the minimum")
@@ -373,6 +420,8 @@ def _append(connection, intent_id, event_type, payload, recorded_at):
             (intent_id, event_type, payload_json, recorded_at.isoformat(),
              previous, event_hash),
         )
+        # Reject invalid transitions under the write lock, before they can poison replay.
+        _project(connection, intent_id)
         connection.execute("COMMIT")
         return event_hash
     except sqlite3.IntegrityError as exc:
@@ -403,6 +452,7 @@ def _project(connection, intent_id):
     broker_status = None
     filled = Decimal(0)
     fill_notional = Decimal(0)
+    broker_filled = broker_average = Decimal(0)
     executions = []
     group_id = None
     legs = {}
@@ -416,10 +466,17 @@ def _project(connection, intent_id):
             if status != IntentStatus.SUBMITTING:
                 raise OmsError("invalid OMS unknown transition")
             status = IntentStatus.SUBMISSION_UNKNOWN
+        elif event_type == "CANCEL_REQUESTED":
+            if status != IntentStatus.ACKNOWLEDGED or filled != 0:
+                raise OmsError("invalid OMS cancel transition")
+            status = IntentStatus.PENDING_CANCEL
         elif event_type in {"ACK", "RECONCILE"}:
             broker_order_id = payload["broker_order_id"]
             broker_status = payload["broker_status"]
             status = _broker_status(broker_status)
+            if "filled_qty" in payload:
+                broker_filled = _decimal(payload["filled_qty"], "broker quantity")
+                broker_average = _decimal(payload["filled_avg_price"], "broker price")
         elif event_type == "DEFINITIVE_REJECT":
             if status != IntentStatus.SUBMITTING:
                 raise OmsError("invalid OMS rejection transition")
@@ -430,6 +487,7 @@ def _project(connection, intent_id):
             if execution_id in executions:
                 raise OmsError("duplicate fill in OMS chain")
             executions.append(execution_id)
+            broker_status = payload.get("broker_status", broker_status)
             quantity = _decimal(payload["quantity"], "fill quantity")
             price = _decimal(payload["price"], "fill price")
             if quantity <= 0 or price <= 0:
@@ -489,6 +547,12 @@ def _project(connection, intent_id):
                 leg["stream_fill_notional"] = format(stream_notional, "f")
         else:
             raise OmsError("unknown OMS event")
+    if broker_filled == filled and filled > 0 and broker_average != fill_notional / filled:
+        raise OmsError("broker and streamed fill prices disagree")
+    if broker_filled >= filled and broker_filled > 0:
+        filled, fill_notional = broker_filled, broker_filled * broker_average
+    if filled == Decimal(intent.quantity):
+        status = IntentStatus.FILLED
     average = None if filled == 0 else format(fill_notional / filled, "f")
     projected_legs = []
     for unused_role, item in sorted(legs.items()):
@@ -540,6 +604,7 @@ def _broker_status(value):
         "new": IntentStatus.ACKNOWLEDGED,
         "accepted": IntentStatus.ACKNOWLEDGED,
         "pending_new": IntentStatus.ACKNOWLEDGED,
+        "pending_cancel": IntentStatus.PENDING_CANCEL,
         "partially_filled": IntentStatus.PARTIALLY_FILLED,
         "filled": IntentStatus.FILLED,
         "canceled": IntentStatus.CANCELED,
@@ -556,7 +621,7 @@ def mark_submit_started(connection, intent_id, recorded_at):
     if state.status != IntentStatus.PREPARED:
         raise OmsError("intent is not ready to submit")
     recorded_at = _utc(recorded_at)
-    if recorded_at is None or recorded_at > state.intent.expires_at:
+    if recorded_at is None or recorded_at >= state.intent.expires_at:
         raise OmsError("intent expired before submit")
     return _append(connection, intent_id, "SUBMIT_STARTED", {}, recorded_at)
 
@@ -591,18 +656,39 @@ def acknowledge(connection, intent_id, broker_order_id, broker_status, recorded_
     }, recorded_at)
 
 
-def reconcile(connection, intent_id, broker_order_id, broker_status, recorded_at):
+def reconcile(connection, intent_id, broker_order_id, broker_status, recorded_at,
+              filled_qty=None, filled_avg_price=None):
     state = _project(connection, intent_id)
     if state.status == IntentStatus.PREPARED:
         raise OmsError("unsubmitted intent cannot reconcile to a broker order")
     if not str(broker_order_id).strip():
         raise OmsError("broker order ID is missing")
+    if state.broker_order_id is not None and state.broker_order_id != broker_order_id:
+        raise OmsError("broker entry identity changed")
     projected = _broker_status(broker_status)
+    extra = {}
+    if filled_qty is not None or filled_avg_price is not None:
+        qty = _decimal(filled_qty, "broker quantity")
+        avg = _decimal(filled_avg_price, "broker average") if qty else Decimal(0)
+        if (not Decimal(state.filled_quantity) <= qty <= Decimal(state.intent.quantity)
+                or (qty and avg <= 0) or (not qty and filled_avg_price not in (None, "", "0"))
+                or (broker_status == "filled") != (qty == Decimal(state.intent.quantity))
+                or (broker_status == "partially_filled" and not 0 < qty < 1)
+                or (broker_status in {"canceled", "expired", "rejected"} and qty != 0)):
+            raise OmsError("contradictory broker fill snapshot")
+        extra = {"filled_qty": str(qty), "filled_avg_price": str(avg)}
+    if state.status == IntentStatus.CANCELED and projected in {
+            IntentStatus.FILLED, IntentStatus.PARTIALLY_FILLED} and extra:
+        extra["alert"] = "FILL_AFTER_CANCEL"
     allowed = {
         IntentStatus.SUBMITTING: set(IntentStatus),
         IntentStatus.SUBMISSION_UNKNOWN: set(IntentStatus),
         IntentStatus.ACKNOWLEDGED: {
-            IntentStatus.ACKNOWLEDGED, IntentStatus.PARTIALLY_FILLED,
+            IntentStatus.ACKNOWLEDGED, IntentStatus.PENDING_CANCEL, IntentStatus.PARTIALLY_FILLED,
+            IntentStatus.FILLED, IntentStatus.CANCELED, IntentStatus.REJECTED,
+        },
+        IntentStatus.PENDING_CANCEL: {
+            IntentStatus.PENDING_CANCEL, IntentStatus.PARTIALLY_FILLED,
             IntentStatus.FILLED, IntentStatus.CANCELED, IntentStatus.REJECTED,
         },
         IntentStatus.PARTIALLY_FILLED: {
@@ -613,11 +699,19 @@ def reconcile(connection, intent_id, broker_order_id, broker_status, recorded_at
         IntentStatus.CANCELED: {IntentStatus.CANCELED},
         IntentStatus.REJECTED: {IntentStatus.REJECTED},
     }
-    if projected not in allowed.get(state.status, set()):
+    if projected not in allowed.get(state.status, set()) and "alert" not in extra:
         raise OmsError("broker reconciliation would regress OMS state")
     return _append(connection, intent_id, "RECONCILE", {
+        **extra,
         "broker_order_id": str(broker_order_id), "broker_status": broker_status,
     }, recorded_at)
+
+
+def mark_cancel_requested(connection, intent_id, recorded_at):
+    state = _project(connection, intent_id)
+    if state.status != IntentStatus.ACKNOWLEDGED or state.filled_quantity != "0":
+        raise OmsError("only an acknowledged unfilled entry can request cancellation")
+    return _append(connection, intent_id, "CANCEL_REQUESTED", {}, recorded_at)
 
 
 def sync_bracket(connection, intent_id, broker_order_id, group_id, legs, recorded_at):
@@ -704,15 +798,22 @@ def record_leg_update(connection, intent_id, group_id, role, broker_order_id,
     return _append(connection, intent_id, event_type, payload, recorded_at)
 
 
-def record_fill(connection, intent_id, execution_id, quantity, price, recorded_at):
+def record_fill(connection, intent_id, execution_id, quantity, price, recorded_at, broker_status=None):
     state = _project(connection, intent_id)
     if state.status not in {
             IntentStatus.ACKNOWLEDGED, IntentStatus.PARTIALLY_FILLED,
-            IntentStatus.FILLED}:
+            IntentStatus.PENDING_CANCEL, IntentStatus.CANCELED, IntentStatus.FILLED}:
         raise OmsError("fill is invalid for current OMS state")
-    if not str(execution_id).strip():
+    if not isinstance(execution_id, str) or not execution_id.strip():
         raise OmsError("execution ID is missing")
+    qty = _decimal(quantity, "fill quantity")
+    if qty <= 0 or _decimal(price, "fill price") <= 0 or qty > Decimal(state.intent.quantity):
+        raise OmsError("invalid fill")
+    if broker_status is not None and broker_status not in {"filled", "partially_filled"}:
+        raise OmsError("inconsistent fill status")
     return _append(connection, intent_id, "FILL", {
+        **({"broker_status": broker_status} if broker_status else {}),
+        **({"alert": "FILL_AFTER_CANCEL"} if state.status == IntentStatus.CANCELED else {}),
         "execution_id": str(execution_id), "quantity": str(quantity),
         "price": str(price),
     }, recorded_at)

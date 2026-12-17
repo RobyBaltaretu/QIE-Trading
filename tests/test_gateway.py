@@ -65,17 +65,15 @@ class BoundaryMatrix(unittest.TestCase):
             with self.subTest(ask=ask):
                 self.assert_reason(snapshot(bid=ask - .01, ask=ask), gateway.Verdict.NO_TRADE, code)
 
-    def test_short_stop_and_target_equality_or_breach_abstain(self):
-        for bid, code in ((370.04, gateway.ReasonCode.STOP_INVALIDATED),
-                          (371.00, gateway.ReasonCode.STOP_INVALIDATED),
-                          (358.32, gateway.ReasonCode.TARGET_EXHAUSTED),
-                          (358.00, gateway.ReasonCode.TARGET_EXHAUSTED)):
-            with self.subTest(bid=bid):
-                self.assert_reason(
-                    snapshot(side="SHORT", bid=bid, ask=bid + .01, entry=364.18,
-                             stop=370.04, target=358.32),
-                    gateway.Verdict.NO_TRADE, code,
-                )
+    def test_short_is_blocked_even_with_valid_geometry(self):
+        self.assert_reason(snapshot(side="SHORT", stop=370.04, target=358.32),
+                           gateway.Verdict.BLOCK, gateway.ReasonCode.SIDE_NOT_ALLOWED)
+
+    def test_quote_ttl_cannot_be_extended_by_caller(self):
+        for ttl in (10, 30, 900):
+            stale = snapshot(event_time=NOW - datetime.timedelta(seconds=10))
+            self.assertEqual(gateway.evaluate(stale, ttl).reason_codes,
+                             (gateway.ReasonCode.QUOTE_STALE,))
 
 
 class FailClosedInputs(unittest.TestCase):

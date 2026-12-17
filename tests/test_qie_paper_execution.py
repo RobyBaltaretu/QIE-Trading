@@ -4,7 +4,7 @@ import os
 import tempfile
 import unittest
 
-from _load import load
+from _load import load, PERMIT_KEY
 
 
 execution = load("qie-paper", "execution")
@@ -21,15 +21,15 @@ def release():
     return oms.RecommendationRelease(
         "qie.recommendation-release.v1", "rec", "a" * 64,
         "ORB_LONG_V1", "TEST", "LONG", NOW,
-        NOW + datetime.timedelta(minutes=5), "40", "39.2", "41.2", "1",
-        80, 4000, "b" * 64, "c" * 64, "reservation", "READY_FOR_OWNER_PAPER_APPROVAL",
+        NOW + datetime.timedelta(minutes=5), "40", "39.4", "41.2", "1",
+        80, 4000, "b" * 64, "c" * 64, "reservation", "READY_FOR_OWNER_PAPER_APPROVAL", "1", "d" * 64,
     )
 
 
 def permit(item):
     return oms.create_owner_permit(
         item.recommendation_hash,
-        "AUTORIZO PAPER QIE %s" % item.recommendation_hash[:12], NOW,
+        "AUTORIZO PAPER QIE %s" % item.recommendation_hash[:12], NOW, PERMIT_KEY,
     )
 
 
@@ -58,7 +58,7 @@ class ExecutionTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.connection = oms.connect(os.path.join(self.temp.name, "oms.sqlite3"))
-        self.config = config.execution_config(True, True)
+        self.config = config.DEFAULT_CONFIG._replace(mode="PAPER", network_enabled=True, owner_paper_authorized=True)
         self.credentials = config.Credentials("id", "secret")
         self.reservation_validator = lambda release, intent, now: True
         self.risk_validator = lambda now: True
@@ -79,7 +79,7 @@ class ExecutionTests(unittest.TestCase):
             item, permit(item), report(item), self.config, self.credentials,
             oms, client, preflight, self.reservation_validator,
             self.risk_validator,
-            self.connection, sender, NOW,
+            self.connection, sender, NOW, PERMIT_KEY,
         )
         self.assertEqual(state.status, oms.IntentStatus.ACKNOWLEDGED)
         with self.assertRaises(oms.OmsError):
@@ -87,7 +87,7 @@ class ExecutionTests(unittest.TestCase):
                 item, permit(item), report(item), self.config, self.credentials,
                 oms, client, preflight, self.reservation_validator,
                 self.risk_validator,
-                self.connection, sender, NOW,
+                self.connection, sender, NOW, PERMIT_KEY,
             )
 
     def test_timeout_enters_unknown_and_reconciles_without_resubmit(self):
@@ -98,7 +98,7 @@ class ExecutionTests(unittest.TestCase):
             item, permit(item), report(item), self.config, self.credentials,
             oms, client, preflight, self.reservation_validator,
             self.risk_validator,
-            self.connection, timeout, NOW,
+            self.connection, timeout, NOW, PERMIT_KEY,
         )
         self.assertEqual(state.status, oms.IntentStatus.SUBMISSION_UNKNOWN)
         calls = []
@@ -123,7 +123,7 @@ class ExecutionTests(unittest.TestCase):
             item, permit(item), report(item), self.config, self.credentials,
             oms, client, preflight, self.reservation_validator,
             self.risk_validator,
-            self.connection, rejected, NOW,
+            self.connection, rejected, NOW, PERMIT_KEY,
         )
         self.assertEqual(state.status, oms.IntentStatus.REJECTED)
 
@@ -135,7 +135,7 @@ class ExecutionTests(unittest.TestCase):
                 item, permit(item), not_ready, self.config, self.credentials,
                 oms, client, preflight, self.reservation_validator,
                 self.risk_validator,
-                self.connection, lambda *args: None, NOW,
+                self.connection, lambda *args: None, NOW, PERMIT_KEY,
             )
 
     def test_missing_reservation_blocks_before_oms_registration(self):
@@ -145,7 +145,7 @@ class ExecutionTests(unittest.TestCase):
                 item, permit(item), report(item), self.config, self.credentials,
                 oms, client, preflight, lambda release, intent, now: False,
                 self.risk_validator,
-                self.connection, lambda *args: None, NOW,
+                self.connection, lambda *args: None, NOW, PERMIT_KEY,
             )
 
     def test_loss_ledger_blocks_before_reservation_and_oms(self):
@@ -155,7 +155,7 @@ class ExecutionTests(unittest.TestCase):
                 item, permit(item), report(item), self.config, self.credentials,
                 oms, client, preflight, self.reservation_validator,
                 lambda now: False,
-                self.connection, lambda *args: None, NOW,
+                self.connection, lambda *args: None, NOW, PERMIT_KEY,
             )
 
     def test_acknowledged_entry_requires_exact_nested_bracket_reconciliation(self):
@@ -169,7 +169,7 @@ class ExecutionTests(unittest.TestCase):
         state = execution.submit_once(
             item, permit(item), report(item), self.config, self.credentials,
             oms, client, preflight, self.reservation_validator,
-            self.risk_validator, self.connection, sender, NOW,
+            self.risk_validator, self.connection, sender, NOW, PERMIT_KEY,
         )
         def nested(method, url, headers, body, timeout):
             self.assertTrue(url.endswith("/broker-entry-1?nested=true"))
@@ -183,7 +183,7 @@ class ExecutionTests(unittest.TestCase):
                  "symbol": "TEST", "side": "sell", "qty": "1",
                  "filled_qty": "0", "filled_avg_price": None, "status": "held",
                  "group_id": "group-1", "group_role": "stop_loss",
-                 "limit_price": None, "stop_price": "39.2"},
+                 "limit_price": None, "stop_price": "39.4"},
             ]
             payload = {"id": "broker-entry-1", "client_order_id": state.intent.client_order_id,
                        "status": "new",
@@ -208,23 +208,61 @@ class ExecutionTests(unittest.TestCase):
         state = execution.submit_once(
             item, permit(item), report(item), self.config, self.credentials,
             oms, client, preflight, self.reservation_validator,
-            self.risk_validator, self.connection, submit, NOW,
+            self.risk_validator, self.connection, submit, NOW, PERMIT_KEY,
         )
         def cancel(method, url, unused_headers, body, unused_timeout):
             self.assertEqual(method, "DELETE")
             self.assertTrue(url.endswith("/v2/orders/broker-cancel-1"))
             self.assertIsNone(body)
             return client.HttpResponse(204, b"", {})
-        canceled = execution.cancel_unfilled_entry(
+        pending = execution.cancel_unfilled_entry(
             state.intent.intent_id, self.config, self.credentials, oms, client,
             self.connection, cancel, NOW,
         )
-        self.assertEqual(canceled.status, oms.IntentStatus.CANCELED)
+        self.assertEqual(pending.status, oms.IntentStatus.PENDING_CANCEL)
         with self.assertRaises(execution.ExecutionError):
             execution.cancel_unfilled_entry(
                 state.intent.intent_id, self.config, self.credentials, oms, client,
                 self.connection, cancel, NOW,
             )
+
+        def canceled_get(method, url, unused_headers, body, unused_timeout):
+            self.assertEqual(method, "GET")
+            self.assertTrue(url.startswith("https://paper-api.alpaca.markets/v2/orders/broker-cancel-1"))
+            return client.HttpResponse(200, json.dumps({
+                "id": "broker-cancel-1", "status": "canceled", "filled_qty": "0",
+                "client_order_id": state.intent.client_order_id,
+            }).encode(), {})
+        confirmed = execution.confirm_entry_cancel(
+            state.intent.intent_id, self.config, self.credentials, oms, client,
+            self.connection, canceled_get, NOW,
+        )
+        self.assertEqual(confirmed.status, oms.IntentStatus.CANCELED)
+
+    def test_fill_during_pending_cancel_remains_visible(self):
+        item = release()
+        def submit(method, url, headers, body, timeout):
+            payload = json.loads(body)
+            return client.HttpResponse(200, json.dumps({
+                "id": "broker-race-1", "status": "new",
+                "client_order_id": payload["client_order_id"],
+            }).encode(), {})
+        state = execution.submit_once(
+            item, permit(item), report(item), self.config, self.credentials,
+            oms, client, preflight, self.reservation_validator,
+            self.risk_validator, self.connection, submit, NOW, PERMIT_KEY,
+        )
+        pending = execution.cancel_unfilled_entry(
+            state.intent.intent_id, self.config, self.credentials, oms, client,
+            self.connection, lambda *args: client.HttpResponse(204, b"", {}), NOW,
+        )
+        self.assertEqual(pending.status, oms.IntentStatus.PENDING_CANCEL)
+        oms.record_fill(self.connection, state.intent.intent_id,
+                        "race-execution-1", "1", "40.01", NOW)
+        filled = oms.get_state(self.connection, state.intent.intent_id)
+        self.assertEqual(filled.status, oms.IntentStatus.FILLED)
+        self.assertEqual(filled.filled_quantity, "1")
+        self.assertEqual(filled.average_fill_price, "40.01")
 
 
 if __name__ == "__main__":

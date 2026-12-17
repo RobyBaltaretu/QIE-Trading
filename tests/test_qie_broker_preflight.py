@@ -19,9 +19,9 @@ def release():
     return recommendation.RecommendationRelease(
         "qie.recommendation-release.v1", "rec", "a" * 64, "ORB_LONG_V1",
         "TEST", "LONG", NOW, NOW + datetime.timedelta(minutes=5),
-        "40", "39.2", "41.2", "1", 80, 4000, "b" * 64,
+        "40", "39.4", "41.2", "1", 80, 4000, "b" * 64,
         "c" * 64, "paper-res-" + "d" * 24,
-        "READY_FOR_OWNER_PAPER_APPROVAL",
+        "READY_FOR_OWNER_PAPER_APPROVAL", "1", "d" * 64,
     )
 
 
@@ -48,7 +48,7 @@ class BrokerPreflightTests(unittest.TestCase):
 
     def test_real_get_composition_is_ready_only_with_execution_authorized(self):
         report = broker.collect(
-            release(), self.credentials, config.execution_config(True, True),
+            release(), self.credentials, config.DEFAULT_CONFIG._replace(mode="PAPER", network_enabled=True, owner_paper_authorized=True),
             self.data_health, (), 0, False, NOW, self.sender,
             client, snapshots, preflight,
         )

@@ -72,13 +72,12 @@ def sreq(rid="rec-1", entry="40", stop="39.2", **kw):
     return sizing.SizingRequest(**values)
 
 
-def proposal(rid="rec-1", entry="40", stop="39.2", target="41.2", data_fresh=True, session_open=True,
-             expires=None):
+def proposal(rid="rec-1", entry="40", stop="39.2", target="41.2", expires=None):
     return orch.Proposal(rid, "ORB_LONG_V1", "TEST", "TECH", NOW,
                          expires or NOW + datetime.timedelta(minutes=5), entry, stop, target,
                          "CANDIDATE", "b" * 64, "QUANT_GATE_PASS", "c" * 64, 320, "0.03", "1.4",
                          "5", True, "UPWARD_TREND", "d" * 64, "e" * 64, "f" * 64,
-                         data_fresh, session_open, True, "1" * 64)
+                         )
 
 
 def good_gateway_snapshot(rid="rec-1"):
@@ -237,11 +236,17 @@ def t09():
         "rec-x", "ORB_LONG_V1", "TEST", "LONG", NOW, NOW + datetime.timedelta(minutes=5),
         "50", "40", "70", "1", 50, 4000, "CANDIDATE", "b" * 64, "QUANT_GATE_PASS", "c" * 64, 320,
         "0.03", "1.4", "5", True, "R", "d" * 64, "e" * 64, "f" * 64, "PASS_RESEARCH", "1" * 64,
-        "2" * 64, "paper-res-xxxxxxxxxxxxxxxxxxxxxxxx", True, True, True, "3" * 64)
+        "2" * 64, "paper-res-xxxxxxxxxxxxxxxxxxxxxxxx", True, True, True, "3" * 64, "0.92", "d" * 64)
     card = recommendation.build_card(item, NOW)
+    if "AMOUNT_MISMATCH" in card.reasons:
+        report("T09", "card accepts forged amounts", str(card.reasons), False)
+        return
     rel = recommendation.release_for_paper(card)
-    permit = oms.create_owner_permit(rel.recommendation_hash, "AUTORIZO PAPER QIE %s" % rel.recommendation_hash[:12], NOW)
-    intent = oms.build_intent(rel, permit, NOW)
+    permit_key = b"QIE-E06-test-only-owner-permit-key-32-bytes"
+    permit = oms.create_owner_permit(rel.recommendation_hash,
+                                      "AUTORIZO PAPER QIE %s" % rel.recommendation_hash[:12],
+                                      NOW, permit_key)
+    intent = oms.build_intent(rel, permit, NOW, permit_key)
     real = (Decimal("50") - Decimal("40")) * Decimal("0.92") * 100
     report("T09", "build_card/build_intent aceptan risk_minor=50 cuando (entry-stop)*qty*FX = %s cent (y notional declarado 4000 vs 50 USD)" % real,
            "card=%s intent=%s stop=%s" % (card.status.value, intent.intent_id, intent.stop_price),
@@ -253,9 +258,15 @@ def t10():
     conn = paper_res.connect(os.path.join(tempfile.mkdtemp(dir=TMP), "r.sqlite3"))
     p = orch.prepare(proposal(rid="rec-b"), sreq(rid="rec-b"), RISK, fx(), conn,
                      MODULES, NOW, good_gateway_snapshot("rec-b"))
+    try:
+        orch.Proposal(**proposal()._asdict(), data_fresh=True, session_open=True,
+                      paper_program_authorized=True, paper_authorization_hash="1"*64)
+        accepted = True
+    except TypeError:
+        accepted = False
     report("T10", "paper_authorization_hash acepta cualquier hex de 64 ('1'*64) y data_fresh/session_open vienen del JSON de propuesta",
-           "card=%s con paper_authorization_hash=%s..." % (p.card.status.value, p.card.paper_authorization_hash[:8]),
-           p.card.status.value == "READY_FOR_OWNER_PAPER_APPROVAL")
+           "card=%s injected_fields_accepted=%s" % (p.card.status.value, accepted),
+           accepted or p.card.status.value != "PREVIEW_ONLY")
 
 
 # T11: gateway: TTL por defecto 900 s y lado SHORT aceptado.

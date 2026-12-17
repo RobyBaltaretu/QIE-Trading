@@ -1,7 +1,7 @@
 import datetime
 import unittest
 
-from _load import load
+from _load import load, PERMIT_KEY
 
 
 recommendation = load("qie-paper", "recommendation")
@@ -15,8 +15,8 @@ def item(**overrides):
         "recommendation_id": "rec-1", "strategy_id": "ORB_LONG_V1",
         "symbol": "TEST", "side": "LONG", "decision_at": NOW,
         "expires_at": NOW + datetime.timedelta(minutes=5),
-        "entry_price": "40", "stop_price": "39.2", "target_price": "41.2",
-        "quantity": "1", "risk_minor": 80, "notional_minor": 4000,
+        "entry_price": "40", "stop_price": "39.4", "target_price": "41.2",
+        "quantity": "1", "risk_minor": 80, "eur_per_usd": "1", "fx_source_hash": "d" * 64, "notional_minor": 4000,
         "signal_status": "CANDIDATE", "signal_hash": "a" * 64,
         "certification_outcome": "QUANT_GATE_PASS", "certification_hash": "b" * 64,
         "effective_trades": 320, "ci_lower_net_r": "0.03", "profit_factor": "1.4",
@@ -39,8 +39,8 @@ class RecommendationTests(unittest.TestCase):
         self.assertTrue(recommendation.validate_card(card))
         release = recommendation.release_for_paper(card)
         reply = "AUTORIZO PAPER QIE %s" % release.recommendation_hash[:12]
-        permit = oms.create_owner_permit(release.recommendation_hash, reply, NOW)
-        intent = oms.build_intent(release, permit, NOW)
+        permit = oms.create_owner_permit(release.recommendation_hash, reply, NOW, PERMIT_KEY)
+        intent = oms.build_intent(release, permit, NOW, PERMIT_KEY)
         self.assertEqual(intent.symbol, "TEST")
 
     def test_every_hard_gate_produces_no_trade(self):
@@ -49,6 +49,9 @@ class RecommendationTests(unittest.TestCase):
             ("paper_authorization_hash", None, "PAPER_AUTHORIZATION_PROVENANCE_INVALID"),
             ("certification_outcome", "REJECT", "STRATEGY_NOT_CERTIFIED"),
             ("data_fresh", False, "DATA_STALE"),
+            ("risk_minor", 79, "AMOUNT_MISMATCH"),
+            ("notional_minor", 3999, "AMOUNT_MISMATCH"),
+            ("eur_per_usd", "0.91", "AMOUNT_MISMATCH"),
             ("risk_minor", 501, "RISK_LIMIT_EXCEEDED"),
             ("notional_minor", 75_001, "SYMBOL_LIMIT_EXCEEDED"),
             ("quantity", "0.5", "WHOLE_SHARE_REQUIRED"),

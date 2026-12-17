@@ -70,7 +70,10 @@ sharing any market data beyond the owner.
    universe metrics and catalyst evidence. Include a UTC `available_at` and a
    source hash for each universe and catalyst row, including a reported absence
    of a catalyst. An unobserved catalyst is unknown. Run `quant-evaluate-batch`
-   on the content-addressed output.
+   with --input pointing to the v2 output and the same --dataset-dir,
+   --calendar-evidence, --universe-evidence, --catalyst-evidence and --benchmark.
+   Use only development bundles. The CLI regenerates all series. Automatic
+   holdout evaluation is disabled pending approval of the B3 protocol.
 
 The local integration check is
 `python -m unittest discover -s tests -p test_qie_paper_orchestrator.py -v`.

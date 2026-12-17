@@ -46,19 +46,20 @@ class QuantOrchestratorTests(unittest.TestCase):
             "a" * 64, "b" * 64, "c" * 64,
         )
 
-    def test_positive_series_evaluates_holdout_once_and_passes_gate(self):
+    def test_positive_development_cannot_consume_holdout_or_pass(self):
         with tempfile.TemporaryDirectory() as temporary:
             connection = registry.connect(os.path.join(temporary, "experiments.sqlite3"))
             result = orchestrator.run(
                 self.spec("positive"), build_series(self.sessions, "0.20"),
                 connection, self.now, self.modules,
             )
-            self.assertTrue(result.holdout_evaluated)
+            self.assertFalse(result.holdout_evaluated)
+            self.assertTrue(result.evidence.negative_results_recorded)
             self.assertEqual(result.decision.outcome,
-                             certification.GateOutcome.QUANT_GATE_PASS)
+                             certification.GateOutcome.INSUFFICIENT_EVIDENCE)
             self.assertEqual(registry.read_state(
                 connection, "positive",
-            ).final_outcome, registry.FinalOutcome.QUANT_GATE_PASS)
+            ).final_outcome, registry.FinalOutcome.INSUFFICIENT_EVIDENCE)
             connection.close()
 
     def test_negative_development_never_consumes_holdout(self):

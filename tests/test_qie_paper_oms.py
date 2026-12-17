@@ -3,7 +3,7 @@ import os
 import tempfile
 import unittest
 
-from _load import load
+from _load import load, PERMIT_KEY
 
 
 oms = load("qie-paper", "oms")
@@ -23,10 +23,10 @@ def release(**overrides):
         "decision_at": NOW,
         "expires_at": NOW + datetime.timedelta(minutes=5),
         "entry_price": "40.00",
-        "stop_price": "39.20",
+        "stop_price": "39.40",
         "target_price": "41.20",
         "quantity": "1",
-        "risk_minor": 80,
+        "risk_minor": 80, "eur_per_usd": "1", "fx_source_hash": "d" * 64,
         "notional_minor": 4000,
         "certification_hash": "b" * 64,
         "risk_decision_hash": "c" * 64,
@@ -40,7 +40,7 @@ def release(**overrides):
 def permit(item=None):
     item = item or release()
     reply = "AUTORIZO PAPER QIE %s" % item.recommendation_hash[:12]
-    return oms.create_owner_permit(item.recommendation_hash, reply, NOW)
+    return oms.create_owner_permit(item.recommendation_hash, reply, NOW, PERMIT_KEY)
 
 
 class PaperOmsTests(unittest.TestCase):
@@ -54,12 +54,19 @@ class PaperOmsTests(unittest.TestCase):
 
     def intent(self, item=None):
         item = item or release()
-        return oms.build_intent(item, permit(item), NOW)
+        return oms.build_intent(item, permit(item), NOW, PERMIT_KEY)
+
+    def test_recomputes_even_with_valid_permit(self):
+        for changes in (dict(risk_minor=79), dict(notional_minor=3999),
+                        dict(eur_per_usd="0.91"), dict(eur_per_usd="NaN"),
+                        dict(fx_source_hash=""), dict(stop_price="39.39")):
+            with self.subTest(**changes), self.assertRaises(oms.OmsError):
+                self.intent(release(**changes))
 
     def test_exact_owner_permit_and_whole_share_bracket(self):
         item = release()
         with self.assertRaises(oms.OmsError):
-            oms.create_owner_permit(item.recommendation_hash, "yes", NOW)
+            oms.create_owner_permit(item.recommendation_hash, "yes", NOW, PERMIT_KEY)
         intent = self.intent(item)
         payload = oms.alpaca_bracket_payload(intent)
         self.assertEqual(payload["order_class"], "bracket")
@@ -77,7 +84,7 @@ class PaperOmsTests(unittest.TestCase):
 
     def test_minimum_reward_risk_and_intraday_flat_deadline(self):
         with self.assertRaises(oms.OmsError):
-            self.intent(release(target_price="40.79"))
+            self.intent(release(target_price="40.59"))
         self.assertEqual(oms.flat_by(datetime.datetime(2026, 12, 1, 21, tzinfo=UTC)),
                          datetime.datetime(2026, 12, 1, 20, 55, tzinfo=UTC))
         self.assertEqual(oms.flat_by(datetime.datetime(2026, 11, 27, 18, tzinfo=UTC)),
@@ -130,19 +137,29 @@ class PaperOmsTests(unittest.TestCase):
     def test_expired_permit_or_recommendation_fails(self):
         item = release(expires_at=NOW - datetime.timedelta(seconds=1))
         with self.assertRaises(oms.OmsError):
-            oms.build_intent(item, permit(item), NOW)
+            oms.build_intent(item, permit(item), NOW, PERMIT_KEY)
 
     def test_tampered_permit_and_terminal_state_regression_fail(self):
         item = release()
         tampered = permit(item)._replace(expires_at=NOW + datetime.timedelta(minutes=10))
         with self.assertRaises(oms.OmsError):
-            oms.build_intent(item, tampered, NOW)
+            oms.build_intent(item, tampered, NOW, PERMIT_KEY)
         intent = self.intent()
         oms.register_intent(self.connection, intent, NOW)
         oms.mark_submit_started(self.connection, intent.intent_id, NOW)
         oms.acknowledge(self.connection, intent.intent_id, "broker-1", "filled", NOW)
         with self.assertRaises(oms.OmsError):
             oms.reconcile(self.connection, intent.intent_id, "broker-1", "new", NOW)
+
+    def test_public_forgery_and_wrong_key_are_rejected(self):
+        item = release()
+        signed = permit(item)
+        with self.assertRaises(oms.OmsError):
+            oms.build_intent(item, signed, NOW, b"wrong-key" * 4)
+        with self.assertRaises(oms.OmsError):
+            oms.build_intent(item, signed._replace(nonce="f" * 32), NOW, PERMIT_KEY)
+        with self.assertRaises(oms.OmsError):
+            oms.build_intent(item, signed._replace(approval_hash="a" * 64), NOW, PERMIT_KEY)
 
 
 if __name__ == "__main__":

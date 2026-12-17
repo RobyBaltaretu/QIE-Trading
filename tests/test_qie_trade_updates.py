@@ -4,7 +4,7 @@ import os
 import tempfile
 import unittest
 
-from _load import load
+from _load import load, PERMIT_KEY
 
 
 updates = load("qie-paper", "trade_updates")
@@ -17,8 +17,8 @@ def release():
     return oms.RecommendationRelease(
         "qie.recommendation-release.v1", "rec", "a" * 64, "ORB_LONG_V1",
         "TEST", "LONG", NOW, NOW + datetime.timedelta(minutes=5),
-        "40", "39.2", "41.2", "1", 80, 4000, "b" * 64,
-        "c" * 64, "reservation", "READY_FOR_OWNER_PAPER_APPROVAL",
+        "40", "39.4", "41.2", "1", 80, 4000, "b" * 64,
+        "c" * 64, "reservation", "READY_FOR_OWNER_PAPER_APPROVAL", "1", "d" * 64,
     )
 
 
@@ -29,9 +29,9 @@ class TradeUpdateTests(unittest.TestCase):
         item = release()
         permit = oms.create_owner_permit(
             item.recommendation_hash,
-            "AUTORIZO PAPER QIE %s" % item.recommendation_hash[:12], NOW,
+            "AUTORIZO PAPER QIE %s" % item.recommendation_hash[:12], NOW, PERMIT_KEY,
         )
-        self.intent = oms.build_intent(item, permit, NOW)
+        self.intent = oms.build_intent(item, permit, NOW, PERMIT_KEY)
         oms.register_intent(self.connection, self.intent, NOW)
         oms.mark_submit_started(self.connection, self.intent.intent_id, NOW)
         oms.acknowledge(self.connection, self.intent.intent_id, "broker-1", "new", NOW)

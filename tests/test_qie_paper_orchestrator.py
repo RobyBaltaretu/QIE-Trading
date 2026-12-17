@@ -45,7 +45,7 @@ class PaperOrchestratorTests(unittest.TestCase):
             NOW + datetime.timedelta(minutes=5), "40", "39.2", "41.2",
             "CANDIDATE", "b" * 64, "QUANT_GATE_PASS", "c" * 64, 320,
             "0.03", "1.4", "5", True, "UPWARD_TREND", "d" * 64,
-            "e" * 64, "f" * 64, True, True, True, "1" * 64,
+            "e" * 64, "f" * 64,
         )
         gateway = self.modules["risk_gateway"]
         gateway_snapshot = gateway.RiskSnapshot(
@@ -88,6 +88,12 @@ class PaperOrchestratorTests(unittest.TestCase):
             proposal, request, self.modules["policy"].DEFAULT_POLICY.risk, fx,
             self.reservations, self.modules, NOW, gateway_snapshot,
         )
+        self.assertEqual(prepared.release.status, "PREVIEW_ONLY")
+        self.assertIsNone(prepared.card.paper_authorization_hash)
+        with self.assertRaises(TypeError):
+            orchestrator.Proposal(**proposal._asdict(), paper_program_authorized=True)
+        with self.assertRaises(orchestrator.PaperOrchestratorError):
+            orchestrator.execute(prepared, None, None, None, None, None, None, None, None, NOW, {})
         methods = []
 
         def sender(method, url, headers, body, timeout):

@@ -2,7 +2,7 @@
 """Deterministic EUR risk sizing for long-only QIE research."""
 
 import datetime
-from decimal import Decimal, InvalidOperation, ROUND_CEILING, ROUND_DOWN
+from decimal import Decimal, InvalidOperation, ROUND_CEILING, ROUND_DOWN, ROUND_HALF_UP
 from enum import Enum
 from typing import NamedTuple
 
@@ -175,6 +175,8 @@ def size_long(request, risk_policy, fx_rate, fractional_precision=6,
             request, SizingOutcome.BLOCK, SizingReason.SCHEMA_INVALID,
             fx_hash=fx_rate.source_hash,
         )
+    if fractional_precision == 0:
+        maximum_quantity = 1
     if stop >= entry:
         return _empty(
             request, SizingOutcome.BLOCK, SizingReason.STOP_INVALID,
@@ -248,13 +250,7 @@ def size_long(request, risk_policy, fx_rate, fractional_precision=6,
         return _empty(request, SizingOutcome.NO_TRADE, SizingReason.EXPOSURE_LIMIT,
                       binding=binding_exposure, fx_hash=fx_rate.source_hash)
 
-    stop_risk_per_share_minor = (entry - stop) * fx * Decimal("100")
-    gap_buffer_per_share_minor = max(
-        stop_risk_per_share_minor * GAP_FRACTION_OF_STOP,
-        MIN_GAP_TICKS * USD_TICK * fx * Decimal("100"),
-    )
-    risk_per_share_minor = stop_risk_per_share_minor + gap_buffer_per_share_minor
-    notional_per_share_minor = entry * fx * Decimal("100")
+    risk_per_share_minor, notional_per_share_minor = _per_share(entry, stop, fx)
     quantity_by_risk = (Decimal(available_risk) - ROUND_TRIP_COST_FLOOR_MINOR) / risk_per_share_minor
     quantity_by_exposure = min(
         Decimal(available_exposure) / notional_per_share_minor,
@@ -284,3 +280,23 @@ def size_long(request, risk_policy, fx_rate, fractional_precision=6,
         request.symbol.strip().upper(), quantity, notional_usd,
         actual_risk_minor, binding, fx_rate.source_hash,
     )
+
+
+def _per_share(entry, stop, fx):
+    stop_risk_per_share_minor = (entry - stop) * fx * Decimal("100")
+    gap_buffer_per_share_minor = max(
+        stop_risk_per_share_minor * GAP_FRACTION_OF_STOP,
+        MIN_GAP_TICKS * USD_TICK * fx * Decimal("100"),
+    )
+    risk_per_share_minor = stop_risk_per_share_minor + gap_buffer_per_share_minor
+    notional_per_share_minor = entry * fx * Decimal("100")
+    return risk_per_share_minor, notional_per_share_minor
+
+
+def paper_amounts(entry, stop, fx):
+    rate = _decimal(fx, "EUR per USD", Decimal(0), strict=True)
+    if not FX_MIN_EUR_PER_USD <= rate <= FX_MAX_EUR_PER_USD or not 0 < stop < entry:
+        raise SizingError("invalid paper FX or stop")
+    risk, notional = _per_share(entry, stop, rate)
+    return (int((risk + ROUND_TRIP_COST_FLOOR_MINOR).to_integral_value(rounding=ROUND_CEILING)),
+            int(notional.to_integral_value(rounding=ROUND_HALF_UP)))

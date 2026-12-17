@@ -10,7 +10,7 @@ config = load("qie-paper", "config")
 
 class AlpacaClientTests(unittest.TestCase):
     def setUp(self):
-        self.config = config.execution_config(True, True)
+        self.config = config.DEFAULT_CONFIG._replace(mode="PAPER", network_enabled=True, owner_paper_authorized=True)
         self.credentials = config.Credentials("id", "secret")
 
     def test_routes_and_live_endpoint_are_allowlisted(self):

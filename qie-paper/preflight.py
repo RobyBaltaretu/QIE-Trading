@@ -170,7 +170,8 @@ def evaluate_preflight(item, now, preview_only=False):
     expected_notional = _decimal(item.expected_notional_usd, "expected notional")
     reasons = []
     checks = (
-        (item.recommendation_status == "READY_FOR_OWNER_PAPER_APPROVAL", "RECOMMENDATION_NOT_READY"),
+        (item.recommendation_status == "READY_FOR_OWNER_PAPER_APPROVAL" or
+         (preview_only and item.recommendation_status == "PREVIEW_ONLY"), "RECOMMENDATION_NOT_READY"),
         (now < expires, "RECOMMENDATION_EXPIRED"),
         (item.credentials_present, "CREDENTIALS_MISSING"),
         (item.execution_config_valid, "EXECUTION_CONFIG_DISABLED"),

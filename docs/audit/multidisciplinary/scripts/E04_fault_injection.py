@@ -22,6 +22,7 @@ TMP = "/tmp/qie-audit-E04"
 os.makedirs(TMP, exist_ok=True)
 UTC = datetime.timezone.utc
 NOW = datetime.datetime(2026, 12, 1, 15, tzinfo=UTC)
+PERMIT_KEY = b"E04-isolated-fault-injection-key-2026"
 RESULTS = []
 
 
@@ -54,19 +55,20 @@ def report(fid, title, observed, verdict):
     print("[%s] %s\n    observed: %s\n    verdict:  %s" % (fid, title, observed, verdict))
 
 
-def release(rec_hash="a" * 64, qty="1", entry="40", stop="39.2", target="41.2",
+def release(rec_hash="a" * 64, qty="1", entry="40", stop="39.4", target="41.2",
             minutes=5, notional=4000):
     return oms.RecommendationRelease(
         "qie.recommendation-release.v1", "rec", rec_hash, "ORB_LONG_V1", "TEST",
         "LONG", NOW, NOW + datetime.timedelta(minutes=minutes), entry, stop, target,
         qty, 80, notional, "b" * 64, "c" * 64, "reservation",
-        "READY_FOR_OWNER_PAPER_APPROVAL",
+        "READY_FOR_OWNER_PAPER_APPROVAL", "1", "d" * 64,
     )
 
 
 def permit(item):
     return oms.create_owner_permit(
-        item.recommendation_hash, "AUTORIZO PAPER QIE %s" % item.recommendation_hash[:12], NOW)
+        item.recommendation_hash, "AUTORIZO PAPER QIE %s" % item.recommendation_hash[:12],
+        NOW, PERMIT_KEY)
 
 
 def ready_report(item):
@@ -91,9 +93,9 @@ def new_db():
 
 def submit(conn, item, sender):
     return execution.submit_once(
-        item, permit(item), ready_report(item), config.execution_config(True, True),
+        item, permit(item), ready_report(item), config.DEFAULT_CONFIG._replace(mode="PAPER", network_enabled=True, owner_paper_authorized=True),
         config.Credentials("id", "secret"), oms, client, preflight,
-        lambda r, i, n: True, lambda n: True, conn, sender, NOW)
+        lambda r, i, n: True, lambda n: True, conn, sender, NOW, PERMIT_KEY)
 
 
 def http(status, body):
@@ -103,7 +105,7 @@ def http(status, body):
 
 def acked(conn, item=None, broker_id="broker-entry-1"):
     item = item or release()
-    intent = oms.build_intent(item, permit(item), NOW)
+    intent = oms.build_intent(item, permit(item), NOW, PERMIT_KEY)
     oms.register_intent(conn, intent, NOW)
     oms.mark_submit_started(conn, intent.intent_id, NOW)
     oms.acknowledge(conn, intent.intent_id, broker_id, "new", NOW)
@@ -157,7 +159,7 @@ def f02_urlerror_after_post():
         obs = "sin excepcion"
     except Exception as exc:
         obs = "excepcion %s se propaga" % exc.__class__.__name__
-    intent = oms.build_intent(item, permit(item), NOW)
+    intent = oms.build_intent(item, permit(item), NOW, PERMIT_KEY)
     st = oms.get_state(conn, intent.intent_id).status.value
     report("F02", "URLError(timeout) desde urllib_sender en POST", obs + "; estado OMS=" + st,
            "DEFECTO: no se clasifica como AmbiguousSubmitError; el OMS queda en SUBMITTING sin marca de desconocido")
@@ -173,7 +175,7 @@ def f03_5xx_after_post():
             obs = "sin excepcion"
         except Exception as exc:
             obs = exc.__class__.__name__
-        intent = oms.build_intent(item, permit(item), NOW)
+        intent = oms.build_intent(item, permit(item), NOW, PERMIT_KEY)
         out.append("%d->%s/%s" % (status, obs, oms.get_state(conn, intent.intent_id).status.value))
     report("F03", "HTTP 5xx tras POST", ", ".join(out),
            "DEFECTO: 5xx es ambiguo (la orden puede existir) pero se trata como error generico; queda SUBMITTING")
@@ -198,7 +200,7 @@ def f05_2xx_invalid_body():
         obs = "sin excepcion"
     except Exception as exc:
         obs = exc.__class__.__name__
-    intent = oms.build_intent(item, permit(item), NOW)
+    intent = oms.build_intent(item, permit(item), NOW, PERMIT_KEY)
     report("F05", "HTTP 200 con JSON truncado tras POST",
            obs + "; estado=" + oms.get_state(conn, intent.intent_id).status.value,
            "DEFECTO: la orden fue aceptada (2xx) pero el OMS queda SUBMITTING en vez de SUBMISSION_UNKNOWN")
@@ -208,23 +210,23 @@ def f05_2xx_invalid_body():
 
 def f06_partial_fill_missed():
     conn = new_db()
-    item = release(qty="2", entry="20", stop="19.6", target="20.6", notional=4000)
+    item = release()
     intent = acked(conn, item)
     order = {"id": "broker-entry-1", "client_order_id": intent.client_order_id,
              "status": "filled", "updated_at": "2026-12-01T15:00:01Z"}
     # partial_fill (exec-1) lost during a reconnect; only the final fill (qty of that execution) arrives
-    st = updates.apply(conn, updates.parse(tu(order, "fill", "exec-2", qty="1", price="20")), oms)
+    st = updates.apply(conn, updates.parse(tu(order, "fill", "exec-2", qty="0.5", price="40")), oms)
     report("F06", "partial_fill perdido y llega solo el fill final",
            "estado=%s filled=%s broker_status=%s" % (st.status.value, st.filled_quantity, st.broker_status),
-           "DEFECTO: el broker dice filled (2) pero el OMS proyecta PARTIALLY_FILLED con 1; sin reconciliacion de filled_qty acumulado")
+           "DEFECTO: el broker dice filled (1) pero el OMS proyecta PARTIALLY_FILLED con 0.5; sin reconciliacion de filled_qty acumulado")
     # REST reconcile 'filled' without fills
     conn2 = new_db()
     intent2 = acked(conn2)
-    oms.reconcile(conn2, intent2.intent_id, "broker-entry-1", "filled", NOW)
+    oms.reconcile(conn2, intent2.intent_id, "broker-entry-1", "filled", NOW, "1", "40")
     st2 = oms.get_state(conn2, intent2.intent_id)
     report("F06b", "RECONCILE 'filled' por REST sin eventos FILL",
            "estado=%s filled_quantity=%s average=%s" % (st2.status.value, st2.filled_quantity, st2.average_fill_price),
-           "DEFECTO: estado FILLED con cantidad 0 y precio None; el OMS no importa filled_qty/filled_avg_price del snapshot de entrada")
+           "OK" if st2.filled_quantity == "1" and st2.average_fill_price == "40" else "DEFECTO")
 
 
 def f07_duplicate_event_in_stream():
@@ -249,7 +251,7 @@ def f07_duplicate_event_in_stream():
 def f08_out_of_order():
     conn = new_db()
     item = release()
-    intent = oms.build_intent(item, permit(item), NOW)
+    intent = oms.build_intent(item, permit(item), NOW, PERMIT_KEY)
     oms.register_intent(conn, intent, NOW)
     oms.mark_submit_started(conn, intent.intent_id, NOW)
     base = {"id": "broker-entry-1", "client_order_id": intent.client_order_id,
@@ -381,12 +383,31 @@ def f11_leg_before_sync():
 
 # ---------------------------------------------------------------- F12..F19 lifecycle
 
+def nested_entry(intent, stop_status="held", with_group=True):
+    base = {"symbol": "TEST", "side": "sell", "qty": "1", "filled_qty": "0",
+            "filled_avg_price": None, "status": "held"}
+    if with_group:
+        base["group_id"] = "group-1"
+    target = dict(base, id="broker-target-1", client_order_id="alpaca-target",
+                  limit_price="41.2", stop_price=None, status="new")
+    stop = dict(base, id="broker-stop-1", client_order_id="alpaca-stop",
+                limit_price=None, stop_price="39.4", status=stop_status)
+    if with_group:
+        target["group_role"], stop["group_role"] = "take_profit", "stop_loss"
+    payload = {"id": "broker-entry-1", "client_order_id": intent.client_order_id,
+               "symbol": "TEST", "side": "buy", "order_class": "bracket", "status": "filled",
+               "filled_qty": "1", "filled_avg_price": "40", "legs": [target, stop]}
+    if with_group:
+        payload.update(group_id="group-1", group_role="entry")
+    return payload
+
+
 def f12_cancel_race():
     conn = new_db()
     intent = acked(conn)
     # DELETE answered 204 (accepted, asynchronous) but the order filled in between
     st = execution.cancel_unfilled_entry(
-        intent.intent_id, config.execution_config(True, True), config.Credentials("id", "secret"),
+        intent.intent_id, config.DEFAULT_CONFIG._replace(mode="PAPER", network_enabled=True, owner_paper_authorized=True), config.Credentials("id", "secret"),
         oms, client, conn, lambda *a: client.HttpResponse(204, b"", {}), NOW)
     fill = tu({"id": "broker-entry-1", "client_order_id": intent.client_order_id,
                "status": "filled", "updated_at": "2026-12-01T15:00:03Z"})
@@ -400,18 +421,23 @@ def f12_cancel_race():
         obs2 = "reconcile aceptado"
     except Exception as exc:
         obs2 = "reconcile REST rechazado: %s" % exc
-    rec = recovery.reconcile_all(conn, None, None, None, NOW, MODULES)
+    recovered = recovery.reconcile_all(
+        conn, config.research_network_config(True), config.Credentials("id", "secret"),
+        lambda *args: http(200, nested_entry(intent, "new")), NOW, MODULES)
     final = oms.get_state(conn, intent.intent_id)
+    recoverable = len(recovered) == 1 and final.bracket_status == "PROTECTED"
     report("F12", "carrera cancel(204)/fill",
-           "tras DELETE 204 estado=%s; %s; %s; recovery revisa %d intents; final=%s filled=%s" % (
-               st.status.value, obs, obs2, len(rec), final.status.value, final.filled_quantity),
-           "DEFECTO GRAVE: posicion abierta en broker, OMS cree CANCELED (terminal), recovery la excluye")
+           "tras DELETE 204 estado=%s; %s; %s; recuperable=%s; final=%s filled=%s" % (
+               st.status.value, obs, obs2, recoverable, final.status.value, final.filled_quantity),
+           ("REFUTADO: fill conservado y estado no terminal de cancelacion" if
+            recoverable and obs == "fill aceptado" and st.status.value == "PENDING_CANCEL" and final.filled_quantity == "1" else
+            "DEFECTO: el fill se pierde o la cancelacion se trata como terminal"))
 
 
 def f13_restart_between_steps():
     conn = new_db()
     item = release()
-    intent = oms.build_intent(item, permit(item), NOW)
+    intent = oms.build_intent(item, permit(item), NOW, PERMIT_KEY)
     oms.register_intent(conn, intent, NOW)  # crash right after PREPARED
     try:
         submit(conn, item, lambda *a: http(200, {}))
@@ -424,7 +450,7 @@ def f13_restart_between_steps():
            "Seguro (no duplica) pero sin salida: intent PREPARED huerfano y reserva BOUND hasta expirar; requiere procedimiento manual")
     # crash after SUBMIT_STARTED, before POST left the process
     conn2 = new_db()
-    intent2 = oms.build_intent(item, permit(item), NOW)
+    intent2 = oms.build_intent(item, permit(item), NOW, PERMIT_KEY)
     oms.register_intent(conn2, intent2, NOW)
     oms.mark_submit_started(conn2, intent2.intent_id, NOW)
     other = acked(conn2, release(rec_hash="d" * 64))
@@ -447,30 +473,15 @@ def f13_restart_between_steps():
 def f14_bracket_leg_rejected_and_missing_group():
     conn = new_db()
     intent = acked(conn)
-    def nested(stop_status="held", with_group=True):
-        base = {"symbol": "TEST", "side": "sell", "qty": "1", "filled_qty": "0",
-                "filled_avg_price": None, "status": "held"}
-        if with_group:
-            base["group_id"] = "group-1"
-        target = dict(base, id="broker-target-1", client_order_id="alpaca-target",
-                      limit_price="41.2", stop_price=None, status="new")
-        stop = dict(base, id="broker-stop-1", client_order_id="alpaca-stop",
-                    limit_price=None, stop_price="39.2", status=stop_status)
-        if with_group:
-            target["group_role"], stop["group_role"] = "take_profit", "stop_loss"
-        payload = {"id": "broker-entry-1", "client_order_id": intent.client_order_id,
-                   "symbol": "TEST", "side": "buy", "order_class": "bracket", "status": "filled",
-                   "legs": [target, stop]}
-        if with_group:
-            payload.update(group_id="group-1", group_role="entry")
-        return payload
+    def nested(*args, **kwargs):
+        return nested_entry(intent, *args, **kwargs)
     sender = lambda *a: http(200, nested("rejected"))
     st = execution.reconcile_bracket(intent.intent_id, config.research_network_config(True),
                                      config.Credentials("id", "secret"), oms, client, brackets,
                                      conn, sender, NOW)
     report("F14", "pata stop_loss rechazada con entrada llena",
            "bracket_status=%s status=%s filled=%s" % (st.bracket_status, st.status.value, st.filled_quantity),
-           "Detecta PROTECTION_ERROR pero no hay accion automatica (kill switch, cierre); filled=0 pese a entry filled")
+           "Detecta PROTECTION_ERROR pero no hay accion automatica (kill switch, cierre); cantidad reconciliada desde REST")
     conn2 = new_db()
     intent2 = acked(conn2)
     before = oms.get_state(conn2, intent2.intent_id).event_count
@@ -500,10 +511,15 @@ def f15_day_expiry():
     oms.sync_bracket(conn, intent.intent_id, "broker-entry-1", "g1", legs, NOW)
     st = oms.get_state(conn, intent.intent_id)
     payload = oms.alpaca_bracket_payload(intent)
+    shadow = load("qie-paper", "intraday")
+    close = NOW.replace(hour=21)
+    action, order = shadow.supervise(
+        conn, oms, intent.intent_id, NOW.replace(hour=14, minute=30), close, oms.flat_by(close),
+        shadow.Observation("TEST", oms.flat_by(close), "1", "40", 0))
     report("F15", "patas DAY expiran al cierre con la posicion abierta",
            "payload time_in_force=%s; tras expirar: bracket_status=%s; intent.expires_at=%s (la orden vive hasta el cierre)" % (
                payload["time_in_force"], st.bracket_status, intent.expires_at.isoformat()),
-           "DEFECTO: no existe flatten/cancel por expiracion; overnight sin proteccion pese a la restriccion 'sin overnight'")
+           "SHADOW: %s %s; sin prueba de ejecucion paper" % (action, order))
 
 
 def f16_reservation_expiry():
@@ -528,8 +544,8 @@ def f16_reservation_expiry():
 
 
 def f17_subpenny():
-    item = release(entry="40.123", stop="39.2051", target="41.2")
-    intent = oms.build_intent(item, permit(item), NOW)
+    item = release(entry="40.123", stop="39.5231", target="41.2", notional=4012)
+    intent = oms.build_intent(item, permit(item), NOW, PERMIT_KEY)
     payload = oms.alpaca_bracket_payload(intent)
     report("F17", "precios sub-penny en recomendacion",
            "payload limit=%s stop=%s" % (payload["limit_price"], payload["stop_loss"]["stop_price"]),

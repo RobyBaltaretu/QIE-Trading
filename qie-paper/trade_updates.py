@@ -63,7 +63,7 @@ def parse(raw):
     order = data.get("order") if isinstance(data, dict) else None
     event = data.get("event") if isinstance(data, dict) else None
     allowed = {"new", "accepted", "pending_new", "partial_fill", "fill",
-               "canceled", "expired", "rejected"}
+               "pending_cancel", "canceled", "expired", "rejected"}
     occurred_at = _timestamp(data.get("timestamp") or order.get("updated_at")) \
         if isinstance(order, dict) else None
     client_order_id = order.get("client_order_id") if isinstance(order, dict) else None
@@ -116,10 +116,16 @@ def apply(connection, update, oms_module):
         state = oms_module.find_by_client_order_id(connection, update.client_order_id)
         if update.broker_order_id != state.broker_order_id and state.broker_order_id is not None:
             raise TradeUpdateError("broker order ID changed for OMS intent")
-        oms_module.reconcile(
-            connection, state.intent.intent_id, update.broker_order_id,
-            update.broker_status, update.occurred_at,
-        )
+        if update.event in {"partial_fill", "fill"} and state.broker_order_id is not None:
+            # One atomic fill event. Never persist a status change before validating quantity.
+            oms_module.record_fill(connection, state.intent.intent_id, update.execution_id,
+                                   update.quantity, update.price, update.occurred_at, update.broker_status)
+            return oms_module.get_state(connection, state.intent.intent_id)
+        if state.status.value != "CANCELED" or update.event not in {"partial_fill", "fill"}:
+            oms_module.reconcile(
+                connection, state.intent.intent_id, update.broker_order_id,
+                update.broker_status, update.occurred_at,
+            )
         if update.event in {"partial_fill", "fill"}:
             oms_module.record_fill(
                 connection, state.intent.intent_id, update.execution_id,

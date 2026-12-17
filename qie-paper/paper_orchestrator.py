@@ -4,6 +4,7 @@
 import datetime
 import hashlib
 import json
+import secrets
 from decimal import Decimal, ROUND_HALF_UP
 from typing import NamedTuple
 
@@ -35,10 +36,6 @@ class Proposal(NamedTuple):
     regime_hash: str
     market_snapshot_hash: str
     feature_vector_hash: str
-    data_fresh: bool
-    session_open: bool
-    paper_program_authorized: bool
-    paper_authorization_hash: object
 
 
 class PreparedRecommendation(NamedTuple):
@@ -101,7 +98,7 @@ def prepare(proposal, sizing_request, risk_policy, fx_rate, reservation_connecti
             or Decimal(str(gateway_snapshot.stop)) != Decimal(proposal.stop_price)
             or Decimal(str(gateway_snapshot.target)) != Decimal(proposal.target_price)):
         raise PaperOrchestratorError("risk gateway snapshot does not match the proposal")
-    gateway_decision = gateway.evaluate(gateway_snapshot, ttl_seconds=30)
+    gateway_decision = gateway.evaluate(gateway_snapshot)
     if gateway_decision.verdict != gateway.Verdict.PASS_RESEARCH:
         raise PaperOrchestratorError(
             "risk gateway blocked preparation: %s" % ",".join(
@@ -137,11 +134,11 @@ def prepare(proposal, sizing_request, risk_policy, fx_rate, reservation_connecti
         proposal.maximum_drawdown_r, proposal.cost_stress_passed,
         proposal.regime, proposal.regime_hash, proposal.market_snapshot_hash,
         proposal.feature_vector_hash, gateway_decision.verdict.value, risk_decision_hash,
-        sizing_hash, reservation_id, proposal.data_fresh, proposal.session_open,
-        proposal.paper_program_authorized, proposal.paper_authorization_hash,
+        sizing_hash, reservation_id, now < gateway_decision.expires_at,
+        gateway_snapshot.session_open, False, None, str(fx_rate.quote_per_base), fx_rate.source_hash,
     )
-    card = modules["recommendation"].build_card(item, now)
-    release = modules["recommendation"].release_for_paper(card)
+    card = modules["recommendation"].build_card(item, now, preview_only=True)
+    release = modules["recommendation"].release_for_paper(card, preview_only=True)
     modules["reservations"].reserve(
         reservation_connection, reservation_id, card.card_hash,
         risk_decision_hash, decision.risk_minor, notional_minor,
@@ -169,15 +166,17 @@ def dry_run(prepared, credentials, execution_config, data_health, local_position
         preview_only=True, clock=clock,
     )
     now = report.evaluated_at
+    # Preview-only key is ephemeral: no POST and no durable authorization.
+    preview_key = secrets.token_bytes(32)
     permit = modules["oms"].create_owner_permit(
-        prepared.card.card_hash, owner_reply, now,
+        prepared.card.card_hash, owner_reply, now, preview_key,
     )
     preview = modules["execution"].preview_submission(
         prepared.release, permit, report, execution_config,
         modules["oms"], modules["alpaca_client"], modules["preflight"],
         lambda release, intent, at: modules["reservations"].validate_active(
             reservation_connection, release, intent, at,
-        ), risk_validator, now,
+        ), risk_validator, now, preview_key,
     )
     simulation = modules["oms"].connect(":memory:")
     try:
@@ -192,10 +191,15 @@ def dry_run(prepared, credentials, execution_config, data_health, local_position
 def execute(prepared, permit, preflight_report, execution_config, credentials,
             reservation_connection, oms_connection, risk_validator, sender,
             now, modules):
+    if prepared.release.status != "READY_FOR_OWNER_PAPER_APPROVAL":
+        raise PaperOrchestratorError("research preview cannot execute")
+    permit_key = modules["owner_permit_secret"].load(
+        modules["owner_permit_secret"].default_path(), modules["secret_store"],
+    )
     return modules["execution"].submit_once(
         prepared.release, permit, preflight_report, execution_config, credentials,
         modules["oms"], modules["alpaca_client"], modules["preflight"],
         lambda release, intent, at: modules["reservations"].validate_and_bind(
-            reservation_connection, release, intent, at,
-        ), risk_validator, oms_connection, sender, now,
+            reservation_connection, release, intent, at, permit,
+        ), risk_validator, oms_connection, sender, now, permit_key,
     )

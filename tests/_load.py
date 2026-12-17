@@ -5,6 +5,7 @@ import os
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FIX = os.path.join(ROOT, "tests", "fixtures")
+PERMIT_KEY = b"QIE-test-only-owner-permit-key-32-bytes"
 
 
 def load(folder, name):

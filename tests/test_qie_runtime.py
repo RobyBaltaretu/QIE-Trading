@@ -5,7 +5,7 @@ import tempfile
 import unittest
 from unittest import mock
 
-from _load import load
+from _load import load, PERMIT_KEY
 
 
 runtime = load("qie-paper", "runtime")
@@ -122,15 +122,15 @@ class RuntimeTests(unittest.TestCase):
                 release = oms.RecommendationRelease(
                     "qie.recommendation-release.v1", "rec", "a" * 64,
                     "ORB_LONG_V1", "TEST", "LONG", NOW,
-                    NOW + datetime.timedelta(minutes=5), "40", "39.2", "41.2",
+                    NOW + datetime.timedelta(minutes=5), "40", "39.4", "41.2",
                     "1", 80, 4000, "b" * 64, "c" * 64, "reservation",
-                    "READY_FOR_OWNER_PAPER_APPROVAL",
+                    "READY_FOR_OWNER_PAPER_APPROVAL", "1", "d" * 64,
                 )
                 permit = oms.create_owner_permit(
                     release.recommendation_hash,
-                    "AUTORIZO PAPER QIE %s" % release.recommendation_hash[:12], NOW,
+                    "AUTORIZO PAPER QIE %s" % release.recommendation_hash[:12], NOW, PERMIT_KEY,
                 )
-                intent = oms.build_intent(release, permit, NOW)
+                intent = oms.build_intent(release, permit, NOW, PERMIT_KEY)
                 oms.register_intent(item.oms, intent, NOW)
                 oms.mark_submit_started(item.oms, intent.intent_id, NOW)
                 oms.acknowledge(item.oms, intent.intent_id, "broker-entry-1", "new", NOW)

@@ -42,3 +42,13 @@ EUR 50 concentration limit appear to permit more. The band and USD cap are
 safety bounds, not statements about a market-clearing exchange rate. The ECB
 reference remains nontransactional; ADR-018 and broker-specific FX treatment
 are pending.
+
+Whole-share sizing caps quantity at one even if a caller omits or raises the cap. Fractional research estimates cannot be released to paper.
+
+## QIE-AUD-606 / comprobacion independiente
+
+La tarjeta y la entrega al OMS incluyen eur_per_usd y fx_source_hash del sizing validado.
+Para una accion, ambos recalculan el nocional en centimos EUR (HALF_UP) y el riesgo
+(CEILING del stop mas el mayor entre 25 % del stop y dos ticks, mas 5 centimos de costes).
+Una diferencia de un centimo bloquea la entrada. El hash identifica la fuente, su
+autenticidad y vigencia se verifican por separado antes de la autorizacion operativa.

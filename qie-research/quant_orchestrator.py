@@ -74,6 +74,7 @@ def run(spec, series, connection, now, modules):
     modules["experiment_registry"].register_experiment(
         connection, experiment_spec, now,
     )
+    recorded = []
     folds = []
     missing_folds = []
     for fold in plan.folds:
@@ -90,33 +91,25 @@ def run(spec, series, connection, now, modules):
         modules["experiment_registry"].record_fold(
             connection, spec.experiment_id, fold.fold_id, metrics_hash, now,
         )
+        recorded.append((fold.fold_id, metrics_hash))
+    stored = modules["experiment_registry"].read_state(connection, spec.experiment_id)
+    results_hash = modules["experiment_registry"].record_development(
+        connection, spec.experiment_id, {
+            "folds": recorded, "missing": missing_folds,
+            "metrics": [dict((k, str(v)) for k, v in fold._asdict().items()) for fold in folds],
+        })
+    all_recorded = bool(results_hash) and bool(recorded) and stored.spec == experiment_spec and stored.folds == tuple(recorded)
     development = modules["certification"].StrategyEvidence(
         modules["certification"].EVIDENCE_SCHEMA, spec.strategy_id,
         spec.strategy_version, spec.experiment_id, plan.plan_id,
         spec.data_hash, spec.code_hash, spec.config_hash, spec.hypothesis_index,
-        plan.adjusted_alpha, tuple(folds), None, 0, True,
+        plan.adjusted_alpha, tuple(folds), None, 0, all_recorded,
     )
-    decision = modules["certification"].evaluate_strategy(development)
-    holdout = None
+    # Stage A only. No path to an official holdout before preregistered B3.
+    evidence = development
     holdout_evaluated = False
-    if (not missing_folds
-            and decision.outcome == modules["certification"].GateOutcome.INSUFFICIENT_EVIDENCE
-            and tuple(reason.value for reason in decision.reasons) == ("HOLDOUT_NOT_EVALUATED",)):
-        built = modules["quant_metrics"].build_fold_evidence(
-            series, plan.holdout, "HOLDOUT", now,
-            modules["bootstrap"], modules["certification"],
-        )
-        if built is not None:
-            holdout, holdout_hash = built
-            modules["experiment_registry"].evaluate_holdout(
-                connection, spec.experiment_id, holdout_hash, now,
-            )
-            holdout_evaluated = True
-    evidence = development._replace(
-        holdout=holdout, holdout_evaluations=1 if holdout_evaluated else 0,
-    )
     decision = modules["certification"].evaluate_strategy(evidence)
-    final_metrics_hash = _hash({"evidence": evidence, "decision": decision})
+    final_metrics_hash = _hash({"evidence": evidence, "decision": decision, "results": results_hash})
     outcome = {
         modules["certification"].GateOutcome.QUANT_GATE_PASS:
             modules["experiment_registry"].FinalOutcome.QUANT_GATE_PASS,
