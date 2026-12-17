@@ -8,7 +8,7 @@ use basis points. The policy grants no paper or live trading capability.
 from typing import NamedTuple
 
 
-POLICY_SCHEMA = "qie.research-policy.v3"
+POLICY_SCHEMA = "qie.research-policy.v4"
 
 
 class PolicyError(ValueError):
@@ -76,7 +76,7 @@ DEFAULT_POLICY = ResearchPolicy(
     mode="RESEARCH_ONLY",
     risk=RiskPolicy(
         base_currency="EUR",
-        capital_minor=20_000,
+        capital_minor=50_000,
         max_trade_risk_minor=100,
         max_open_risk_minor=200,
         max_daily_loss_minor=300,
@@ -142,8 +142,8 @@ def validate_policy(policy):
     if any(not isinstance(value, int) or isinstance(value, bool) or value <= 0
            for value in integer_limits):
         raise PolicyError("risk limits must be positive integers")
-    if risk.base_currency != "EUR" or risk.capital_minor != 20_000:
-        raise PolicyError("paper research capital must be EUR 200")
+    if risk.base_currency != "EUR" or risk.capital_minor != DEFAULT_POLICY.risk.capital_minor:
+        raise PolicyError("paper research capital must be EUR 500")
     approved = DEFAULT_POLICY.risk
     bounded_fields = (
         "max_trade_risk_minor", "max_open_risk_minor", "max_daily_loss_minor",
@@ -194,3 +194,10 @@ def validate_policy(policy):
 
 
 validate_policy(DEFAULT_POLICY)
+
+
+# ADR-0006. Derive exposure ceilings in EUR cents from the approved percentages.
+CAPITAL_MINOR = DEFAULT_POLICY.risk.capital_minor
+SYMBOL_MINOR = CAPITAL_MINOR * DEFAULT_POLICY.risk.max_symbol_exposure_bps // 10_000
+SECTOR_MINOR = CAPITAL_MINOR * DEFAULT_POLICY.risk.max_sector_exposure_bps // 10_000
+GROSS_MINOR = CAPITAL_MINOR * DEFAULT_POLICY.risk.max_gross_exposure_bps // 10_000

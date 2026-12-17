@@ -1220,7 +1220,7 @@ function Overview({
           <Panel
             className="risk-panel"
             title="Riesgo en control"
-            kicker="PRESUPUESTO · 200 €"
+            kicker={`PRESUPUESTO · ${money(status.limits.capital_minor)}`}
             action={
               <button
                 className="text-action"
@@ -1424,6 +1424,7 @@ export function TerminalApp() {
       return (
         <FunctionalView
           route={route}
+          symbolLimit={money(status.limits.symbol_exposure_minor)}
           gates={status.gates}
           evidence={evidence}
           symbols={observedSymbols.map((item) => ({
@@ -2007,6 +2008,7 @@ const limitNames: Record<string, string> = {
   trade_risk_minor: "Riesgo por operación",
   open_risk_minor: "Riesgo abierto máximo",
   gross_exposure_minor: "Exposición bruta máxima",
+  sector_exposure_minor: "Exposición por sector",
   symbol_exposure_minor: "Exposición por símbolo",
   daily_loss_minor: "Pérdida diaria",
   weekly_loss_minor: "Pérdida semanal",

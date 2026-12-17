@@ -5,6 +5,17 @@ La suite local del árbol 421465e suma 543 pruebas y 203 subpruebas correctas.
 Los ejercicios adversariales se ejecutan por separado y todavía encuentran defectos.
 Sin órdenes, datos de la reserva oficial ni cambios en el servicio desplegado.
 
+## Politica aprobada y ventana compartida
+
+ADR-0006 sustituye la referencia anterior por 500 EUR simulados. Permanecen 1 EUR
+por operacion, 2 abiertos, perdidas maxima diaria de 3 y semanal de 6, pausa a 10
+y parada a 20. Exposiciones de 125 por simbolo, 250 por sector y 400 brutos.
+El tope adicional de 60 USD por accion sigue activo. El replay usa 60 USD como
+techo de nocional en moneda de cotizacion. No acredita por si solo sizing en EUR.
+Los resultados anteriores no son certificacion de la politica v4.
+Replay, preflight y supervisor comparten los plazos del calendario en el PR #31.
+Con la nueva politica E06 devuelve 16 REFUTA. FI02 sigue fallando.
+
 ## Recuperacion y cierre propio en simulacion
 
 El PR #28 recupera una accion a 39,90 al recibir el acumulado junto con un

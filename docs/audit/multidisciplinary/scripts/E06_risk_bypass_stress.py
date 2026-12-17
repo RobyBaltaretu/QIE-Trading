@@ -163,7 +163,7 @@ def t04():
         t = t + datetime.timedelta(minutes=6)  # la anterior ya ha caducado (posición podría seguir abierta)
     total = conn.execute("SELECT COALESCE(SUM(risk_minor),0), COALESCE(SUM(notional_minor),0) FROM paper_risk_reservations WHERE status = 'BOUND'").fetchone()
     report("T04", "Las reservas caducan por TTL de la recomendación, no al cerrar la posición; el límite de 2 EUR deja de proteger",
-           "%s reservas BOUND aceptadas en 18 min; riesgo=%s notional=%s (límites 200/16000)"
+           "%s reservas BOUND aceptadas en 18 min; riesgo=%s notional=%s (límites 200/40000)"
            % (len(ids), *total), total[0] > 200)
 
 
@@ -227,10 +227,10 @@ def t07():
     huge = sizing.size_long(sreq(entry="40", stop="39.2"), RISK, fx("100"), fractional_precision=0)
     real_eur_tiny = float(tiny.notional_usd) * 0.92
     report("T07", "Sizing acepta FX de hace 400 días y tipos absurdos (0,0001 / 100) sin bandas de plausibilidad",
-           "FX 400d -> %s qty=%s; FX 0.0001 -> %s qty=%s notional=%s USD (~%.0f EUR reales, límite 50 EUR); FX 100 -> %s/%s"
+           "FX 400d -> %s qty=%s; FX 0.0001 -> %s qty=%s notional=%s USD (~%.0f EUR reales, límite 125 EUR); FX 100 -> %s/%s"
            % (d_old.outcome.value, d_old.quantity, tiny.outcome.value, tiny.quantity, tiny.notional_usd,
               real_eur_tiny, huge.outcome.value, huge.reason.value),
-           d_old.outcome.value == "SIZED_RESEARCH" and tiny.outcome.value == "SIZED_RESEARCH" and real_eur_tiny > 50)
+           d_old.outcome.value == "SIZED_RESEARCH" and tiny.outcome.value == "SIZED_RESEARCH" and real_eur_tiny > 125)
 
 
 # T08: "1 acción entera" no se impone; cantidad > 1.

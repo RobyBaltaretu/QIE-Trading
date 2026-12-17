@@ -1,10 +1,18 @@
 #!/usr/bin/env python3
 """Deterministic EUR risk sizing for long-only QIE research."""
 
+from pathlib import Path
+import importlib.util
 import datetime
 from decimal import Decimal, InvalidOperation, ROUND_CEILING, ROUND_DOWN, ROUND_HALF_UP
 from enum import Enum
 from typing import NamedTuple
+
+
+_policy_spec = importlib.util.spec_from_file_location(
+    "qie_capital_policy", Path(__file__).resolve().parents[1] / "qie-research" / "policy.py")
+policy = importlib.util.module_from_spec(_policy_spec)
+_policy_spec.loader.exec_module(policy)
 
 
 SIZING_SCHEMA = "qie.sizing-request.v2"

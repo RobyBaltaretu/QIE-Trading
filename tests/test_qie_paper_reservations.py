@@ -70,6 +70,20 @@ class PaperReservationTests(unittest.TestCase):
                 self.connection, item, oms.build_intent(item, permit, NOW, PERMIT_KEY), NOW,
             )
 
+    def test_adr_0006_gross_and_symbol_limits_independent_of_risk(self):
+        def add(i, amount):
+            reservations.reserve(self.connection,
+                                 reservations.derive_reservation_id(str(i), "c" * 64),
+                                 "%064x" % i, "c" * 64, 10, amount, NOW,
+                                 NOW + datetime.timedelta(minutes=5))
+        with self.assertRaises(reservations.PaperReservationError):
+            add(1, 12501)
+        for i in range(1, 4):
+            add(i, 12500)
+        with self.assertRaises(reservations.PaperReservationError):
+            add(4, 2501)
+        add(4, 2500)
+
     def test_revised_individual_and_aggregate_limits_reject_excess(self):
         for index in (1, 2):
             reservations.reserve(
@@ -89,7 +103,7 @@ class PaperReservationTests(unittest.TestCase):
             reservations.reserve(
                 self.connection,
                 reservations.derive_reservation_id("rec-4", "c" * 64),
-                "a" * 64, "c" * 64, 1, 5_001,
+                "a" * 64, "c" * 64, 1, 12_501,
                 NOW, NOW + datetime.timedelta(minutes=5),
             )
 

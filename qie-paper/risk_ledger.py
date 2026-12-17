@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Append-only realized PnL ledger and one-way paper kill switch."""
 
+import importlib.util
 import datetime
 import hashlib
 import hmac
@@ -13,8 +14,14 @@ import time
 from typing import NamedTuple
 
 
-CAPITAL_MINOR = 20_000
-POLICY_SCHEMA = "qie.paper-risk.v3"
+_policy_spec = importlib.util.spec_from_file_location(
+    "qie_capital_policy", Path(__file__).resolve().parents[1] / "qie-research" / "policy.py")
+policy = importlib.util.module_from_spec(_policy_spec)
+_policy_spec.loader.exec_module(policy)
+
+
+CAPITAL_MINOR = policy.CAPITAL_MINOR
+POLICY_SCHEMA = "qie.paper-risk.v4"
 DAILY_STOP_MINOR = 300
 WEEKLY_STOP_MINOR = 600
 DRAWDOWN_PAUSE_MINOR = 1_000
@@ -195,7 +202,9 @@ def connect(path):
                 (POLICY_SCHEMA, CAPITAL_MINOR),
             )
         elif marker != (POLICY_SCHEMA, CAPITAL_MINOR):
-            if (marker == ("qie.paper-risk.v2", 100_000)
+            if (marker in {("qie.paper-risk.v2", 100_000), ("qie.paper-risk.v3", 20_000)}
+                    and not is_enrolled(connection)
+                    and not connection.execute("SELECT 1 FROM paper_kill_latch").fetchone()
                     and connection.execute("SELECT COUNT(*) FROM paper_risk_events").fetchone()[0] == 0):
                 connection.execute("UPDATE paper_risk_policy SET schema_version=?, capital_minor=? WHERE id=1",
                                    (POLICY_SCHEMA, CAPITAL_MINOR))
