@@ -32,6 +32,12 @@ def _jsonable(value):
     raise ArtifactError("artifact contains an unsupported value")
 
 
+def digest(value):
+    return hashlib.sha256(json.dumps(
+        _jsonable(value), sort_keys=True, separators=(",", ":"), allow_nan=False,
+    ).encode("utf-8")).hexdigest()
+
+
 def persist(root, kind, value):
     kind = str(kind).strip().lower().replace("_", "-")
     if not kind or any(character not in "abcdefghijklmnopqrstuvwxyz0123456789-" for character in kind):

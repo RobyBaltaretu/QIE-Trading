@@ -21,7 +21,8 @@ Auditoría fusionada a `main`: `0073aefabb30a09a0d4f44a655576b3de8b42e5e`.
 | 1 | A8: HMAC por orden y nonce durable | Fusionado | [PR #12](https://github.com/RobyBaltaretu/QIE-Trading/pull/12) | QIE-AUD-901 parcial; E09 FI-05 FAIL → PASS, 528 tests/196 subtests | Propuesta autodeclarada T10, config y flujo de autorización completo siguen pendientes |
 | 0 | E1a reloj HTTP 429 | Fusionado | [PR #13](https://github.com/RobyBaltaretu/QIE-Trading/pull/13) | 6 pruebas Network offline | Sin cambio operativo |
 | 1 | A4 cancelación y cierre intradía | Simulación fusionada | [PR #14](https://github.com/RobyBaltaretu/QIE-Trading/pull/14) | QIE-AUD-400 F12 recupera FILLED y dos patas. 201/402/602 parciales | Supervisor continuo, evidencia real y permiso de cierre pendientes |
-| 1 | A5 liquidación de bracket | Parcial | `fix/A5-settlement` | QIE-AUD-601/405/607, T03 REFUTA, pérdida sintética 92 céntimos | Alimentación de costes/posición/FX real, fills parciales y cierres propios |
+| 1 | A5 liquidación de bracket | Parcial fusionado | [PR #15](https://github.com/RobyBaltaretu/QIE-Trading/pull/15) | QIE-AUD-601/405/607, T03 REFUTA, pérdida sintética 92 céntimos | Alimentación de costes/posición/FX real, fills parciales y cierres propios |
+| 1 | A10 regeneración de resultados | En revisión | `fix/A10-recompute` | QIE-AUD-709, 303 parcial | B2 registro global por periodo y B3 aprobado pendientes |
 | 1 | A2–A10 y correcciones auxiliares | Pendiente | Pendiente | C01–C05, C07–C09, C14 y hallazgos indicados en el handoff | A1 y discrepancia de política |
 | 1 | CHECKPOINT 1 | Pendiente | — | Informe `stage-1-report.md` y decisión escrita del propietario | Fase A completa |
 | 2 | B1–B7, D1–D2, X1, X4 | Bloqueado | — | CHECKPOINT 2 y protocolo B3 | Aprobación escrita de CHECKPOINT 1 |

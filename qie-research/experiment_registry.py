@@ -91,6 +91,11 @@ def connect(path):
     connection.execute("PRAGMA foreign_keys=ON")
     connection.execute("PRAGMA busy_timeout=5000")
     connection.execute("""
+        CREATE TABLE IF NOT EXISTS development_results (
+            experiment_id TEXT PRIMARY KEY, payload TEXT NOT NULL, digest TEXT NOT NULL
+        )
+    """)
+    connection.execute("""
         CREATE TABLE IF NOT EXISTS experiment_events (
             sequence INTEGER PRIMARY KEY AUTOINCREMENT,
             experiment_id TEXT NOT NULL,
@@ -298,3 +303,18 @@ def finalize_experiment(connection, experiment_id, outcome, metrics_hash, record
     return _append(connection, experiment_id, EventType.FINALIZED, {
         "outcome": outcome.value, "metrics_hash": metrics_hash,
     }, recorded_at)
+
+
+def record_development(connection, experiment_id, results):
+    """Keep every development result, including rejects and missing folds."""
+    read_state(connection, experiment_id)
+    payload = _canonical(results)
+    digest = hashlib.sha256(payload.encode()).hexdigest()
+    connection.execute("INSERT INTO development_results VALUES(?,?,?)",
+                       (experiment_id, payload, digest))
+    stored = connection.execute(
+        "SELECT payload,digest FROM development_results WHERE experiment_id=?",
+        (experiment_id,)).fetchone()
+    if stored != (payload, digest):
+        raise RegistryError("development results mismatch")
+    return digest

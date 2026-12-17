@@ -64,45 +64,84 @@ def _readiness_connection(modules, runtime_root):
     )
 
 
-def _trade_outcomes(rows, strategy_id, regime, bootstrap_module):
-    result = []
-    if not isinstance(rows, list):
-        raise ValueError("outcomes must be a JSON array")
-    for row in rows:
-        if not isinstance(row, dict) or set(row) != {
-                "session_id", "available_at", "net_r", "evidence_hash"}:
-            raise ValueError("outcome JSON shape is invalid")
-        result.append(bootstrap_module.TradeOutcome(
-            str(row["session_id"]), _timestamp(row["available_at"]), strategy_id,
-            regime, str(row["net_r"]), str(row["evidence_hash"]),
-        ))
-    return tuple(result)
-
-
-def _evaluation_series(raw, modules):
-    required = {"experiment_id", "strategy_id", "strategy_version",
-                "hypothesis_index", "sessions", "regime", "outcomes",
-                "neighboring_variants"}
-    if not isinstance(raw, dict) or set(raw) != required:
-        raise ValueError("experiment JSON shape is invalid")
-    strategy_id, regime = str(raw["strategy_id"]), str(raw["regime"])
-    outcomes = _trade_outcomes(raw["outcomes"], strategy_id, regime, modules["bootstrap"])
-    variants = []
-    for item in raw["neighboring_variants"]:
-        if not isinstance(item, dict) or set(item) != {"variant_id", "config_hash", "outcomes"}:
-            raise ValueError("variant JSON shape is invalid")
-        variants.append(modules["quant_metrics"].VariantSeries(
-            str(item["variant_id"]), str(item["config_hash"]),
-            _trade_outcomes(item["outcomes"], strategy_id, regime, modules["bootstrap"]),
-        ))
-    try:
-        sessions = tuple(datetime.date.fromisoformat(value) for value in raw["sessions"])
-    except (TypeError, ValueError) as exc:
-        raise ValueError("experiment sessions are invalid") from exc
-    series = modules["quant_metrics"].EvaluationSeries(
-        strategy_id, regime, outcomes, tuple(variants),
+def _regenerate(args, modules):
+    code = modules["code_provenance"].snapshot(ROOT)
+    bundle = modules["dataset_store"].verify_bundle(args.dataset_dir)
+    dataset = modules["dataset_store"].load_bundle(
+        args.dataset_dir, modules["alpaca_adapter"], modules["alpaca_dataset"],
     )
-    return raw, sessions, series
+    try:
+        calendar, calendar_hash = modules["artifact_io"].load(args.calendar_evidence)
+        if calendar["schema_version"] != modules["market_clock"].CALENDAR_SCHEMA:
+            raise ValueError("pipeline requires a market-calendar artifact")
+        sessions_by_date = {
+            row["session_date"]: (_timestamp(row["open_at"]), _timestamp(row["close_at"]))
+            for row in calendar["sessions"]
+        }
+        with open(args.universe_evidence, encoding="utf-8") as source:
+            raw_universe = json.load(source)
+        with open(args.catalyst_evidence, encoding="utf-8") as source:
+            raw_catalysts = json.load(source)
+        universe_metrics = tuple(
+            modules["replay_pipeline"].UniverseMetric(
+                **{**item, "available_at": _timestamp(item["available_at"])},
+            )
+            for item in raw_universe
+        )
+        catalyst_evidence = tuple(
+            modules["replay_pipeline"].CatalystEvidence(
+                item["symbol"], item["session_date"], item["state"],
+                _timestamp(item["available_at"]),
+                item["source_hash"],
+            ) for item in raw_catalysts
+        )
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError, TypeError, KeyError) as exc:
+        raise ValueError("pipeline evidence files are invalid") from exc
+    pipeline_result = modules["replay_pipeline"].generate(
+        dataset, universe_metrics, catalyst_evidence,
+        args.benchmark.strip().upper(), modules, sessions_by_date,
+    )
+    first = min(bar.event_start.date().isoformat() for bar in dataset.bars)
+    last = max(bar.event_start.date().isoformat() for bar in dataset.bars)
+    sessions = sorted(day for day in sessions_by_date if first <= day <= last)
+    experiments = []
+    for index, series in enumerate(pipeline_result.base_series, 1):
+        def rows(items):
+            return [{"session_id": item.session_id,
+                     "available_at": item.available_at.isoformat(),
+                     "net_r": item.net_r,
+                     "evidence_hash": item.evidence_hash} for item in items]
+        experiments.append({
+            "experiment_id": "%s-%s" % (
+                dataset.dataset_id, series.strategy_id.lower().replace("_", "-")),
+            "strategy_id": series.strategy_id, "strategy_version": "1.0.0",
+            "hypothesis_index": index, "sessions": sessions,
+            "regime": series.regime, "outcomes": rows(series.outcomes),
+            "neighboring_variants": [{
+                "variant_id": item.variant_id,
+                "config_hash": item.config_hash,
+                "outcomes": rows(item.outcomes),
+            } for item in series.neighboring_variants],
+        })
+    if code != modules["code_provenance"].snapshot(ROOT):
+        raise ValueError("source changed during replay")
+    document = {
+        "schema": "qie.quant-batch.v2", "experiments": experiments,
+        "dataset_hash": bundle["manifest_hash"], "calendar_hash": calendar_hash,
+        "generator_code_hash": code.code_hash, "pipeline_hash": pipeline_result.run_hash,
+        "no_trade_counts": pipeline_result.no_trade_counts,
+        "skipped_session_groups": pipeline_result.skipped_session_groups,
+        "benchmark": args.benchmark.strip().upper(),
+        "universe": raw_universe, "catalysts": raw_catalysts,
+    }
+    return document, pipeline_result.base_series, code
+
+
+def _verified_replay(args, modules, batch_hash):
+    document, series, code = _regenerate(args, modules)
+    if modules["artifact_io"].digest(document) != batch_hash:
+        raise ValueError("batch differs from recomputed dataset, code or outcomes")
+    return document, series, code
 
 
 def fetch_unverified(symbols, start, end, availability_delay_seconds,
@@ -215,11 +254,12 @@ def main(argv=None):
     quant.add_argument("--input", required=True)
     quant.add_argument("--evidence-root")
     pipeline = commands.add_parser("pipeline-generate-batch")
-    pipeline.add_argument("--dataset-dir", required=True)
-    pipeline.add_argument("--universe-evidence", required=True)
-    pipeline.add_argument("--catalyst-evidence", required=True)
-    pipeline.add_argument("--benchmark", default="SPY")
-    pipeline.add_argument("--calendar-evidence", required=True)
+    for command in (pipeline, quant):
+        command.add_argument("--dataset-dir", required=True)
+        command.add_argument("--universe-evidence", required=True)
+        command.add_argument("--catalyst-evidence", required=True)
+        command.add_argument("--benchmark", default="SPY")
+        command.add_argument("--calendar-evidence", required=True)
     pipeline.add_argument("--evidence-root")
     parser.add_argument("--runtime-root")
     args = parser.parse_args(argv)
@@ -415,81 +455,17 @@ def main(argv=None):
                   "directory": stored["directory"],
                   "manifest_hash": stored["manifest_hash"]}
     elif args.command == "pipeline-generate-batch":
-        bundle = modules["dataset_store"].verify_bundle(args.dataset_dir)
-        dataset = modules["dataset_store"].load_bundle(
-            args.dataset_dir, modules["alpaca_adapter"], modules["alpaca_dataset"],
-        )
-        try:
-            calendar, calendar_hash = modules["artifact_io"].load(args.calendar_evidence)
-            if calendar["schema_version"] != modules["market_clock"].CALENDAR_SCHEMA:
-                raise ValueError("pipeline requires a market-calendar artifact")
-            sessions_by_date = {
-                row["session_date"]: (_timestamp(row["open_at"]), _timestamp(row["close_at"]))
-                for row in calendar["sessions"]
-            }
-            with open(args.universe_evidence, encoding="utf-8") as source:
-                raw_universe = json.load(source)
-            with open(args.catalyst_evidence, encoding="utf-8") as source:
-                raw_catalysts = json.load(source)
-            universe_metrics = tuple(
-                modules["replay_pipeline"].UniverseMetric(
-                    **{**item, "available_at": _timestamp(item["available_at"])},
-                )
-                for item in raw_universe
-            )
-            catalyst_evidence = tuple(
-                modules["replay_pipeline"].CatalystEvidence(
-                    item["symbol"], item["session_date"], item["state"],
-                    _timestamp(item["available_at"]),
-                    item["source_hash"],
-                ) for item in raw_catalysts
-            )
-        except (OSError, UnicodeDecodeError, json.JSONDecodeError, TypeError, KeyError) as exc:
-            raise ValueError("pipeline evidence files are invalid") from exc
-        pipeline_result = modules["replay_pipeline"].generate(
-            dataset, universe_metrics, catalyst_evidence,
-            args.benchmark.strip().upper(), modules, sessions_by_date,
-        )
-        first = min(bar.event_start.date().isoformat() for bar in dataset.bars)
-        last = max(bar.event_start.date().isoformat() for bar in dataset.bars)
-        sessions = sorted(day for day in sessions_by_date if first <= day <= last)
-        experiments = []
-        for index, series in enumerate(pipeline_result.base_series, 1):
-            def rows(items):
-                return [{"session_id": item.session_id,
-                         "available_at": item.available_at.isoformat(),
-                         "net_r": item.net_r,
-                         "evidence_hash": item.evidence_hash} for item in items]
-            experiments.append({
-                "experiment_id": "%s-%s" % (
-                    dataset.dataset_id, series.strategy_id.lower().replace("_", "-")),
-                "strategy_id": series.strategy_id, "strategy_version": "1.0.0",
-                "hypothesis_index": index, "sessions": sessions,
-                "regime": series.regime, "outcomes": rows(series.outcomes),
-                "neighboring_variants": [{
-                    "variant_id": item.variant_id,
-                    "config_hash": item.config_hash,
-                    "outcomes": rows(item.outcomes),
-                } for item in series.neighboring_variants],
-            })
-        artifact = modules["artifact_io"].persist(
-            evidence_root, "quant-batch", {
-                "schema": "qie.quant-batch.v1", "experiments": experiments,
-                "dataset_hash": bundle["manifest_hash"], "calendar_hash": calendar_hash,
-                "pipeline_hash": pipeline_result.run_hash,
-                "no_trade_counts": pipeline_result.no_trade_counts,
-                "skipped_session_groups": pipeline_result.skipped_session_groups,
-            },
-        )
+        document, _, _ = _regenerate(args, modules)
+        artifact = modules["artifact_io"].persist(evidence_root, "quant-batch", document)
         result = {"status": "BATCH_GENERATED_NOT_CERTIFIED",
-                  "pipeline_hash": pipeline_result.run_hash,
-                  "experiments": len(experiments), **artifact}
+                  "pipeline_hash": document["pipeline_hash"],
+                  "experiments": len(document["experiments"]), **artifact}
     elif args.command == "quant-evaluate-batch":
         try:
             batch, batch_hash = modules["artifact_io"].load(args.input)
         except modules["artifact_io"].ArtifactError as exc:
             raise ValueError("quant batch input is unreadable") from exc
-        if (not isinstance(batch, dict) or batch.get("schema") != "qie.quant-batch.v1"
+        if (not isinstance(batch, dict) or batch.get("schema") != "qie.quant-batch.v2"
                 or not isinstance(batch.get("experiments"), list)):
             raise ValueError("quant batch JSON shape is invalid")
         expected_strategies = {
@@ -515,7 +491,9 @@ def main(argv=None):
                     or not calendar_item["valid"] or calendar_item["status"] != "VERIFIED"
                     or calendar_item["artifact_hash"] != batch.get("calendar_hash")):
                 raise ValueError("batch does not match the registered dataset and calendar")
-            code_snapshot = modules["code_provenance"].snapshot(ROOT)
+            batch, generated, code_snapshot = _verified_replay(args, modules, batch_hash)
+            if data_hash != batch["dataset_hash"] or calendar_item["artifact_hash"] != batch["calendar_hash"]:
+                raise ValueError("recomputed inputs differ from registry")
             code_artifact = modules["artifact_io"].persist(
                 evidence_root, "code", code_snapshot,
             )
@@ -531,8 +509,8 @@ def main(argv=None):
             )
             reports = []
             try:
-                for raw_experiment in batch["experiments"]:
-                    raw, sessions, series = _evaluation_series(raw_experiment, modules)
+                for raw, series in zip(batch["experiments"], generated, strict=True):
+                    sessions = tuple(datetime.date.fromisoformat(day) for day in raw["sessions"])
                     spec = modules["quant_orchestrator"].QuantRunSpec(
                         str(raw["experiment_id"]), str(raw["strategy_id"]),
                         str(raw["strategy_version"]), raw["hypothesis_index"],
@@ -561,7 +539,7 @@ def main(argv=None):
             report_artifact = modules["artifact_io"].persist(evidence_root, "quant-report", {
                 "overall": overall, "dataset_hash": data_hash, "batch_hash": batch_hash,
                 "calendar_hash": batch["calendar_hash"],
-                "code_hash": code_snapshot.code_hash,
+                "code_hash": code_snapshot.code_hash, "generator_code_hash": batch["generator_code_hash"],
                 "code_artifact_hash": code_artifact["content_hash"],
                 "config_hash": config_artifact["content_hash"],
                 "experiments": reports,
