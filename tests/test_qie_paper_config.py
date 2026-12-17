@@ -28,12 +28,16 @@ class PaperConfigTests(unittest.TestCase):
         self.assertNotIn("secret", repr(credentials))
         self.assertEqual(credentials.headers()["APCA-API-KEY-ID"], "key-id")
 
-    def test_execution_needs_all_three_gates(self):
-        enabled = config.execution_config(True, True)
-        self.assertTrue(config.validate_config(enabled, for_execution=True))
-        for authorized, network in ((False, True), (True, False), (False, False)):
-            with self.assertRaises(config.PaperConfigError):
-                config.execution_config(authorized, network)
+    def test_production_config_is_read_only(self):
+        with self.assertRaises(config.PaperConfigError):
+            config.validate_config(config.research_network_config(True), for_execution=True)
+        client = load("qie-paper", "alpaca_client")
+        from unittest.mock import patch
+        with patch.object(client.urllib.request, "build_opener") as opener:
+            for method in ("POST", "DELETE"):
+                with self.assertRaises(client.AlpacaClientError):
+                    client.urllib_sender(method, config.PAPER_BASE_URL, {}, None, 1)
+            opener.assert_not_called()
 
 
 if __name__ == "__main__":

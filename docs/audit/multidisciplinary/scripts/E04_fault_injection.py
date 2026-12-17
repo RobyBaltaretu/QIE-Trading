@@ -93,7 +93,7 @@ def new_db():
 
 def submit(conn, item, sender):
     return execution.submit_once(
-        item, permit(item), ready_report(item), config.execution_config(True, True),
+        item, permit(item), ready_report(item), config.DEFAULT_CONFIG._replace(mode="PAPER", network_enabled=True, owner_paper_authorized=True),
         config.Credentials("id", "secret"), oms, client, preflight,
         lambda r, i, n: True, lambda n: True, conn, sender, NOW, PERMIT_KEY)
 
@@ -407,7 +407,7 @@ def f12_cancel_race():
     intent = acked(conn)
     # DELETE answered 204 (accepted, asynchronous) but the order filled in between
     st = execution.cancel_unfilled_entry(
-        intent.intent_id, config.execution_config(True, True), config.Credentials("id", "secret"),
+        intent.intent_id, config.DEFAULT_CONFIG._replace(mode="PAPER", network_enabled=True, owner_paper_authorized=True), config.Credentials("id", "secret"),
         oms, client, conn, lambda *a: client.HttpResponse(204, b"", {}), NOW)
     fill = tu({"id": "broker-entry-1", "client_order_id": intent.client_order_id,
                "status": "filled", "updated_at": "2026-12-01T15:00:03Z"})

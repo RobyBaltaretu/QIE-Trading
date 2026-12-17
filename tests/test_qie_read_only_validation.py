@@ -47,7 +47,7 @@ class ReadOnlyValidationTests(unittest.TestCase):
         with self.assertRaises(validation.ReadOnlyValidationError):
             validation.collect(
                 config.Credentials("id", "secret"), ("SPY",),
-                config.execution_config(True, True), lambda *args: None,
+                config.DEFAULT_CONFIG._replace(mode="PAPER", network_enabled=True, owner_paper_authorized=True), lambda *args: None,
                 client, snapshots, NOW,
             )
 

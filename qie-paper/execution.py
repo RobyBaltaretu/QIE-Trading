@@ -31,7 +31,8 @@ def preview_submission(release, permit, preflight_report, config,
     if (getattr(preflight_report.status, "value", preflight_report.status) != "READY"
             or preflight_report.recommendation_hash != release.recommendation_hash):
         raise ExecutionError("paper preflight is not ready for this recommendation")
-    intent = oms_module.build_intent(release, permit, now, permit_key)
+    intent = oms_module.build_intent(release, permit, now, permit_key,
+                                     preview_only=preflight_report.preview_only)
     if not callable(risk_validator) or risk_validator(now) is not True:
         raise ExecutionError("paper loss ledger or kill switch blocks preview")
     if (not callable(reservation_validator)

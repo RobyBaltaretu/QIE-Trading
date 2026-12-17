@@ -177,7 +177,11 @@ def r4():
     class Intent:
         intent_hash = "c" * 64
 
-    reservations.validate_and_bind(connection, Release, Intent, now)
+    class SyntheticPermit:
+        nonce = "1" * 32
+        approval_hash = "2" * 64
+
+    reservations.validate_and_bind(connection, Release, Intent, now, SyntheticPermit)
 
     def register_intent_crashes(*_a, **_k):
         raise OSError("simulated crash / disk error in oms.sqlite3")

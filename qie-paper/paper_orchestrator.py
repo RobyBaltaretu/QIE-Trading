@@ -36,10 +36,6 @@ class Proposal(NamedTuple):
     regime_hash: str
     market_snapshot_hash: str
     feature_vector_hash: str
-    data_fresh: bool
-    session_open: bool
-    paper_program_authorized: bool
-    paper_authorization_hash: object
 
 
 class PreparedRecommendation(NamedTuple):
@@ -138,11 +134,11 @@ def prepare(proposal, sizing_request, risk_policy, fx_rate, reservation_connecti
         proposal.maximum_drawdown_r, proposal.cost_stress_passed,
         proposal.regime, proposal.regime_hash, proposal.market_snapshot_hash,
         proposal.feature_vector_hash, gateway_decision.verdict.value, risk_decision_hash,
-        sizing_hash, reservation_id, proposal.data_fresh, proposal.session_open,
-        proposal.paper_program_authorized, proposal.paper_authorization_hash,
+        sizing_hash, reservation_id, now < gateway_decision.expires_at,
+        gateway_snapshot.session_open, False, None,
     )
-    card = modules["recommendation"].build_card(item, now)
-    release = modules["recommendation"].release_for_paper(card)
+    card = modules["recommendation"].build_card(item, now, preview_only=True)
+    release = modules["recommendation"].release_for_paper(card, preview_only=True)
     modules["reservations"].reserve(
         reservation_connection, reservation_id, card.card_hash,
         risk_decision_hash, decision.risk_minor, notional_minor,
@@ -195,6 +191,8 @@ def dry_run(prepared, credentials, execution_config, data_health, local_position
 def execute(prepared, permit, preflight_report, execution_config, credentials,
             reservation_connection, oms_connection, risk_validator, sender,
             now, modules):
+    if prepared.release.status != "READY_FOR_OWNER_PAPER_APPROVAL":
+        raise PaperOrchestratorError("research preview cannot execute")
     permit_key = modules["owner_permit_secret"].load(
         modules["owner_permit_secret"].default_path(), modules["secret_store"],
     )
