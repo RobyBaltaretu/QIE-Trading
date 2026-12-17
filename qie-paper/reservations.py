@@ -68,6 +68,8 @@ def connect(path):
             consumed_at TEXT NOT NULL
         )
     """)
+    connection.execute("""CREATE TABLE IF NOT EXISTS paper_reserved_releases(
+        reservation_id TEXT PRIMARY KEY, payload TEXT NOT NULL, digest TEXT NOT NULL)""")
     return connection
 
 
@@ -118,7 +120,7 @@ def _capacity(connection, at, risk, notional):
 
 
 def reserve(connection, reservation_id, recommendation_hash, risk_decision_hash, risk_minor,
-            notional_minor, issued_at, expires_at):
+            notional_minor, issued_at, expires_at, *, release=None):
     issued_at, expires_at = _utc(issued_at), _utc(expires_at)
     if (not _is_hash(recommendation_hash) or not _is_hash(risk_decision_hash)
             or issued_at is None or expires_at is None or issued_at >= expires_at
@@ -144,6 +146,17 @@ def reserve(connection, reservation_id, recommendation_hash, risk_decision_hash,
              risk_minor, notional_minor, issued_at.isoformat(),
              expires_at.isoformat(), "ACTIVE", None, row_hash),
         )
+        if release is not None:
+            data = release._asdict()
+            for name in ("decision_at", "expires_at"):
+                data[name] = _utc(data[name]).isoformat()
+            if (data["reservation_id"], data["recommendation_hash"], data["risk_decision_hash"],
+                data["risk_minor"], data["notional_minor"], data["expires_at"]) != (
+                    reservation_id, recommendation_hash, risk_decision_hash,
+                    risk_minor, notional_minor, expires_at.isoformat()):
+                raise PaperReservationError("release does not match reservation")
+            connection.execute("INSERT INTO paper_reserved_releases VALUES(?,?,?)",
+                               (reservation_id, json.dumps(data, sort_keys=True), _hash(data)))
         connection.execute("COMMIT")
         return reservation_id
     except sqlite3.IntegrityError as exc:
@@ -197,7 +210,25 @@ def permit_candidate(connection, recommendation_hash, now):
                                     < datetime.datetime.fromisoformat(row[6])):
         raise PaperReservationError("permit candidate is not an active entry")
     return {"reservation_id": row[0], "recommendation_hash": row[1],
-            "risk_minor": row[3], "notional_minor": row[4], "expires_at": row[6]}
+            "risk_decision_hash": row[2], "risk_minor": row[3], "notional_minor": row[4],
+            "expires_at": row[6]}
+
+
+def permit_release(connection, recommendation_hash, now, oms):
+    candidate = permit_candidate(connection, recommendation_hash, now)
+    row = connection.execute("SELECT payload,digest FROM paper_reserved_releases WHERE reservation_id=?",
+                             (candidate["reservation_id"],)).fetchone()
+    if not row:
+        raise PaperReservationError("complete reserved release required")
+    data = json.loads(row[0])
+    if (not isinstance(data, dict) or _hash(data) != row[1]
+            or set(data) != set(oms.RecommendationRelease._fields)
+            or any(data[k] != v for k, v in candidate.items())
+            or data["status"] != "READY_FOR_OWNER_PAPER_APPROVAL"):
+        raise PaperReservationError("invalid or preview-only reserved release")
+    for name in ("decision_at", "expires_at"):
+        data[name] = datetime.datetime.fromisoformat(data[name])
+    return oms.RecommendationRelease(**data)
 
 
 def bind_intent(connection, reservation_id, intent_hash, now,

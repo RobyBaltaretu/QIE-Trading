@@ -79,7 +79,7 @@ def release(rec_hash="a" * 64, reservation_id="reservation", minutes=5, risk=80,
 
 def permit(item, at=NOW, ttl=300):
     return oms.create_owner_permit(
-        item.recommendation_hash, "AUTORIZO PAPER QIE %s" % item.recommendation_hash[:12],
+        item, "AUTORIZO PAPER QIE %s" % item.recommendation_hash[:12],
         at, PERMIT_KEY, ttl_seconds=ttl)
 
 
@@ -272,7 +272,7 @@ def fi05_permits():
     obs = {}
     # 1) a permit signed with public data but not the operator key must fail.
     forged = oms.create_owner_permit(
-        item.recommendation_hash,
+        item,
         "AUTORIZO PAPER QIE %s" % item.recommendation_hash[:12], NOW,
         b"wrong-E09-owner-permit-key-32-bytes",
     )
@@ -295,16 +295,21 @@ def fi05_permits():
         obs["future_approval"] = "refused"
     # 4) permit for other recommendation
     try:
-        oms.build_intent(release(rec_hash="e" * 64), forged, NOW, PERMIT_KEY)
+        oms.build_intent(release(rec_hash="e" * 64), permit(item), NOW, PERMIT_KEY)
         obs["cross_recommendation"] = "accepted"
     except oms.OmsError:
         obs["cross_recommendation"] = "refused"
     # 5) tampered expiry
     try:
-        oms.build_intent(item, forged._replace(expires_at=NOW + datetime.timedelta(hours=5)), NOW, PERMIT_KEY)
+        oms.build_intent(item, permit(item)._replace(expires_at=NOW + datetime.timedelta(hours=5)), NOW, PERMIT_KEY)
         obs["tampered_expiry"] = "accepted"
     except oms.OmsError:
         obs["tampered_expiry"] = "refused"
+    try:
+        oms.build_intent(item._replace(symbol="OTHER"), permit(item), NOW, PERMIT_KEY)
+        obs["same_hash_changed_symbol"] = "accepted"
+    except oms.OmsError:
+        obs["same_hash_changed_symbol"] = "refused"
     # 6) reuse same permit twice, same OMS
     conn = oms.connect(os.path.join(folder, "oms.sqlite3"))
     sends = []
@@ -343,7 +348,10 @@ def fi05_permits():
         obs["reuse_after_oms_loss"] = "refused:%s" % type(exc).__name__
     second_oms.close()
     obs["total_posts"] = len(sends)
-    weak = obs["forged_from_public_hash_accepted"] or obs["reuse_after_oms_loss"].startswith("accepted")
+    weak = (obs["forged_from_public_hash_accepted"] or len(sends) != 2 or any(
+        not obs[k].startswith("refused") for k in ("expired", "future_approval",
+            "cross_recommendation", "tampered_expiry", "same_hash_changed_symbol",
+            "reuse_same_oms", "reuse_after_oms_loss")))
     record("FI-05", "Permisos del propietario: falsificación, caducidad, reutilización",
            "permiso ligado a un factor humano/secreto, de un solo uso y no reutilizable",
            json.dumps(obs), "FAIL" if weak else "PASS",

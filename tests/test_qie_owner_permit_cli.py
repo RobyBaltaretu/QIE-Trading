@@ -30,6 +30,25 @@ class FakeDpapi:
 
 
 class OwnerPermitCliTests(unittest.TestCase):
+    def test_legacy_and_preview_reservations_cannot_issue_permits(self):
+        from test_qie_paper_oms import release
+        conn = reservations.connect(":memory:")
+        self.addCleanup(conn.close)
+        for i, status in enumerate(("legacy", "PREVIEW_ONLY", "READY_FOR_OWNER_PAPER_APPROVAL"), 1):
+            order = release(reservation_id="paper-res-" + str(i)*24, recommendation_hash=str(i)*64,
+                            status=status)
+            if i == 3:
+                # The prior records are expired for the aggregate check.
+                order = order._replace(decision_at=order.expires_at,
+                                       expires_at=order.expires_at + datetime.timedelta(minutes=5))
+            reservations.reserve(conn, order.reservation_id, order.recommendation_hash,
+                                 order.risk_decision_hash, order.risk_minor, order.notional_minor,
+                                 order.decision_at, order.expires_at, release=None if i == 1 else order)
+            if i == 3:
+                conn.execute("UPDATE paper_reserved_releases SET payload='{}'")
+            with self.assertRaises(reservations.PaperReservationError):
+                reservations.permit_release(conn, order.recommendation_hash, order.decision_at, oms)
+
     def test_interactive_exact_approval_writes_a_signed_short_lived_permit(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = os.path.join(os.path.realpath(temporary), "runtime")
@@ -41,10 +60,13 @@ class OwnerPermitCliTests(unittest.TestCase):
             reservation_id = reservations.derive_reservation_id("cli-test", risk_hash)
             connection = reservations.connect(os.path.join(root, "reservations.sqlite3"))
             try:
+                from test_qie_paper_oms import release
+                order = release(reservation_id=reservation_id, decision_at=now - datetime.timedelta(seconds=1),
+                                expires_at=now + datetime.timedelta(minutes=5))
                 reservations.reserve(
                     connection, reservation_id, recommendation_hash, risk_hash,
                     80, 4000, now - datetime.timedelta(seconds=1),
-                    now + datetime.timedelta(minutes=5),
+                    now + datetime.timedelta(minutes=5), release=order,
                 )
             finally:
                 connection.close()
@@ -70,7 +92,7 @@ class OwnerPermitCliTests(unittest.TestCase):
             key = owner_secret.load(owner_secret.default_path(
                 {"LOCALAPPDATA": temporary}), FakeDpapi)
             self.assertEqual(permit.approval_hash, oms._permit_mac(
-                key, recommendation_hash, permit.approved_at,
+                key, order, permit.approved_at,
                 permit.expires_at, permit.nonce,
             ))
             self.assertLessEqual((permit.expires_at - permit.approved_at).total_seconds(), 300)

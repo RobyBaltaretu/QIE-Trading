@@ -73,7 +73,7 @@ class FirstPaperShadowTests(unittest.TestCase):
             preflight.LocalBrokerState(0, 0, 0, 0, True, False),
         ), NOW, False, release, tuple(ch * 64 for ch in "34567"), PERMIT_KEY)
         permit = oms.create_owner_permit(
-            card.card_hash,
+            release,
             "AUTORIZO PAPER QIE %s" % card.card_hash[:12], NOW, PERMIT_KEY,
         )
 

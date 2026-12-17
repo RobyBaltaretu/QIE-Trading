@@ -7,6 +7,7 @@ Auditoría fusionada a `main`: `0073aefabb30a09a0d4f44a655576b3de8b42e5e`.
 
 | Etapa | Iniciativa | Estado | PR | IDs / criterio | Bloqueo |
 |---|---|---|---|---|---|
+| 1 | A8 HMAC de la operación completa | [CI](https://github.com/RobyBaltaretu/QIE-Trading/pull/37/checks) | [PR #37](https://github.com/RobyBaltaretu/QIE-Trading/pull/37) | QIE-AUD-901/907. Siete sustituciones rechazadas, antiguo MAC inválido, FI05 reforzado | Emisión bloqueada por política y C5 |
 | 1 | A2 paridad de salidas | [CI](https://github.com/RobyBaltaretu/QIE-Trading/pull/36/checks) | [PR #36](https://github.com/RobyBaltaretu/QIE-Trading/pull/36) | QIE-AUD-100/200/612. Stop, objetivo y cierre sintéticos con una acción | Las hipótesis de fills y costes siguen pendientes de B1 |
 | 1 | A6 reservas hasta liquidación | [CI](https://github.com/RobyBaltaretu/QIE-Trading/pull/35/checks) | [PR #35](https://github.com/RobyBaltaretu/QIE-Trading/pull/35) | QIE-AUD-607 vida de la reserva bracket. F16 corregido, cuatro posiciones y verificación del asiento | C4 pendiente para huérfanas y coordinación entre bases |
 | 1 | A5 contabilidad del supervisor simulado | [CI](https://github.com/RobyBaltaretu/QIE-Trading/pull/34/checks) | [PR #34](https://github.com/RobyBaltaretu/QIE-Trading/pull/34) | QIE-AUD-405/402 parciales. Marca en EUR, liquidación de parciales y cierre propio tras reinicio | Falta la cadena de datos operativa y paridad completa |

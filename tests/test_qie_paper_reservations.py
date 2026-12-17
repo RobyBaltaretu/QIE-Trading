@@ -90,7 +90,7 @@ class PaperReservationTests(unittest.TestCase):
         )
         item = release(reservation_id)
         permit = oms.create_owner_permit(
-            item.recommendation_hash,
+            item,
             "AUTORIZO PAPER QIE %s" % item.recommendation_hash[:12], NOW, PERMIT_KEY,
         )
         intent = oms.build_intent(item, permit, NOW, PERMIT_KEY)
@@ -114,7 +114,7 @@ class PaperReservationTests(unittest.TestCase):
         reservations.release(self.connection, first)
         item = release(first)
         permit = oms.create_owner_permit(
-            item.recommendation_hash,
+            item,
             "AUTORIZO PAPER QIE %s" % item.recommendation_hash[:12], NOW, PERMIT_KEY,
         )
         with self.assertRaises(reservations.PaperReservationError):
@@ -202,7 +202,7 @@ class PaperReservationTests(unittest.TestCase):
                              NOW + datetime.timedelta(minutes=5))
         item = release(reservation_id)
         permit = oms.create_owner_permit(
-            item.recommendation_hash,
+            item,
             "AUTORIZO PAPER QIE %s" % item.recommendation_hash[:12], NOW,
             PERMIT_KEY,
         )
