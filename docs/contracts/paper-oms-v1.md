@@ -82,3 +82,14 @@ broker antes de restaurar una copia coherente. No borrar archivos ni regenerar e
 El kill switch puede escribir la parada independientemente del estado del OMS.
 La identidad detecta sustituciones de un solo libro. Una copia antigua de ambos o la
 reescritura del historial exige un anclaje externo de la cabeza, pendiente.
+
+## QIE-AUD-405/601 / liquidacion de una salida en varias ejecuciones
+
+La orden sigue siendo de una accion entera. Se exige una sola pata ejecutada y una
+lista ordenada de evidencias, una por execution_id, con FX vigente en cada evento,
+costes individuales y confirmacion final reciente de posicion cero. El primer fill
+parcial detectado en recuperacion bloquea nuevas entradas. No se suelta la reserva
+hasta conciliar cantidad, promedio y todas las ejecuciones en la misma sesion.
+El ledger usa como clave el ultimo execution_id y verifica todos los anteriores bajo
+el bloqueo de escritura. Se redondea una vez el neto agregado hacia menos infinito.
+El cierre propio y las discrepancias REST/stream requieren reconciliacion independiente.

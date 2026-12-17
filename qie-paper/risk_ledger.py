@@ -277,6 +277,20 @@ def _append(connection, event_type, entity_id, occurred_at, payload):
                     "AND json_extract(payload_json,'$.recommendation_hash')=?",
                     (payload["recommendation_hash"],)).fetchone():
                 raise RiskLedgerError("recommendation already settled")
+            if event_type == "SETTLEMENT":
+                fills = payload["details"].get("fills", [{"execution_id": entity_id}])
+                ids = [fill["execution_id"] for fill in fills]
+                if (not ids or ids[-1] != entity_id or len(ids) != len(set(ids))
+                        or any(not isinstance(i, str) or not i.strip() for i in ids)):
+                    raise RiskLedgerError("invalid settlement execution identities")
+                for execution in ids:
+                    if connection.execute(
+                            "SELECT 1 FROM paper_risk_events AS e WHERE e.event_type='SETTLEMENT' "
+                            "AND (e.entity_id=? OR EXISTS (SELECT 1 FROM "
+                            "json_each(e.payload_json, '$.details.fills') AS f "
+                            "WHERE json_extract(f.value,'$.execution_id')=?)) LIMIT 1",
+                            (execution, execution)).fetchone():
+                        raise RiskLedgerError("execution already settled")
         if event_type == "KILL_SWITCH_ON":
             connection.execute(
                 "INSERT OR IGNORE INTO paper_kill_latch VALUES(1,?,?,?)",

@@ -31,53 +31,75 @@ def mark_minor(state, bid, quote_at, now, fx_rate, sizing):
 def settle(runtime, modules, intent_id, evidence, now):
     ledger, oms = modules["risk_ledger"], modules["oms"]
     state = oms.get_state(runtime.oms, intent_id)
-    if state.bracket_status != "CLOSED":
+    exits = [leg for leg in state.bracket_legs if Decimal(leg.filled_quantity)]
+    if not exits:
         raise ValueError("bracket exit required")
     rec = state.intent.recommendation_hash
     ledger.verify(runtime.risk)
     prior = runtime.risk.execute(
         "SELECT entity_id,payload_json FROM paper_risk_events WHERE event_type='SETTLEMENT' "
         "AND json_extract(payload_json,'$.recommendation_hash')=?", (rec,)).fetchone()
-    if prior:
-        details = json.loads(prior[1])["details"]
-        if (details["intent"] != state.intent.intent_hash or
-                (evidence and (prior[0] != evidence.execution_id or
-                               evidence.fees_eur_minor != details["fees_eur_minor"] or
-                               evidence.fx_rate.source_hash != details["fx_hash"]))):
+    if prior and evidence is None:
+        if json.loads(prior[1])["details"]["intent"] != state.intent.intent_hash:
             raise ValueError("settlement conflict")
         modules["reservations"].release(runtime.reservations, state.intent.reservation_id,
                                         closed_intent=state.intent)
         return "ALREADY_SETTLED"
-    ledger._append(runtime.risk, "SETTLEMENT_PENDING", rec, now,
-                   {"recommendation_hash": rec, "execution_id": None})
-    exits = [leg for leg in state.bracket_legs if Decimal(leg.filled_quantity)]
-    if (not isinstance(evidence, Evidence) or len(exits) != 1
+    if not prior:
+        ledger._append(runtime.risk, "SETTLEMENT_PENDING", rec, now,
+                       {"recommendation_hash": rec, "execution_id": None})
+    parts = (evidence,) if isinstance(evidence, Evidence) else evidence
+    if (state.bracket_status != "CLOSED" or not isinstance(parts, (tuple, list)) or not parts or len(exits) != 1
             or Decimal(state.filled_quantity) != 1 or not state.average_fill_price
             or Decimal(exits[0].filled_quantity) != 1 or exits[0].broker_status != "filled"
-            or exits[0].execution_ids != (evidence.execution_id,)
-            or Decimal(evidence.position_qty) != 0
-            or type(evidence.fees_eur_minor) is not int or evidence.fees_eur_minor < 0
-            or not dt.timedelta(0) <= now - evidence.observed_at <= dt.timedelta(seconds=5)):
+            or not exits[0].average_fill_price
+            or not all(isinstance(part, Evidence) for part in parts)
+            or exits[0].execution_ids != tuple(part.execution_id for part in parts)
+            or any(Decimal(part.position_qty) != 0
+                   or type(part.fees_eur_minor) is not int or part.fees_eur_minor < 0
+                   or not dt.timedelta(0) <= now - part.observed_at <= dt.timedelta(seconds=5)
+                   for part in parts)):
+        if prior:
+            raise ValueError("settlement conflict")
         return "PENDING"
-    event = runtime.oms.execute(
+    events = runtime.oms.execute(
         "SELECT recorded_at,payload_json FROM paper_oms_events WHERE intent_id=? "
-        "AND event_type='LEG_FILL' AND json_extract(payload_json,'$.execution_id')=?",
-        (intent_id, evidence.execution_id)).fetchone()
-    at = dt.datetime.fromisoformat(event[0])
-    payload = json.loads(event[1])
-    entry, exit_price = Decimal(state.average_fill_price), Decimal(exits[0].average_fill_price)
-    if (at > evidence.observed_at or Decimal(payload["quantity"]) != 1
-            or Decimal(payload["price"]) != exit_price or exit_price <= 0):
-        raise ValueError("inconsistent exit evidence")
-    fx = modules["sizing"]._validate_fx(evidence.fx_rate, at)
-    pnl = int(((exit_price - entry) * fx * 100).to_integral_value(
-        rounding=ROUND_FLOOR)) - evidence.fees_eur_minor
-    ledger.record_settlement(
-        runtime.risk, rec, ledger._new_york_date(at).isoformat(), pnl, at,
-        execution_id=evidence.execution_id,
-        details={"intent": state.intent.intent_hash, "entry": str(entry), "exit": str(exit_price),
-                 "fx": str(fx), "fx_hash": evidence.fx_rate.source_hash,
-                 "fees_eur_minor": evidence.fees_eur_minor})
+        "AND event_type='LEG_FILL' ORDER BY sequence", (intent_id,)).fetchall()
+    if len(events) != len(parts):
+        raise ValueError("exit execution count mismatch")
+    entry = Decimal(state.average_fill_price)
+    quantity = notional = pnl = Decimal(0)
+    fills = []
+    last_at = None
+    for (timestamp, raw), part in zip(events, parts):
+        at = dt.datetime.fromisoformat(timestamp)
+        payload = json.loads(raw)
+        qty, price = Decimal(payload["quantity"]), Decimal(payload["price"])
+        if (payload["execution_id"] != part.execution_id or payload["role"] != exits[0].role
+                or at > part.observed_at or qty <= 0 or price <= 0
+                or (last_at is not None and (at < last_at or
+                    ledger._new_york_date(at) != ledger._new_york_date(last_at)))):
+            raise ValueError("inconsistent exit evidence")
+        last_at = at
+        fx = modules["sizing"]._validate_fx(part.fx_rate, at)
+        quantity += qty
+        notional += price * qty
+        pnl += (price - entry) * qty * fx * 100 - part.fees_eur_minor
+        fills.append({"execution_id": part.execution_id, "quantity": str(qty),
+                      "price": str(price), "at": timestamp, "fx": str(fx),
+                      "fx_hash": part.fx_rate.source_hash, "fees_eur_minor": part.fees_eur_minor})
+    if quantity != 1 or notional != Decimal(exits[0].average_fill_price):
+        raise ValueError("exit quantity or weighted average mismatch")
+    details = {"intent": state.intent.intent_hash, "entry": str(entry), "exit": str(notional),
+               "fees_eur_minor": sum(part.fees_eur_minor for part in parts), "fills": fills}
+    if prior:
+        if prior[0] != parts[-1].execution_id or json.loads(prior[1])["details"] != details:
+            raise ValueError("settlement conflict")
+    else:
+        ledger.record_settlement(
+            runtime.risk, rec, ledger._new_york_date(last_at).isoformat(),
+            int(pnl.to_integral_value(rounding=ROUND_FLOOR)), last_at,
+            execution_id=parts[-1].execution_id, details=details)
     modules["reservations"].release(runtime.reservations, state.intent.reservation_id,
                                     closed_intent=state.intent)
-    return "SETTLED"
+    return "ALREADY_SETTLED" if prior else "SETTLED"

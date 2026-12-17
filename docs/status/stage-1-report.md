@@ -5,6 +5,14 @@ La suite local del árbol 421465e suma 543 pruebas y 203 subpruebas correctas.
 Los ejercicios adversariales se ejecutan por separado y todavía encuentran defectos.
 Sin órdenes, datos de la reserva oficial ni cambios en el servicio desplegado.
 
+## Liquidacion parcial de una salida de una accion
+
+El ensayo del PR #26 compra una accion a 40 y vende 0,4 a 39,10 y 0,6 a 39,15.
+A paridad EUR/USD, la perdida de 87 centimos mas 5 de costes se registra una sola vez.
+La cantidad restante se valora a bid. Se bloquean evidencias incompletas, duplicadas,
+fuera de orden o contradictorias. F06 de E04 sigue reproduciendo una entrada con
+mensaje parcial perdido. F06b recupera una accion a 40 por REST. No hay envio.
+
 ## Repeticion E06 tras verificar reservas
 
 [Salida E06 del PR #25](evidence/2026-12-17/E06-after-615.txt). Los 16 casos devuelven REFUTA.

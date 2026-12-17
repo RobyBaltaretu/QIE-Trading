@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Restart reconciliation for all non-terminal QIE paper intents."""
 
+from decimal import Decimal
 from typing import NamedTuple
 
 
@@ -42,9 +43,9 @@ def reconcile_all(connection, config, credentials, sender, now, modules, *, runt
                 modules["alpaca_client"], modules["bracket_reconciliation"],
                 connection, sender, now,
             )
-        if runtime is not None and state.bracket_status == "CLOSED":
+        if runtime is not None and any(Decimal(leg.filled_quantity) for leg in state.bracket_legs):
             modules["settlement"].settle(runtime, modules, state.intent.intent_id,
-                                         evidence, now)
+                                         evidence.get(state.intent.intent_id) if isinstance(evidence, dict) else evidence, now)
         results.append(RecoveryItem(
             state.intent.intent_id, initial.status.value, state.status.value,
             state.bracket_status,

@@ -563,6 +563,10 @@ def _project(connection, intent_id):
             item["stream_filled_quantity"], "stream leg filled quantity",
         )
         if stream_quantity >= snapshot_quantity and stream_quantity > 0:
+            if (stream_quantity == snapshot_quantity and item["snapshot_average_fill_price"] is not None
+                    and Decimal(item["snapshot_average_fill_price"]) !=
+                    Decimal(item["stream_fill_notional"]) / stream_quantity):
+                raise OmsError("broker and streamed exit prices disagree")
             effective_quantity = stream_quantity
             effective_average = format(
                 _decimal(item["stream_fill_notional"], "stream leg fill notional")
@@ -577,6 +581,8 @@ def _project(connection, intent_id):
             effective_average, tuple(item["execution_ids"]),
         ))
     leg_states = tuple(projected_legs)
+    if sum(Decimal(leg.filled_quantity) for leg in leg_states) > Decimal(intent.quantity):
+        raise OmsError("combined exit fills exceed order quantity")
     bracket_status = _bracket_status(status, intent.quantity, leg_states, group_id)
     return OmsState(
         intent, status, broker_order_id, broker_status, format(filled, "f"),
