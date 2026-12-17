@@ -340,7 +340,9 @@ def simulate_trade(plan, dataset, costs, assumptions):
     quantity_by_risk = (risk_budget - fixed) / variable_risk
     quantity_by_notional = max_notional / entry
     precision = Decimal("1").scaleb(-assumptions.fractional_precision)
-    quantity = min(quantity_by_risk, quantity_by_notional).quantize(
+    # The notional ceiling is not a target. The paper policy permits at most
+    # one share, including on inexpensive instruments.
+    quantity = min(Decimal("1"), quantity_by_risk, quantity_by_notional).quantize(
         precision, rounding=ROUND_DOWN,
     )
     if quantity <= 0:

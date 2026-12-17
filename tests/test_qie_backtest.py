@@ -108,6 +108,13 @@ class ReplayValidation(unittest.TestCase):
 
 
 class DeterministicExecution(unittest.TestCase):
+    def test_cheap_stock_does_not_scale_to_multiple_shares(self):
+        bars = tuple(bar(i, open=10, low=9.99, high=10.05, close=10) for i in range(6))
+        signal = plan(stop_price="9.90", target_price="10.20", entry_limit="10", max_notional_quote="60")
+        result = backtest.simulate_trade(signal, dataset(bars), COSTS, backtest.ExecutionAssumptions(1, 0, "1"))
+        self.assertEqual(result.quantity, 1)
+        self.assertEqual(result.costs, backtest._cost_breakdown(Decimal("10"), Decimal("10"), Decimal(1), COSTS))
+
     def test_entry_is_strictly_after_decision_latency(self):
         bars = tuple(bar(index, high=103 if index == 3 else 100.4) for index in range(6))
         result = backtest.simulate_trade(plan(), dataset(bars), COSTS, ASSUMPTIONS)

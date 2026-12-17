@@ -153,3 +153,12 @@ Las cuatro sondas se bloquean en el PR #35. El ensayo F16 se ha corregido para
 distinguir la aceptación indebida, el rechazo por presupuesto y errores ajenos.
 La regresión de liquidación comprueba que CLOSED tampoco libera sin asiento.
 La recuperación de huérfanas entre bases sigue en C4.
+
+## Paridad A2
+
+Tres trayectorias sintéticas comparan un replay con el OMS de prueba. A 40 USD
+de entrada, las salidas a 39,40, 41,20 y 40 en T-5 coinciden tras vencer la
+entrada. La cuarta regresión demuestra un fallo de tamaño independiente. A 10 USD
+y 60 USD de techo, antes se compraban seis acciones. Ahora se permite una.
+Invalidar resultados anteriores para selección de estrategias. El experimento
+sintético E01 no evalúa ventaja estadística ni toca el holdout oficial.
