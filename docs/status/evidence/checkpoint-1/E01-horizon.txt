@@ -1,0 +1,28 @@
+=== scenario: pullback_then_trend
+  ORB_LONG_V1              outcomes=1 ['1.629017369922814953123561820']
+  VWAP_PULLBACK_LONG_V1    outcomes=0 []
+  MEAN_REVERSION_LONG_V1   outcomes=0 []
+  no_trade_counts: (('ORB_LONG_V1', 0), ('VWAP_PULLBACK_LONG_V1', 1), ('MEAN_REVERSION_LONG_V1', 1))
+  signal decision=14:50:01 entry_valid_until=15:05:01 flat_by=16:55:00 limit=10.0800 stop=10.0000 target=10.2000
+    PIPELINE  : outcome=COMPLETED reason=TARGET entry_at=14:55:00 exit_at=15:30:00 entry=10.070 exit=10.2000 bars=7 net_R=1.629
+    OMS-DEADLINE: outcome=COMPLETED reason=TARGET exit_at=15:30:00 exit=10.2000 bars=7 net_R=1.629
+  signal decision=14:50:01 entry_valid_until=15:05:01 flat_by=16:55:00 limit=10.0800 stop=10.0000 target=10.1920
+    PIPELINE  : outcome=COMPLETED reason=TARGET entry_at=14:55:00 exit_at=15:30:00 entry=10.070 exit=10.1920 bars=7 net_R=1.524
+    OMS-DEADLINE: outcome=COMPLETED reason=TARGET exit_at=15:30:00 exit=10.1920 bars=7 net_R=1.524
+  signal decision=14:50:01 entry_valid_until=15:05:01 flat_by=16:55:00 limit=10.0800 stop=10.0000 target=10.2080
+    PIPELINE  : outcome=COMPLETED reason=TARGET entry_at=14:55:00 exit_at=15:35:00 entry=10.070 exit=10.2080 bars=8 net_R=1.734
+    OMS-DEADLINE: outcome=COMPLETED reason=TARGET exit_at=15:35:00 exit=10.2080 bars=8 net_R=1.734
+=== scenario: runaway
+  ORB_LONG_V1              outcomes=0 []
+  VWAP_PULLBACK_LONG_V1    outcomes=0 []
+  MEAN_REVERSION_LONG_V1   outcomes=0 []
+  no_trade_counts: (('ORB_LONG_V1', 0), ('VWAP_PULLBACK_LONG_V1', 1), ('MEAN_REVERSION_LONG_V1', 1))
+  signal decision=14:50:01 entry_valid_until=15:05:01 flat_by=16:55:00 limit=10.0800 stop=10.0000 target=10.2000
+    PIPELINE  : outcome=ABSTAIN reason=NO_ENTRY entry_at=None exit_at=None entry=None exit=None bars=0 net_R=None
+    OMS-DEADLINE: outcome=ABSTAIN reason=NO_ENTRY exit_at=None exit=None bars=0 net_R=None
+  signal decision=14:50:01 entry_valid_until=15:05:01 flat_by=16:55:00 limit=10.0800 stop=10.0000 target=10.1920
+    PIPELINE  : outcome=ABSTAIN reason=NO_ENTRY entry_at=None exit_at=None entry=None exit=None bars=0 net_R=None
+    OMS-DEADLINE: outcome=ABSTAIN reason=NO_ENTRY exit_at=None exit=None bars=0 net_R=None
+  signal decision=14:50:01 entry_valid_until=15:05:01 flat_by=16:55:00 limit=10.0800 stop=10.0000 target=10.2080
+    PIPELINE  : outcome=ABSTAIN reason=NO_ENTRY entry_at=None exit_at=None entry=None exit=None bars=0 net_R=None
+    OMS-DEADLINE: outcome=ABSTAIN reason=NO_ENTRY exit_at=None exit=None bars=0 net_R=None

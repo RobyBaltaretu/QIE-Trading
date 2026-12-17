@@ -23,3 +23,12 @@ archivo y una etiqueta PASS. Las filas antiguas conservan su historial con
 valid=false. Un futuro lector de B3 debera verificar la identidad del protocolo
 aprobado, periodo unico, codigo, datos y resultados recalculados. Restaurar PASS
 en la lista de estados no implementa esa verificacion.
+
+## Integridad de los registros de investigación
+
+Cada alta adquiere BEGIN IMMEDIATE antes de verificar la cadena y derivar la
+cabeza. Una transacción ajena, una cadena dañada o la imposibilidad de adquirir
+el bloqueo impiden añadir evidencia. latest consume las mismas filas que verificó.
+No se reconstruye un historial roto automáticamente. El coste de verificación
+es lineal en el número de eventos por alta. Este registro es de evidencias
+de baja frecuencia y no debe recibir ticks de mercado.
