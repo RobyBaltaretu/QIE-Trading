@@ -191,6 +191,7 @@ def evaluate_preflight(item, now, preview_only=False):
          and item.asset.asset_class == "us_equity", "ASSET_NOT_ELIGIBLE"),
         (0 <= (now - asset_at).total_seconds() <= 300, "ASSET_SNAPSHOT_STALE"),
         (item.clock.is_open and next_close > expires, "MARKET_NOT_OPEN_THROUGH_EXPIRY"),
+        (expires <= next_close - datetime.timedelta(minutes=15), "ENTRY_WINDOW_CLOSED"),
         (0 <= (now - clock_at).total_seconds() <= 10, "CLOCK_SNAPSHOT_STALE"),
         (item.data_health.feed == "IEX" and item.data_health.stream_connected,
          "DATA_FEED_UNHEALTHY"),

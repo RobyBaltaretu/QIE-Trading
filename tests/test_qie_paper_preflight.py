@@ -31,6 +31,20 @@ def input_value(**overrides):
 
 
 class PreflightTests(unittest.TestCase):
+    def test_entry_cannot_outlive_calendar_cutoff(self):
+        for close in (NOW.replace(hour=21), NOW.replace(hour=18)):
+            at = close - datetime.timedelta(minutes=16)
+            base = input_value()
+            item = base._replace(
+                expires_at=close - datetime.timedelta(minutes=15),
+                account=base.account._replace(captured_at=at),
+                asset=base.asset._replace(captured_at=at),
+                clock=base.clock._replace(captured_at=at, next_close=close),
+                data_health=base.data_health._replace(last_event_at=at))
+            self.assertEqual(preflight.evaluate_preflight(item, at).status, preflight.PreflightStatus.READY)
+            late = item._replace(expires_at=item.expires_at + datetime.timedelta(seconds=1))
+            self.assertIn("ENTRY_WINDOW_CLOSED", preflight.evaluate_preflight(late, at).reasons)
+
     def test_all_checks_pass(self):
         report = preflight.evaluate_preflight(input_value(), NOW)
         self.assertEqual(report.status, preflight.PreflightStatus.READY)
