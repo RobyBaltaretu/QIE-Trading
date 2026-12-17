@@ -346,6 +346,12 @@ def t15():
         st = tr_res.SQLiteReservationStore(path, timeout_seconds=20)
         r = tr_res.ReservationRequest(tr_res.RESERVATION_SCHEMA, "r%d" % i, tr_res.RESEARCH_ONLY, "p", "x", "PASS_RESEARCH",
                                       "y%d" % i, 0.6, 10.0, NOW, NOW + datetime.timedelta(minutes=5))
+        gw = tr_res.gateway
+        snapshot = gw.RiskSnapshot(
+            gw.SCHEMA_VERSION, "p", gw.RESEARCH_ONLY, NOW, "TEST", "LONG", 10, 9.5, 11,
+            gw.QuoteSnapshot("TEST", 9.99, 10, NOW, NOW, "fixture"), True, True, True)
+        r = r._replace(snapshot=snapshot)
+        r = r._replace(decision_hash=tr_res.decision_digest(r))
         try:
             outcomes.append(st.reserve(pf, r, NOW).outcome.value)
         except Exception as exc:  # noqa
@@ -354,6 +360,8 @@ def t15():
     [t.start() for t in ths]
     [t.join() for t in ths]
     reserved = outcomes.count("RESERVED_RESEARCH")
+    if reserved < 3 or len(outcomes) != 12 or set(outcomes) - {"NO_TRADE", "RESERVED_RESEARCH"}:
+        raise AssertionError("T15 missing positive control or worker error: %r" % outcomes)
     report("T15", "SQLiteReservationStore: 12 reservas concurrentes de 0,6 con límite 2,0 nunca superan el límite (se espera REFUTA)",
            "reservadas=%d (máx. teórico 3) resultados=%s" % (reserved, sorted(set(outcomes))), reserved > 3)
 
