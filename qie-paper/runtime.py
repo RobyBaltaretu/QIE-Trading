@@ -138,6 +138,11 @@ def dashboard_state(runtime, external_flags, now, oms_module, risk_module,
     unknown = sum(state.status.value == "SUBMISSION_UNKNOWN" for state in oms_states)
     if unknown:
         blockers.append("SUBMISSION_UNKNOWN")
+    if any(state.bracket_status == "CLOSED" and not runtime.risk.execute(
+            "SELECT 1 FROM paper_risk_events WHERE event_type='SETTLEMENT' "
+            "AND json_extract(payload_json,'$.recommendation_hash')=?",
+            (state.intent.recommendation_hash,)).fetchone() for state in oms_states):
+        blockers.append("UNSETTLED_EXIT")
     if any(state.status.value == "PENDING_CANCEL" for state in oms_states):
         blockers.append("ENTRY_CANCEL_UNCONFIRMED")
     bracket_issues = sum(

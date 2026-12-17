@@ -229,7 +229,7 @@ def bind_intent(connection, reservation_id, intent_hash, now,
         raise
 
 
-def release(connection, reservation_id):
+def release(connection, reservation_id, *, closed_intent=None):
     connection.execute("BEGIN IMMEDIATE")
     try:
         row = connection.execute(
@@ -239,10 +239,18 @@ def release(connection, reservation_id):
                FROM paper_risk_reservations WHERE reservation_id = ?""",
             (reservation_id,),
         ).fetchone()
-        if row is None or row[6] == "RELEASED":
+        if row is None:
             raise PaperReservationError("paper reservation is missing or released")
         if row[-1] != _hash(_projection(*row[:-1])):
             raise PaperReservationError("paper reservation integrity check failed")
+        if closed_intent is not None:
+            if row[7] != closed_intent.intent_hash or row[0] != closed_intent.recommendation_hash:
+                raise PaperReservationError("closed intent mismatch")
+            if row[6] == "RELEASED":
+                connection.execute("COMMIT")
+                return False
+        elif row[6] != "ACTIVE":
+            raise PaperReservationError("bound reservation requires confirmed closure")
         projection = _projection(
             row[0], row[1], row[2], row[3], row[4], row[5], "RELEASED", row[7],
         )

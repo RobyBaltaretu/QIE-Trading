@@ -51,3 +51,15 @@ Primary references:
 
 - [Alpaca Get Order by ID](https://docs.alpaca.markets/us/reference/getorderbyorderid-1)
 - [Alpaca order group fields](https://docs.alpaca.markets/us/changelog/2026-10-08-order-group-db02af7)
+
+## A5 settlement
+
+Recovery marks closed brackets SETTLEMENT_PENDING until one exit execution,
+a flat broker position observed within five seconds, point-in-time USD/EUR FX
+at execution and explicit round-trip fees in EUR cents are available. Net EUR
+cents are rounded down. The execution ID deduplicates settlement. A second
+exit for the same recommendation blocks reconciliation. A retry may finish
+releasing the matching reservation after the ledger commit. The two stores
+remain separate until C4. A mark uses the latest bid before costs and expires
+after five seconds. The CLI has no authenticated cost/position provider yet.
+Multiple partial exits and independent closing sales remain unsupported.
