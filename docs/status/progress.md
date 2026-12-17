@@ -25,7 +25,8 @@ Auditoría fusionada a `main`: `0073aefabb30a09a0d4f44a655576b3de8b42e5e`.
 | 1 | A10 regeneración de resultados | [CI](https://github.com/RobyBaltaretu/QIE-Trading/actions/runs/50131475225) | [PR #16](https://github.com/RobyBaltaretu/QIE-Trading/pull/16) | QIE-AUD-709, 303 parcial | B2 registro global por periodo y B3 aprobado pendientes |
 | 1 | Entrada LONG, TTL máximo 10 s y una acción | Fusionado | [PR #17](https://github.com/RobyBaltaretu/QIE-Trading/pull/17) | QIE-AUD-612/615 parciales, E06 T08/T11 REFUTA | T12 y centralización pendientes |
 | 1 | A8 separación de preview | Fusionado | [PR #18](https://github.com/RobyBaltaretu/QIE-Trading/pull/18) | QIE-AUD-901/704 parciales, E06 T10 REFUTA y FI05 PASS | C5 y reconciliación de reserva huérfana R4 pendientes |
-| 1 | Riesgo y nocional en tarjeta y OMS | En CI | `fix/A-recompute-risk` | QIE-AUD-606, E06 T09 CONFIRMA a REFUTA | T06 y T12 siguen reproduciendose |
+| 1 | Riesgo y nocional en tarjeta y OMS | Fusionado | [PR #19](https://github.com/RobyBaltaretu/QIE-Trading/pull/19) | QIE-AUD-606, E06 T09 CONFIRMA a REFUTA | T12 pendiente |
+| 1 | A9 ruta fija y marcador OMS/riesgo | En CI | `fix/A9-anchor-runtime` | QIE-AUD-610 parcial, E06 T06 REFUTA en CLI, E07 R2 exit 0 y R3 0/10, FI11 PASS | Falta anclar la cabeza fuera de ambas bases y definir la reanudacion firmada |
 | 1 | CHECKPOINT 1 | Pendiente | — | Informe `stage-1-report.md` y decisión escrita del propietario | Fase A completa |
 | 2 | B1–B7, D1–D2, X1, X4 | Bloqueado | — | CHECKPOINT 2 y protocolo B3 | Aprobación escrita de CHECKPOINT 1 |
 | 3 | B3 | Bloqueado | — | Experimento preregistrado, holdout una sola vez | Aprobación escrita de CHECKPOINT 2 |

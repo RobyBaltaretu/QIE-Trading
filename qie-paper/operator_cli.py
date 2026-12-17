@@ -360,7 +360,7 @@ def main(argv=None):
     args = parser.parse_args(argv)
     modules = _modules()
     secret_path = args.secret_path or modules["secret_store"].default_path()
-    runtime_root = args.runtime_root or modules["runtime"].default_root()
+    runtime_root = modules["runtime"].operator_root(args.runtime_root)
     if args.command == "credentials-set":
         key_id = input("Alpaca Paper key ID: ").strip()
         secret = getpass.getpass("Alpaca Paper secret: ")
@@ -438,6 +438,17 @@ def main(argv=None):
             runtime_root, modules, datetime.datetime.now(datetime.timezone.utc)),
             sort_keys=True, indent=2))
         return 0
+    if args.command == "kill-switch":
+        # Neither OMS damage nor a dashboard lock can prevent a safety stop.
+        os.makedirs(runtime_root, exist_ok=True)
+        risk = modules["risk_ledger"].connect(os.path.join(runtime_root, "risk.sqlite3"))
+        try:
+            modules["risk_ledger"].activate_kill_switch(
+                risk, args.reason, datetime.datetime.now(datetime.timezone.utc))
+        finally:
+            risk.close()
+        print("Paper kill switch activated. It cannot be cleared from this CLI.")
+        return 0
     item = modules["runtime"].open_runtime(
         runtime_root, modules["oms"], modules["reservations"],
         modules["risk_ledger"], modules["observability"], modules["performance"],
@@ -449,12 +460,6 @@ def main(argv=None):
             with modules["process_lock"].ProcessLock(lock_path):
                 result = _run_paper_dry(args, item, secret_path, now, modules)
             print(json.dumps(result, sort_keys=True, indent=2))
-            return 0
-        if args.command == "kill-switch":
-            modules["risk_ledger"].activate_kill_switch(
-                item.risk, args.reason, now,
-            )
-            print("Paper kill switch activated. It cannot be cleared from this CLI.")
             return 0
         if args.command == "owner-permit-issue":
             if not PAPER_POLICY_APPROVED:
