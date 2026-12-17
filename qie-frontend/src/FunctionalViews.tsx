@@ -23,6 +23,7 @@ type SymbolItem = {
 
 type Props = {
   route: FunctionalRoute;
+  symbolLimit: string;
   gates: Record<string, boolean>;
   evidence: EvidenceItem[];
   symbols: SymbolItem[];
@@ -184,6 +185,7 @@ function EvidenceList({ evidence }: { evidence: EvidenceItem[] }) {
 
 export function FunctionalView({
   route,
+  symbolLimit,
   gates,
   evidence,
   symbols,
@@ -342,7 +344,11 @@ export function FunctionalView({
               </div>
               <div>
                 <span>Exposición por símbolo</span>
-                <strong>50,00 €</strong>
+                <strong>{symbolLimit}</strong>
+              </div>
+              <div>
+                <span>Tope adicional por acción</span>
+                <strong>60 USD</strong>
               </div>
               <button disabled title="Faltan recomendación y preflight">
                 Esperando autorización verificable

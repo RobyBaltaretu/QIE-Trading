@@ -208,7 +208,7 @@ def _one_series(dataset, groups, sessions, strategy_id, spec, metrics, catalysts
         plan = modules["backtest"].TradePlan(
             modules["backtest"].PLAN_SCHEMA, signal.signal_hash, "RESEARCH_ONLY",
             signal.symbol, "LONG", signal.decision_at, signal.expires_at,
-            signal.stop_price, signal.target_price, "1", "50",
+            signal.stop_price, signal.target_price, "1", "60",
             signal.market_snapshot_hash, signal.entry_price,
             session_window.from_close(sessions[session_date][1]).flat_by,
         )

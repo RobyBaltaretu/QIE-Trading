@@ -1,7 +1,7 @@
 # QIE sizing v2: prospective loss budgets
 
 Status: research risk floor, not paper authorization or a certified tail model.
-Replaces the budget semantics of `sizing-v1`. The EUR 200 policy retains EUR 1
+Replaces the budget semantics of `sizing-v1`. The EUR 500 policy (ADR-0006) retains EUR 1
 per trade, EUR 2 open, EUR 3 daily, EUR 6 weekly, EUR 10 drawdown pause and
 EUR 20 hard stop.
 
@@ -38,7 +38,7 @@ band 0.5–1.5 EUR per USD. `ecb_fx.rate_at` applies the same age and band;
 readiness expires FX evidence at event time plus 96 hours. Missing or expired
 FX appears as a separate blocked gate in the panel. Sizing also caps a new
 symbol at USD 60 notional even if a rate near the lower band would make the
-EUR 50 concentration limit appear to permit more. The band and USD cap are
+EUR 125 concentration limit appear to permit more. The band and USD cap are
 safety bounds, not statements about a market-clearing exchange rate. The ECB
 reference remains nontransactional; ADR-018 and broker-specific FX treatment
 are pending.

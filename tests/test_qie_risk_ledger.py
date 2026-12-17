@@ -134,6 +134,26 @@ class RiskLedgerTests(unittest.TestCase):
         with self.assertRaises(ledger.RiskLedgerError):
             ledger.connect(path)
 
+    def test_adr_0006_only_unsigned_empty_unlatched_v3_can_migrate(self):
+        for case in ("empty", "signed", "latched", "settled"):
+            path = os.path.join(self.temp.name, case + ".sqlite3")
+            db = ledger.connect(path)
+            if case == "signed":
+                ledger.bind_anchor(db, self.anchor(), initialize=True)
+            elif case == "latched":
+                ledger.emergency_latch(db, "stop", NOW)
+            elif case == "settled":
+                ledger.record_settlement(db, "x", "2026-12-01", -1, NOW)
+            db.execute("UPDATE paper_risk_policy SET schema_version='qie.paper-risk.v3',capital_minor=20000")
+            db.close()
+            if case == "empty":
+                migrated = ledger.connect(path)
+                self.assertEqual(ledger.state(migrated, NOW).capital_minor, 50000)
+                migrated.close()
+            else:
+                with self.assertRaises(ledger.RiskLedgerError):
+                    ledger.connect(path)
+
     def test_empty_staged_policy_migrates_but_activity_blocks(self):
         empty_path = os.path.join(self.temp.name, "empty-v2.sqlite3")
         connection = ledger.connect(empty_path)
@@ -144,7 +164,7 @@ class RiskLedgerTests(unittest.TestCase):
         try:
             self.assertEqual(migrated.execute(
                 "SELECT schema_version,capital_minor FROM paper_risk_policy"
-            ).fetchone(), (ledger.POLICY_SCHEMA, 20_000))
+            ).fetchone(), (ledger.POLICY_SCHEMA, 50_000))
         finally:
             migrated.close()
 

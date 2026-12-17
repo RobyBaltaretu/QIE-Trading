@@ -113,6 +113,8 @@ def open_runtime(root, oms_module, reservations_module, risk_module,
     if marker is None and _legacy_paper_activity(root):
         raise RuntimeError("legacy paper activity requires explicit policy migration")
     if marker is not None and marker != (risk_module.POLICY_SCHEMA, risk_module.CAPITAL_MINOR):
+        if (Path(root).parent / "evidence" / "anchors" / "risk.head").exists():
+            raise RuntimeError("existing signed history requires explicit policy migration")
         if _legacy_paper_activity(root):
             raise RuntimeError("nonempty paper activity requires explicit policy migration")
     connections = []
@@ -243,11 +245,12 @@ def dashboard_state(runtime, external_flags, now, oms_module, risk_module,
         },
         "gates": dict(external_flags),
         "limits": {
-            "capital_minor": 20_000,
+            "capital_minor": risk_module.CAPITAL_MINOR,
             "trade_risk_minor": 100,
             "open_risk_minor": 200,
-            "gross_exposure_minor": 16_000,
-            "symbol_exposure_minor": 5_000,
+            "gross_exposure_minor": risk_module.policy.GROSS_MINOR,
+            "sector_exposure_minor": risk_module.policy.SECTOR_MINOR,
+            "symbol_exposure_minor": risk_module.policy.SYMBOL_MINOR,
             "daily_loss_minor": 300,
             "weekly_loss_minor": 600,
             "drawdown_pause_minor": 1_000,

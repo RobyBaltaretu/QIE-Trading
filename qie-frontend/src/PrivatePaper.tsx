@@ -154,8 +154,8 @@ export function PrivatePaper({
             </div>
           </div>
           <p className="private-paper-note">
-            Saldo simulado del broker en USD. El límite operativo de QIE sigue
-            siendo su ledger de 200 €. Lectura GET:{" "}
+            Saldo simulado del broker en USD. Consulta el capital interno de QIE
+            en Riesgo. Lectura GET:{" "}
             {new Date(report.captured_at).toLocaleString("es-ES")}.
           </p>
           <h3>Posiciones abiertas ({report.positions.length})</h3>

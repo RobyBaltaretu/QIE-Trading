@@ -1,6 +1,6 @@
 # ADR-0006 | Capital simulado de 500 EUR
 
-Estado propuesto, pendiente de aprobacion escrita del propietario. El cambio
+Aprobado por escrito el 17 de diciembre de 2026 con todos los limites indicados. El cambio
 solicitado afecta exclusivamente a la referencia interna de QIE para Alpaca Paper.
 No modifica el saldo del broker, no implica ingreso ni concede permiso de envio.
 
@@ -29,13 +29,14 @@ con FX valido. Incrementar el capital no garantiza mas entradas ni rentabilidad.
 
 ## Activacion y regresion
 
-Hasta aprobar, mantener politica v3 y todos los bloqueos. Tras aprobar,
-versionar politica y ledger, revisar contratos, panel, sizing, gateway, reservas,
+Politica y ledger v4. Se mantienen los bloqueos de envio. Revisar contratos,
+panel, sizing, gateway, reservas,
 OMS y pruebas. Verificar los limites inclusivos y el rechazo al superarlos por un
 centimo. Comprobar presupuesto restante con posiciones abiertas y FX adverso.
 Invalidar toda evidencia dependiente de la politica previa antes de certificar.
 
-Migrar solo despues de comprobar OMS, reservas e historial de riesgo vacios
+Los libros v2 o v3 vacios sin firma previa admiten alta en v4. Un libro ya
+firmado exige reconciliacion independiente, incluso vacio. Migrar solo despues de comprobar OMS, reservas e historial de riesgo vacios
 y verificar la identidad y firma originales. No sobrescribir una cabeza firmada,
 eventos, permisos, perdidas ni una parada. Si hay actividad o evidencia ausente,
 bloquear y exigir reconciliacion independiente. Una vuelta atras tambien requiere

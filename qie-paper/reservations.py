@@ -1,10 +1,18 @@
 #!/usr/bin/env python3
 """Durable risk reservations for QIE paper release."""
 
+from pathlib import Path
+import importlib.util
 import datetime
 import hashlib
 import json
 import sqlite3
+
+
+_policy_spec = importlib.util.spec_from_file_location(
+    "qie_capital_policy", Path(__file__).resolve().parents[1] / "qie-research" / "policy.py")
+policy = importlib.util.module_from_spec(_policy_spec)
+_policy_spec.loader.exec_module(policy)
 
 
 class PaperReservationError(ValueError):
@@ -94,7 +102,7 @@ def reserve(connection, reservation_id, recommendation_hash, risk_decision_hash,
             or not isinstance(risk_minor, int) or isinstance(risk_minor, bool)
             or not 1 <= risk_minor <= 100
             or not isinstance(notional_minor, int) or isinstance(notional_minor, bool)
-            or not 1 <= notional_minor <= 5_000):
+            or not 1 <= notional_minor <= policy.SYMBOL_MINOR):
         raise PaperReservationError("paper reservation request is invalid")
     if (not isinstance(reservation_id, str) or not reservation_id.startswith("paper-res-")
             or len(reservation_id) != 34):
@@ -108,7 +116,7 @@ def reserve(connection, reservation_id, recommendation_hash, risk_decision_hash,
                   OR status = 'BOUND'""",
             (issued_at.isoformat(),),
         ).fetchone()
-        if active[0] + risk_minor > 200 or active[1] + notional_minor > 16_000:
+        if active[0] + risk_minor > 200 or active[1] + notional_minor > policy.GROSS_MINOR:
             raise PaperReservationError("aggregate paper risk or gross exposure limit exceeded")
         projection = _projection(
             recommendation_hash, risk_decision_hash, risk_minor, notional_minor,

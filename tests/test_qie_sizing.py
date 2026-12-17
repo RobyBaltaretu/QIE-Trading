@@ -52,6 +52,19 @@ def request(**overrides):
 
 
 class ResearchSizing(unittest.TestCase):
+    def test_adr_0006_exposure_boundaries_and_usd_ceiling(self):
+        def size(price="60", **over):
+            return sizing.size_long(
+                request(entry_price_usd=price, stop_price_usd="59.5", **over),
+                policy.DEFAULT_POLICY.risk, fx(quote_per_base="1"), fractional_precision=0)
+        self.assertEqual(size().quantity, Decimal(1))
+        self.assertEqual(size("60.01").outcome, sizing.SizingOutcome.NO_TRADE)
+        for dimension, limit in (("symbol", 12500), ("sector", 25000), ("gross", 40000)):
+            field = "current_" + dimension + "_exposure_minor"
+            with self.subTest(dimension=dimension):
+                self.assertEqual(size(**{field: limit - 6000}).quantity, Decimal(1))
+                self.assertEqual(size(**{field: limit - 5999}).outcome, sizing.SizingOutcome.NO_TRADE)
+
     def test_whole_share_cannot_exceed_one_even_with_caller_override(self):
         for limit in (None, 1, 100):
             result = sizing.size_long(request(entry_price_usd="10", stop_price_usd="9.85"),
@@ -59,14 +72,14 @@ class ResearchSizing(unittest.TestCase):
                                       fractional_precision=0, maximum_quantity=limit)
             self.assertEqual(result.quantity, Decimal(1))
 
-    def test_risk_binds_fractional_research_size_under_200_eur_capital(self):
+    def test_risk_binds_fractional_research_size_under_500_eur_capital(self):
         result = sizing.size_long(
             request(entry_price_usd="40", stop_price_usd="39"),
             policy.DEFAULT_POLICY.risk, fx())
         self.assertEqual(result.outcome, sizing.SizingOutcome.SIZED_RESEARCH)
         self.assertEqual(result.binding_limit, "RISK")
         self.assertEqual(result.quantity, Decimal("0.826086"))
-        self.assertLessEqual(result.notional_usd * Decimal("0.92") * 100, Decimal("5000"))
+        self.assertLessEqual(result.notional_usd * Decimal("0.92") * 100, Decimal("12500"))
         self.assertLessEqual(result.risk_minor, 100)
         raw_stop_risk = (Decimal("40") - Decimal("39")) * result.quantity * Decimal("0.92") * 100
         self.assertGreaterEqual(Decimal(result.risk_minor), raw_stop_risk * Decimal("1.25") + 5)

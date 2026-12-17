@@ -266,8 +266,8 @@ def build_intent(release, permit, now, permit_key, *, preview_only=False):
             or release.risk_minor <= 0 or release.risk_minor > 100
             or not isinstance(release.notional_minor, int)
             or isinstance(release.notional_minor, bool)
-            or release.notional_minor <= 0 or release.notional_minor > 5_000):
-        raise OmsError("paper release exceeds EUR 1 risk or EUR 50 symbol exposure")
+            or release.notional_minor <= 0 or release.notional_minor > _sizing.policy.SYMBOL_MINOR):
+        raise OmsError("paper release exceeds EUR 1 risk or EUR 125 symbol exposure")
     try:
         amounts = _sizing.paper_amounts(entry, stop, release.eur_per_usd)
     except _sizing.SizingError as exc:

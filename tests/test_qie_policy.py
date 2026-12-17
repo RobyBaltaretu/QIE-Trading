@@ -25,7 +25,7 @@ class OwnerApprovedPolicy(unittest.TestCase):
                 risk.drawdown_pause_minor,
                 risk.hard_drawdown_stop_minor,
             ),
-            (20_000, 100, 200, 300, 600, 1_000, 2_000),
+            (50_000, 100, 200, 300, 600, 1_000, 2_000),
         )
         self.assertFalse(risk.allow_short)
         self.assertFalse(risk.allow_margin)

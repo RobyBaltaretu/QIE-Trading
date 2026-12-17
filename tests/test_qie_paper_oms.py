@@ -77,7 +77,7 @@ class PaperOmsTests(unittest.TestCase):
         for item in (
                 release(quantity="0.5"), release(quantity="2"),
                 release(risk_minor=101),
-                release(notional_minor=5_001), release(side="SHORT")):
+                release(notional_minor=12_501), release(side="SHORT")):
             with self.subTest(item=item):
                 with self.assertRaises(oms.OmsError):
                     self.intent(item)
