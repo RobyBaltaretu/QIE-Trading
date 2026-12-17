@@ -29,7 +29,8 @@ Auditoría fusionada a `main`: `0073aefabb30a09a0d4f44a655576b3de8b42e5e`.
 | 1 | A9 ruta fija y marcador OMS/riesgo | Fusionado | [PR #20](https://github.com/RobyBaltaretu/QIE-Trading/pull/20) | QIE-AUD-610 parcial, E06 T06 REFUTA en CLI, E07 R2 exit 0 y R3 0/10, FI11 PASS | Falta anclar la cabeza fuera de ambas bases y definir la reanudacion firmada |
 | 1 | Almacenamiento DPAPI y validacion de ID paper | [CI](https://github.com/RobyBaltaretu/QIE-Trading/pull/22/checks) | [PR #22](https://github.com/RobyBaltaretu/QIE-Trading/pull/22) | QIE-AUD-913 parcial, FI13 FAIL a PASS | No garantiza borrado de cadenas en memoria |
 | 1 | Preflight firmado | Fusionado | [PR #23](https://github.com/RobyBaltaretu/QIE-Trading/pull/23) | QIE-AUD-907 parcial, FI06 FAIL a PASS | FI08 y transporte supervisado pendientes |
-| 1 | Cabeza firmada de riesgo | En CI | [PR #24](https://github.com/RobyBaltaretu/QIE-Trading/pull/24) | QIE-AUD-907/610 parciales. FI08 FAIL a PASS | Restauracion simultanea, OMS y reservas pendientes |
+| 1 | Cabeza firmada de riesgo | Fusionado | [PR #24](https://github.com/RobyBaltaretu/QIE-Trading/pull/24) | QIE-AUD-907/610 parciales. FI08 FAIL a PASS | Restauracion simultanea, OMS y reservas pendientes |
+| 1 | Reservas de investigacion v2 | En CI | [PR #25](https://github.com/RobyBaltaretu/QIE-Trading/pull/25) | QIE-AUD-615, T12 BLOCK, T15 tres reservas de doce | Solo investigacion, sin autorizacion paper |
 | 1 | CHECKPOINT 1 | Abierto | [Informe intermedio](stage-1-report.md) [PR #21](https://github.com/RobyBaltaretu/QIE-Trading/pull/21) | Informe `stage-1-report.md` y decisión escrita del propietario | Fase A completa |
 | 2 | B1–B7, D1–D2, X1, X4 | Bloqueado | — | CHECKPOINT 2 y protocolo B3 | Aprobación escrita de CHECKPOINT 1 |
 | 3 | B3 | Bloqueado | — | Experimento preregistrado, holdout una sola vez | Aprobación escrita de CHECKPOINT 2 |

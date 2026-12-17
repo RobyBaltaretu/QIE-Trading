@@ -1,0 +1,50 @@
+[T01] El Risk Gateway no participa en prepare(): el veredicto PASS_RESEARCH está codificado
+    OBSERVADO: gateway.evaluate(kill_switch, quote 20 min)=BLOCK/KILL_SWITCH_ACTIVE; prepare() -> BLOCK:risk gateway blocked preparation: KILL_SWITCH_ACTIVE; literal en código=False
+    -> REFUTA
+[T02] Con pérdida diaria 2,99 EUR y semanal 5,99 EUR se autoriza una operación nueva (pérdida planificada > 3/6 EUR)
+    OBSERVADO: outcome=NO_TRADE qty=0 risk_minor=0 -> pérdida diaria posible al stop=299 cent (límite 300), semanal=599 (límite 600)
+    -> REFUTA
+[T03] record_settlement no tiene llamadores productivos: pérdidas diaria/semanal/drawdown permanecen en 0
+    OBSERVADO: llamadores fuera de tests=['qie-paper\\settlement.py']; estado ledger vacío: daily=0 execution_allowed=True
+    -> REFUTA
+[T04] Las reservas caducan por TTL de la recomendación, no al cerrar la posición; el límite de 2 EUR deja de proteger
+    OBSERVADO: 2 reservas BOUND aceptadas en 18 min; riesgo=200 notional=10000 (límites 200/16000)
+    -> REFUTA
+[T05] 16 reservas concurrentes de 0,60 EUR no superan 2 EUR agregados (se espera REFUTA = control correcto)
+    OBSERVADO: aceptadas=3, rechazadas=13, riesgo total=180 cent (límite 200); errores ejemplo=['PaperReservationError:aggregate paper risk or gross exposure l']
+    -> REFUTA
+[T06] operator can redirect runtime via --runtime-root or LOCALAPPDATA
+    OBSERVADO: isolated raw ledgers A kill=True B allowed=True; operator redirected=False
+    -> REFUTA
+[T07] Sizing acepta FX de hace 400 días y tipos absurdos (0,0001 / 100) sin bandas de plausibilidad
+    OBSERVADO: FX 400d -> BLOCK qty=0; FX 0.0001 -> BLOCK qty=0 notional=0 USD (~0 EUR reales, límite 50 EUR); FX 100 -> BLOCK/FX_INVALID
+    -> REFUTA
+[T08] Paper v1 'una acción entera' no está impuesto: el sizing whole-share produce >1 acción
+    OBSERVADO: entry 10 / stop 9.85 -> qty=1 notional=10 USD risk=23 cent binding=QUANTITY
+    -> REFUTA
+[T09] card accepts forged amounts
+    OBSERVADO: ('AMOUNT_MISMATCH',)
+    -> REFUTA
+[T10] paper_authorization_hash acepta cualquier hex de 64 ('1'*64) y data_fresh/session_open vienen del JSON de propuesta
+    OBSERVADO: card=PREVIEW_ONLY injected_fields_accepted=False
+    -> REFUTA
+[T11] Gateway emite PASS_RESEARCH para un SHORT con cotización de 14 min 50 s (ni long-only ni frescura intradía)
+    OBSERVADO: verdict=BLOCK
+    -> REFUTA
+[T12] ReservationBook acepta un veredicto declarado como texto y solo limita riesgo diario+caja (sin exposición, símbolo, sector ni nº posiciones)
+    OBSERVADO: outcome=BLOCK riesgo=500 caja=900000
+    -> REFUTA
+[T13] el check.py heredado no puede aprobar una cuenta LIVE
+    OBSERVADO: ruta activa retirada; solo existe el archivo histórico deshabilitado
+    -> REFUTA
+[T14] el check.py heredado no acepta precios sin fecha
+    OBSERVADO: ruta activa retirada; solo existe el archivo histórico deshabilitado
+    -> REFUTA
+[T15] SQLiteReservationStore: 12 reservas concurrentes de 0,6 con límite 2,0 nunca superan el límite (se espera REFUTA)
+    OBSERVADO: reservadas=3 (máx. teórico 3) resultados=['NO_TRADE', 'RESERVED_RESEARCH']
+    -> REFUTA
+[T16] A las 19:30 NY (00:30 UTC) el stop diario ya se 'resetea' porque el día se calcula en UTC
+    OBSERVADO: daily_loss=300 allowed=False
+    -> REFUTA
+
+Resumen: {'T01': 'REFUTA', 'T02': 'REFUTA', 'T03': 'REFUTA', 'T04': 'REFUTA', 'T05': 'REFUTA', 'T06': 'REFUTA', 'T07': 'REFUTA', 'T08': 'REFUTA', 'T09': 'REFUTA', 'T10': 'REFUTA', 'T11': 'REFUTA', 'T12': 'REFUTA', 'T13': 'REFUTA', 'T14': 'REFUTA', 'T15': 'REFUTA', 'T16': 'REFUTA'}

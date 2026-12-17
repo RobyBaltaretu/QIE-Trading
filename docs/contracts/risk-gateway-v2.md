@@ -40,3 +40,11 @@ arranque. Conservar SQLite, WAL, claves y evidencia. Reconciliar ejecuciones,
 posiciones, perdidas y parada con los registros independientes antes de restaurar.
 No regenerar firmas de un historial no verificado ni levantar la parada. Sigue
 pendiente una copia independiente contra rollback simultaneo y la reanudacion firmada.
+
+## QIE-AUD-615 / reservas exclusivas de investigacion
+
+qie.risk-reservation.v2 incluye RiskSnapshot y un digest de la solicitud y la
+decision recalculada. Se verifica al reservar, autorizar y reconstruir. El TTL
+de la autorizacion no supera el de la cotizacion. Un evento v1 sin evidencia
+requiere revision y no se migra automaticamente. Este hash no autentica al
+emisor. Estas reservas no autorizan ordenes ni sustituyen el sizing de cartera.

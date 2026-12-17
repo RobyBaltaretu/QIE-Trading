@@ -8,6 +8,7 @@ or order-submission capability.
 
 import datetime
 import hashlib
+import importlib.util
 import json
 import math
 import os
@@ -19,8 +20,14 @@ from enum import Enum
 from typing import NamedTuple, Optional, Protocol, Tuple, runtime_checkable
 
 
+_spec = importlib.util.spec_from_file_location(
+    "qie_reservation_gateway", os.path.join(os.path.dirname(__file__), "gateway.py"))
+gateway = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(gateway)
+
+
 PORTFOLIO_SCHEMA = "qie.portfolio-snapshot.v1"
-RESERVATION_SCHEMA = "qie.risk-reservation.v1"
+RESERVATION_SCHEMA = "qie.risk-reservation.v2"
 AUTHORIZATION_SCHEMA = "qie.research-authorization.v1"
 RESEARCH_ONLY = "RESEARCH_ONLY"
 
@@ -117,6 +124,7 @@ class ReservationRequest(NamedTuple):
     cash_amount: float
     issued_at: datetime.datetime
     expires_at: datetime.datetime
+    snapshot: Optional[gateway.RiskSnapshot] = None
 
 
 class ResearchAuthorization(NamedTuple):
@@ -196,6 +204,34 @@ def _canonical_json(value):
 def _canonical_hash(value):
     blob = _canonical_json(value)
     return hashlib.sha256(blob.encode("utf-8")).hexdigest()
+
+
+def decision_digest(request):
+    """Research evidence binding, never a credential or an order permit."""
+    decision = gateway.evaluate(request.snapshot)
+    return _canonical_hash((request._replace(decision_hash=""), decision))
+
+
+def _verified_decision(request, now):
+    snapshot = request.snapshot
+    try:
+        if (not isinstance(snapshot, gateway.RiskSnapshot)
+                or not isinstance(snapshot.quote, gateway.QuoteSnapshot)
+                or snapshot.snapshot_id != request.portfolio_snapshot_id
+                or not all(type(flag) is bool for flag in (
+                    snapshot.session_open, snapshot.daily_risk_known,
+                    snapshot.evidence_approved, snapshot.kill_switch))):
+            return None
+        decision = gateway.evaluate(snapshot)
+        if (decision.verdict != gateway.Verdict.PASS_RESEARCH
+                or decision.verdict.value != request.decision_verdict
+                or decision.issued_at != request.issued_at
+                or not decision.issued_at <= now < decision.expires_at
+                or request.decision_hash != decision_digest(request)):
+            return None
+        return decision
+    except (AttributeError, TypeError, ValueError, OverflowError):
+        return None
 
 
 def collection_hash(items):
@@ -312,6 +348,9 @@ class ReservationBook:
             if event.event_type == "reservation.created":
                 if event.entity_id in book._reservations or not isinstance(payload, ReservationRequest):
                     raise LedgerIntegrityError("invalid reservation creation at event %d" % event.sequence)
+                if (event.entity_id != payload.reservation_id or payload.schema_version != RESERVATION_SCHEMA
+                        or payload.mode != RESEARCH_ONLY or _verified_decision(payload, event.at) is None):
+                    raise LedgerIntegrityError("unverified reservation evidence")
                 book._reservations[event.entity_id] = {
                     "request": payload, "digest": _canonical_hash(payload), "status": "RESERVED",
                 }
@@ -329,6 +368,11 @@ class ReservationBook:
                         or payload.order_intent_hash != book._reservations[payload.reservation_id]["request"].order_intent_hash
                         or payload.decision_hash != book._reservations[payload.reservation_id]["request"].decision_hash):
                     raise LedgerIntegrityError("invalid authorization issue at event %d" % event.sequence)
+                request = book._reservations[payload.reservation_id]["request"]
+                decision = _verified_decision(request, event.at)
+                if (decision is None or payload.issued_at != event.at
+                        or not event.at < payload.expires_at <= min(request.expires_at, decision.expires_at)):
+                    raise LedgerIntegrityError("authorization outside gateway decision window")
                 book._authorizations[payload.authorization_id] = {
                     "token": payload, "used": False, "expired": False,
                 }
@@ -344,6 +388,7 @@ class ReservationBook:
                 reservation = book._reservations.get(getattr(payload, "reservation_id", None))
                 if (not isinstance(payload, ResearchAuthorization) or not state
                         or payload != state["token"] or state["used"] or state["expired"] or not reservation
+                        or not payload.issued_at <= event.at < payload.expires_at
                         or reservation["status"] != "AUTHORIZED"):
                     raise LedgerIntegrityError("invalid authorization consumption at event %d" % event.sequence)
                 state["used"] = True
@@ -415,6 +460,8 @@ class ReservationBook:
             if expires_at <= now:
                 return self._result(Outcome.BLOCK, Reason.REQUEST_EXPIRED, request.reservation_id)
 
+            if _verified_decision(request, now) is None:
+                return self._result(Outcome.BLOCK, Reason.DECISION_NOT_PASS, request.reservation_id)
             digest = _canonical_hash(request)
             existing = self._reservations.get(request.reservation_id)
             if existing:
@@ -452,7 +499,11 @@ class ReservationBook:
                 return self._result(Outcome.BLOCK, Reason.SCHEMA_INVALID, reservation_id)
 
             request = state["request"]
-            expires_at = min(request.expires_at, now + datetime.timedelta(seconds=float(ttl_seconds)))
+            decision = _verified_decision(request, now)
+            if decision is None:
+                return self._result(Outcome.BLOCK, Reason.DECISION_NOT_PASS, reservation_id)
+            expires_at = min(request.expires_at, decision.expires_at,
+                             now + datetime.timedelta(seconds=min(float(ttl_seconds), 10)))
             token = ResearchAuthorization(
                 AUTHORIZATION_SCHEMA, authorization_id, reservation_id, nonce,
                 request.order_intent_hash, request.decision_hash, now, expires_at,
@@ -486,7 +537,7 @@ class ReservationBook:
                 return self._result(Outcome.BLOCK, Reason.RESERVATION_NOT_FOUND, reservation_id)
             if state["token"] != token or token.order_intent_hash != order_intent_hash:
                 return self._result(Outcome.BLOCK, Reason.AUTHORIZATION_MISMATCH, reservation_id)
-            if state["expired"] or token.expires_at <= now:
+            if state["expired"] or not token.issued_at <= now < token.expires_at:
                 return self._result(Outcome.BLOCK, Reason.AUTHORIZATION_EXPIRED, reservation_id)
             if state["used"]:
                 return self._result(Outcome.BLOCK, Reason.AUTHORIZATION_REPLAY, reservation_id)
@@ -550,6 +601,13 @@ def _payload_from_json(payload_type, payload_json):
         if payload_type == "ReservationRequest":
             value["issued_at"] = datetime.datetime.fromisoformat(value["issued_at"])
             value["expires_at"] = datetime.datetime.fromisoformat(value["expires_at"])
+            snapshot = value["snapshot"]
+            quote = snapshot["quote"]
+            for field in ("event_time", "received_time"):
+                quote[field] = datetime.datetime.fromisoformat(quote[field])
+            snapshot["quote"] = gateway.QuoteSnapshot(**quote)
+            snapshot["now"] = datetime.datetime.fromisoformat(snapshot["now"])
+            value["snapshot"] = gateway.RiskSnapshot(**snapshot)
             payload = ReservationRequest(**value)
         elif payload_type == "ResearchAuthorization":
             value["issued_at"] = datetime.datetime.fromisoformat(value["issued_at"])

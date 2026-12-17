@@ -52,7 +52,14 @@ def request(name="r1", risk=40.0, cash=100.0, **over):
         "expires_at": NOW + datetime.timedelta(seconds=60),
     }
     values.update(over)
-    return reserve.ReservationRequest(**values)
+    at = values["issued_at"]
+    gw = reserve.gateway
+    snapshot = gw.RiskSnapshot(
+        gw.SCHEMA_VERSION, values["portfolio_snapshot_id"], gw.RESEARCH_ONLY,
+        at, "TEST", "LONG", 10, 9.5, 11,
+        gw.QuoteSnapshot("TEST", 9.99, 10, at, at, "fixture"), True, True, True)
+    item = reserve.ReservationRequest(**values, snapshot=snapshot)
+    return item._replace(decision_hash=reserve.decision_digest(item))
 
 
 def sqlite_reserve_worker(database_path, request_name, start_event, result_queue):
@@ -69,6 +76,21 @@ def sqlite_reserve_worker(database_path, request_name, start_event, result_queue
 
 
 class AtomicReservation(unittest.TestCase):
+    def test_text_forged_hash_recomputed_block_and_stale_gateway_are_refused(self):
+        item = request()
+        halted = item._replace(snapshot=item.snapshot._replace(kill_switch=True))
+        for bad in (item._replace(snapshot=None), item._replace(decision_hash="x"),
+                    item._replace(cash_amount=1), item._replace(order_intent_hash="other"),
+                    halted._replace(decision_hash=reserve.decision_digest(halted))):
+            book = reserve.ReservationBook()
+            self.assertEqual(book.reserve(portfolio(), bad, NOW).reason, reserve.Reason.DECISION_NOT_PASS)
+            self.assertFalse(book.events())
+        book = reserve.ReservationBook()
+        book.reserve(portfolio(), item, NOW)
+        deadline = NOW + datetime.timedelta(seconds=10)
+        self.assertEqual(book.issue_authorization("r1", "a", "n", deadline).outcome, reserve.Outcome.BLOCK)
+        self.assertEqual(reserve.ReservationBook().reserve(portfolio(), item, deadline).outcome, reserve.Outcome.BLOCK)
+
     def test_models_are_immutable(self):
         snap = portfolio()
         with self.assertRaises(AttributeError):
