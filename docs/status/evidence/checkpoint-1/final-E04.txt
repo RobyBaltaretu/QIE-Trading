@@ -1,0 +1,72 @@
+[F01] socket.timeout tras POST
+    observed: estado=SUBMISSION_UNKNOWN, POST=1
+    verdict:  OK: SUBMISSION_UNKNOWN y sin reenvio automatico
+[F01b] GET por client_order_id devuelve 404 (orden aun no visible o nunca llego)
+    observed: AlpacaClientError: Alpaca paper request failed with HTTP 404; estado sigue SUBMISSION_UNKNOWN
+    verdict:  LIVENESS: no hay transicion 'NOT_FOUND' ni politica de reintento/plazo; queda bloqueado hasta intervencion manual
+[F02] URLError(timeout) desde urllib_sender en POST
+    observed: excepcion URLError se propaga; estado OMS=SUBMITTING
+    verdict:  DEFECTO: no se clasifica como AmbiguousSubmitError; el OMS queda en SUBMITTING sin marca de desconocido
+[F03] HTTP 5xx tras POST
+    observed: 500->AlpacaClientError/SUBMITTING, 502->AlpacaClientError/SUBMITTING, 503->AlpacaClientError/SUBMITTING, 504->AlpacaClientError/SUBMITTING
+    verdict:  DEFECTO: 5xx es ambiguo (la orden puede existir) pero se trata como error generico; queda SUBMITTING
+[F04] HTTP 429/408/422/403 tras POST
+    observed: 429->REJECTED, 408->REJECTED, 422->REJECTED, 403->REJECTED
+    verdict:  429 y 408 se registran como REJECTED definitivo: 429 no crea orden (aceptable) pero pierde el motivo 'reintentable'; 408 de un proxy es ambiguo
+[F05] HTTP 200 con JSON truncado tras POST
+    observed: AlpacaClientError; estado=SUBMITTING
+    verdict:  DEFECTO: la orden fue aceptada (2xx) pero el OMS queda SUBMITTING en vez de SUBMISSION_UNKNOWN
+[F06] partial_fill perdido y llega solo el fill final
+    observed: estado=PARTIALLY_FILLED filled=0.5 broker_status=filled
+    verdict:  INCOMPLETO: faltan acumulados, se requiere REST
+[F06-rest] REST tras mensaje parcial
+    observed: 1
+    verdict:  OK
+[F06-ws] ultimo fill con acumulado
+    observed: ('FILLED', '1', '39.90')
+    verdict:  OK
+[F06b] RECONCILE 'filled' por REST sin eventos FILL
+    observed: estado=FILLED filled_quantity=1 average=40
+    verdict:  OK
+[F07] evento fill duplicado (misma execution_id)
+    observed: OmsError: duplicate OMS event; eventos OMS 4->4 (RECONCILE escrito antes del rechazo)
+    verdict:  Dedupe correcto pero no idempotente: lanza excepcion (ver F10 para el efecto en el WebSocket) y deja escritura parcial
+[F08] evento 'new' llega despues de 'fill'
+    observed: OmsError: broker reconciliation would regress OMS state
+    verdict:  Estado protegido contra regresion, pero el evento tardio lanza excepcion en vez de ignorarse
+[F09] eventos/estados documentados por Alpaca no soportados
+    observed: pending_cancel:OK; done_for_day:TradeUpdateError; replaced:TradeUpdateError; order_cancel_rejected:TradeUpdateError; pending_replace:TradeUpdateError; stopped:TradeUpdateError; suspended:TradeUpdateError; calculated:TradeUpdateError | _broker_status: pending_cancel:OK; done_for_day:OmsError; replaced:OmsError; held:OmsError; pending_replace:OmsError
+    verdict:  DEFECTO: eventos oficiales (docs websocket-streaming) son rechazados como invalidos
+[F10] orden ajena (client_order_id no qie-) en trade_updates seguida de un fill QIE
+    observed: StreamRuntimeError tras 5 reconexiones; fallos=['TradeUpdateError', 'TradeUpdateError', 'TradeUpdateError', 'TradeUpdateError', 'TradeUpdateError']; fills QIE procesados=0; estado OMS=ACKNOWLEDGED
+    verdict:  DEFECTO: un unico evento no mapeable tumba la conexion antes de procesar el fill real; 5 repeticiones agotan el presupuesto y paran el stream; el fill nunca llega al OMS
+[F11] evento de pata antes de BRACKET_SYNC / pata sin group_id en el WebSocket
+    observed: con group antes de sync: OmsError: bracket group ID does not identify one OMS intent | sin group_id: TradeUpdateError
+    verdict:  DEFECTO: BRACKET_SYNC solo ocurre en 'recover' manual; los eventos de pata previos (o si el WebSocket no trae group_* ) tumban el stream y el cierre por stop/target no se registra
+[F12] carrera cancel(204)/fill
+    observed: tras DELETE 204 estado=PENDING_CANCEL; fill aceptado; reconcile aceptado; recuperable=True; final=FILLED filled=1
+    verdict:  REFUTADO: fill conservado y estado no terminal de cancelacion
+[F13] reinicio entre PREPARED y SUBMIT_STARTED
+    observed: reintento bloqueado: order intent is already registered; recovery procesa 0 intents; estado=PREPARED
+    verdict:  Seguro (no duplica) pero sin salida: intent PREPARED huerfano y reserva BOUND hasta expirar; requiere procedimiento manual
+[F13b] reinicio entre SUBMIT_STARTED y POST + otro intent activo
+    observed: recovery abortado: AlpacaClientError; peticiones=1; intent intent-e279888 no reconciliado
+    verdict:  DEFECTO: un 404 en un intent aborta toda la recuperacion (sin aislamiento por intent)
+[F14] pata stop_loss rechazada con entrada llena
+    observed: bracket_status=PROTECTION_ERROR status=FILLED filled=1
+    verdict:  Detecta PROTECTION_ERROR pero no hay accion automatica (kill switch, cierre); cantidad reconciliada desde REST
+[F14b] respuesta nested sin group_id/group_role (campos opcionales, changelog 2026-10-08)
+    observed: ExecutionError; eventos 3->4; status=FILLED bracket=UNVERIFIED
+    verdict:  Falla cerrado (UNVERIFIED) pero escribe RECONCILE antes de validar; dependencia dura de campos opcionales
+[F15] patas DAY expiran al cierre con la posicion abierta
+    observed: payload time_in_force=day; tras expirar: bracket_status=PROTECTION_ERROR; intent.expires_at=2026-12-01T15:05:00+00:00 (la orden vive hasta el cierre)
+    verdict:  SHADOW: FLAT_BY {'client_order_id': 'qie-26aaf1a8aa6aefe2a3645a496cf2', 'symbol': 'TEST', 'type': 'limit', 'side': 'sell', 'qty': '1', 'time_in_force': 'day', 'limit_price': '39.98', 'extended_hours': False}; sin prueba de ejecucion paper
+[F16] riesgo BOUND despues de expirar la entrada
+    observed: tercera rechazada: aggregate paper risk or gross exposure limit exceeded
+    verdict:  REFUTADO: la reserva BOUND sigue contando tras expirar la entrada
+[F17] precios sub-penny en recomendacion
+    observed: payload limit=40.123 stop=39.5231
+    verdict:  DEFECTO: sin normalizacion a tick (Reg NMS 612 / docs Alpaca); Alpaca rechazaria con 422 y el OMS lo registra como REJECTED
+[F18] entrada cancelada sin fill y patas canceladas
+    observed: status=CANCELED bracket_status=PROTECTION_ERROR
+    verdict:  Falso positivo: PROTECTION_ERROR sin posicion (ruido operativo)

@@ -7,6 +7,7 @@ Auditoría fusionada a `main`: `0073aefabb30a09a0d4f44a655576b3de8b42e5e`.
 
 | Etapa | Iniciativa | Estado | PR | IDs / criterio | Bloqueo |
 |---|---|---|---|---|---|
+| 1 | Integridad del registro de evidencias | [CI](https://github.com/RobyBaltaretu/QIE-Trading/pull/38/checks) | [PR #38](https://github.com/RobyBaltaretu/QIE-Trading/pull/38) | QIE-AUD-701. 20/20 con cuatro procesos, 200 escrituras por ensayo | QIE-AUD-708 entre bases sigue abierto |
 | 1 | A8 HMAC de la operación completa | [CI](https://github.com/RobyBaltaretu/QIE-Trading/pull/37/checks) | [PR #37](https://github.com/RobyBaltaretu/QIE-Trading/pull/37) | QIE-AUD-901/907. Siete sustituciones rechazadas, antiguo MAC inválido, FI05 reforzado | Emisión bloqueada por política y C5 |
 | 1 | A2 paridad de salidas | [CI](https://github.com/RobyBaltaretu/QIE-Trading/pull/36/checks) | [PR #36](https://github.com/RobyBaltaretu/QIE-Trading/pull/36) | QIE-AUD-100/200/612. Stop, objetivo y cierre sintéticos con una acción | Las hipótesis de fills y costes siguen pendientes de B1 |
 | 1 | A6 reservas hasta liquidación | [CI](https://github.com/RobyBaltaretu/QIE-Trading/pull/35/checks) | [PR #35](https://github.com/RobyBaltaretu/QIE-Trading/pull/35) | QIE-AUD-607 vida de la reserva bracket. F16 corregido, cuatro posiciones y verificación del asiento | C4 pendiente para huérfanas y coordinación entre bases |
@@ -42,7 +43,7 @@ Auditoría fusionada a `main`: `0073aefabb30a09a0d4f44a655576b3de8b42e5e`.
 | 1 | A2 ventana de sesion compartida | [CI](https://github.com/RobyBaltaretu/QIE-Trading/pull/31/checks) | [PR #31](https://github.com/RobyBaltaretu/QIE-Trading/pull/31) | QIE-AUD-100/200/308 parciales. Replay y preflight excluyen caducidad posterior a T-15 | Paridad de fills pendiente |
 | 1 | ADR-0006 aprobado, capital paper 500 EUR | [CI](https://github.com/RobyBaltaretu/QIE-Trading/pull/32/checks) | [PR #32](https://github.com/RobyBaltaretu/QIE-Trading/pull/32) | Politica v4, limites 125/250/400 EUR y 60 USD por accion. Perdidas 3 y 6 EUR | Sin envio ni certificacion |
 | 1 | A10 rechazo de PASS sin experimento final | [CI](https://github.com/RobyBaltaretu/QIE-Trading/pull/33/checks) | [PR #33](https://github.com/RobyBaltaretu/QIE-Trading/pull/33) | QIE-AUD-709/303 parciales. Un JSON vacio ya no certifica por etiqueta | B3 requiere aprobacion y un verificador independiente |
-| 1 | CHECKPOINT 1 | Abierto | [Informe intermedio](stage-1-report.md) [PR #21](https://github.com/RobyBaltaretu/QIE-Trading/pull/21) | Informe `stage-1-report.md` y decisión escrita del propietario | Fase A completa |
+| 1 | CHECKPOINT 1 | Informe para decisión | [Informe](stage-1-report.md) | Alcance de investigación local y simulación. No autoriza operativa | Aceptación de la fase A y del alcance residual |
 | 2 | B1–B7, D1–D2, X1, X4 | Bloqueado | — | CHECKPOINT 2 y protocolo B3 | Aprobación escrita de CHECKPOINT 1 |
 | 3 | B3 | Bloqueado | — | Experimento preregistrado, holdout una sola vez | Aprobación escrita de CHECKPOINT 2 |
 | 4 | C1–C4, X2, X5 | Bloqueado | — | Cadena en vivo y CHECKPOINT 4 | B3 positivo y decisión del propietario |

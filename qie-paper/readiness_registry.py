@@ -41,7 +41,8 @@ def _hash(value):
 
 
 def connect(path):
-    connection = sqlite3.connect(path)
+    connection = sqlite3.connect(path, isolation_level=None)
+    connection.execute("PRAGMA busy_timeout=10000")
     connection.execute("PRAGMA journal_mode=WAL")
     connection.execute("PRAGMA synchronous=FULL")
     connection.execute("""
@@ -77,19 +78,20 @@ def record(connection, kind, status, artifact_hash, artifact_path, observed_at,
         {} if details is None else details, sort_keys=True,
         separators=(",", ":"), allow_nan=False,
     )
-    row = connection.execute(
-        "SELECT event_hash FROM readiness_events ORDER BY sequence DESC LIMIT 1",
-    ).fetchone()
-    previous = row[0] if row else GENESIS
-    projection = {
-        "kind": kind, "status": status, "artifact_hash": artifact_hash,
-        "artifact_path": os.path.abspath(artifact_path),
-        "observed_at": observed_at.isoformat(),
-        "expires_at": expires_at.isoformat() if expires_at else None,
-        "details_json": details_json, "previous_hash": previous,
-    }
-    event_hash = _hash(projection)
+    if connection.in_transaction:
+        raise ReadinessRegistryError("readiness write requires its own transaction")
     with connection:
+        connection.execute("BEGIN IMMEDIATE")
+        rows = _verified_rows(connection)
+        previous = rows[-1][-1] if rows else GENESIS
+        projection = {
+            "kind": kind, "status": status, "artifact_hash": artifact_hash,
+            "artifact_path": os.path.abspath(artifact_path),
+            "observed_at": observed_at.isoformat(),
+            "expires_at": expires_at.isoformat() if expires_at else None,
+            "details_json": details_json, "previous_hash": previous,
+        }
+        event_hash = _hash(projection)
         connection.execute(
             "INSERT INTO readiness_events(kind,status,artifact_hash,artifact_path,observed_at,"
             "expires_at,details_json,previous_hash,event_hash) VALUES(?,?,?,?,?,?,?,?,?)",
@@ -100,7 +102,7 @@ def record(connection, kind, status, artifact_hash, artifact_path, observed_at,
     return event_hash
 
 
-def verify(connection):
+def _verified_rows(connection):
     rows = connection.execute(
         "SELECT kind,status,artifact_hash,artifact_path,observed_at,expires_at,"
         "details_json,previous_hash,event_hash FROM readiness_events ORDER BY sequence",
@@ -116,6 +118,11 @@ def verify(connection):
         if stored_previous != previous or _hash(projection) != event_hash:
             raise ReadinessRegistryError("readiness registry hash chain is invalid")
         previous = event_hash
+    return rows
+
+
+def verify(connection):
+    _verified_rows(connection)
     return True
 
 
@@ -136,13 +143,10 @@ def latest(connection, now):
     now = _utc(now)
     if now is None:
         raise ReadinessRegistryError("readiness time is invalid")
-    verify(connection)
-    rows = connection.execute(
-        "SELECT kind,status,artifact_hash,artifact_path,observed_at,expires_at,details_json "
-        "FROM readiness_events ORDER BY sequence",
-    ).fetchall()
+    # Do not re-query the table between verification and use.
+    rows = _verified_rows(connection)
     result = {}
-    for kind, status, digest, path, observed, expires, details in rows:
+    for kind, status, digest, path, observed, expires, details, _, _ in rows:
         # Keep unsupported historical events visible for audit, never actionable.
         valid = (status in ALLOWED.get(kind, ())
                  and datetime.datetime.fromisoformat(observed) <= now

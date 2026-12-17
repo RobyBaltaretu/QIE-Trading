@@ -11,7 +11,55 @@ registry = load("qie-paper", "readiness_registry")
 UTC = datetime.timezone.utc
 
 
+def _writer(path, worker, barrier):
+    conn = registry.connect(path)
+    try:
+        barrier.wait(timeout=30)
+        for i in range(50):
+            registry.record(conn, "FX", "VERIFIED", "%064x" % (worker*100 + i),
+                            path, datetime.datetime.now(UTC))
+    finally:
+        conn.close()
+
+
 class ReadinessRegistryTests(unittest.TestCase):
+    def test_concurrent_writers_extend_exactly_one_chain(self):
+        import concurrent.futures
+        import multiprocessing
+        ctx = multiprocessing.get_context("spawn")
+        with tempfile.TemporaryDirectory() as tmp, ctx.Manager() as manager, \
+                concurrent.futures.ProcessPoolExecutor(4, mp_context=ctx) as pool:
+            barrier = manager.Barrier(4)
+            for trial in range(20):
+                path = os.path.join(tmp, "ready-%d.sqlite3" % trial)
+                db = registry.connect(path)
+                try:
+                    jobs = [pool.submit(_writer, path, i, barrier) for i in range(4)]
+                    for job in jobs:
+                        job.result(timeout=60)
+                    self.assertEqual(db.execute("SELECT COUNT(*), COUNT(DISTINCT previous_hash) "
+                                                "FROM readiness_events").fetchone(), (200, 200))
+                    self.assertTrue(registry.verify(db))
+                finally:
+                    db.close()
+
+    def test_read_uses_verified_rows_and_does_not_extend_corrupt_history(self):
+        db = registry.connect(":memory:")
+        self.addCleanup(db.close)
+        now = datetime.datetime.now(UTC)
+        args = (db, "FX", "VERIFIED", "a" * 64, "irrelevant", now)
+        registry.record(*args)
+        queries = []
+        db.set_trace_callback(queries.append)
+        registry.latest(db, now)
+        self.assertEqual(len([s for s in queries if "FROM readiness_events" in s]), 1)
+        db.execute("UPDATE readiness_events SET status='PASS'")
+        db.commit()
+        with self.assertRaises(registry.ReadinessRegistryError):
+            registry.record(*args)
+        self.assertFalse(db.in_transaction)
+        self.assertEqual(db.execute("SELECT COUNT(*) FROM readiness_events").fetchone()[0], 1)
+
     def test_generic_digest_cannot_certify_even_for_existing_records(self):
         from unittest.mock import patch
         now = datetime.datetime(2026, 12, 2, 12, tzinfo=UTC)

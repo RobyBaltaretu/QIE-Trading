@@ -1,0 +1,14 @@
+sessions=60 symbols=4 symbol-sessions=240 seed=7
+no_trade_counts (symbol-sessions without candidate, base spec): (('ORB_LONG_V1', 146), ('VWAP_PULLBACK_LONG_V1', 157), ('MEAN_REVERSION_LONG_V1', 152))
+ORB_LONG_V1              base outcomes= 37 mean_netR=-0.447
+VWAP_PULLBACK_LONG_V1    base outcomes= 27 mean_netR=-0.608
+MEAN_REVERSION_LONG_V1   base outcomes= 22 mean_netR=-0.193
+group MEAN_REVERSION_LONG_V1 signals(all specs)=142 pipeline reasons={'NO_ENTRY': 45, 'TARGET': 20, 'STOP': 41, 'PLAN_INVALID': 27, 'FLAT_BY': 9}
+   same fills held to stop/target/close: reasons={'TARGET': 20, 'STOP': 41, 'FLAT_BY': 9} mean_netR=-0.191 (pipeline mean_netR=-0.191)
+   completed=70 mean bars held=4.20 max=18 mean cost drag=0.204 R median=0.000 R
+group ORB_LONG_V1            signals(all specs)=153 pipeline reasons={'STOP': 86, 'NO_ENTRY': 42, 'TARGET': 16, 'FLAT_BY': 9}
+   same fills held to stop/target/close: reasons={'STOP': 86, 'TARGET': 16, 'FLAT_BY': 9} mean_netR=-0.413 (pipeline mean_netR=-0.413)
+   completed=111 mean bars held=11.08 max=72 mean cost drag=0.079 R median=0.000 R
+group VWAP_PULLBACK_LONG_V1  signals(all specs)=147 pipeline reasons={'STOP': 68, 'NO_ENTRY': 57, 'TARGET': 13, 'PLAN_INVALID': 9}
+   same fills held to stop/target/close: reasons={'STOP': 68, 'TARGET': 13} mean_netR=-0.581 (pipeline mean_netR=-0.581)
+   completed=81 mean bars held=6.20 max=28 mean cost drag=0.093 R median=0.000 R
