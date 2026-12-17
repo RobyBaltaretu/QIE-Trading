@@ -33,7 +33,8 @@ def supervise(db, oms, intent_id, session_open, session_close, now, observation)
     """Run on each clock tick and after recovery. Consume only simulated observations."""
     if any(t.utcoffset() is None for t in (session_open, session_close, now)):
         raise ValueError("timezone required")
-    deadline = oms.flat_by(session_close)
+    window = oms.session_window.from_close(session_close)
+    deadline = window.flat_by
     if not session_open < deadline or now < session_open:
         raise ValueError("invalid or unopened session")
     db.execute("""CREATE TABLE IF NOT EXISTS shadow_actions(
@@ -45,7 +46,7 @@ def supervise(db, oms, intent_id, session_open, session_close, now, observation)
         intent = state.intent
         if not session_open <= intent.expires_at <= session_close:
             raise ValueError("entry outside session")
-        result = _decide(db, state, deadline, session_close, now, observation)
+        result = _decide(db, state, window, session_close, now, observation)
         db.execute("COMMIT")
         return result
     except Exception:
@@ -53,7 +54,7 @@ def supervise(db, oms, intent_id, session_open, session_close, now, observation)
         raise
 
 
-def _decide(db, state, deadline, close, now, obs):
+def _decide(db, state, window, close, now, obs):
     intent = state.intent
     status = state.status.value
     if db.execute("SELECT 1 FROM shadow_actions WHERE intent_id=? AND action_key='overdue'",
@@ -69,7 +70,7 @@ def _decide(db, state, deadline, close, now, obs):
                 and Decimal(obs.position) == 0
                 and dt.timedelta(0) <= now - obs.observed_at <= dt.timedelta(seconds=5)):
             return "FLAT", None
-        if now >= close - dt.timedelta(minutes=2):
+        if now >= window.escalation:
             return _emit(db, intent, "KILL_SWITCH", "overdue", {"reason": "FLAT_UNVERIFIED"}, now)
         return "RECONCILE", None
     if status in {"CANCELED", "REJECTED"} and not Decimal(state.filled_quantity):
@@ -98,15 +99,15 @@ def _decide(db, state, deadline, close, now, obs):
                 _emit(db, intent, "FLAT", "confirmed", obs._asdict() | {
                     "observed_at": obs.observed_at.isoformat()}, now)
                 return "FLAT", None
-    if now >= close - dt.timedelta(minutes=2):
+    if now >= window.escalation:
         return _emit(db, intent, "KILL_SWITCH", "overdue", {"reason": "FLAT_UNVERIFIED"}, now)
     if status == "ACKNOWLEDGED" and Decimal(state.filled_quantity) == 0:
-        if now < min(intent.expires_at, close - dt.timedelta(minutes=15)):
+        if now < min(intent.expires_at, window.entry_cutoff):
             return "WAIT_ENTRY", None
         return _emit(db, intent, "CANCEL_ENTRY", "entry", {"id": state.broker_order_id}, now)
     if status != "FILLED" or Decimal(state.filled_quantity) != 1:
         return "RECONCILE", None
-    if now < deadline:
+    if now < window.flat_by:
         return ("HOLD" if state.bracket_status == "PROTECTED" else "RECONCILE"), None
     if (not obs or obs.symbol != intent.symbol or obs.other_open_orders != 0
             or not dt.timedelta(0) <= now - obs.observed_at <= dt.timedelta(seconds=5)

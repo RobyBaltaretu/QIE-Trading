@@ -15,6 +15,12 @@ from enum import Enum
 from typing import NamedTuple
 
 
+_window_spec = importlib.util.spec_from_file_location(
+    "qie_session_window", Path(__file__).resolve().parents[1] / "qie-research" / "session_window.py")
+session_window = importlib.util.module_from_spec(_window_spec)
+_window_spec.loader.exec_module(session_window)
+
+
 def _load_sizing():
     path = Path(__file__).resolve().parents[1] / "qie-research" / "sizing.py"
     spec = importlib.util.spec_from_file_location("qie_release_sizing", path)
@@ -29,7 +35,6 @@ _sizing = _load_sizing()
 OMS_SCHEMA = "qie.paper-oms.v1"
 GENESIS_HASH = "0" * 64
 MIN_REWARD_RISK = Decimal("1")
-FLAT_BEFORE_SESSION_CLOSE = datetime.timedelta(minutes=5)
 
 
 class OmsError(ValueError):
@@ -135,7 +140,7 @@ def flat_by(session_close):
     closed = _utc(session_close)
     if closed is None:
         raise OmsError("session close must be timezone aware")
-    return closed - FLAT_BEFORE_SESSION_CLOSE
+    return session_window.from_close(closed).flat_by
 
 
 def _decimal(value, name):
