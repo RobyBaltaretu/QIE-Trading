@@ -31,3 +31,17 @@ session_window.from_close deriva el corte de entrada T-15, flat_by T-5 y
 escalado T-2 del cierre verificado. Replay y preflight descartan una entrada
 que caduque despues del corte. La caducidad no cierra posiciones abiertas.
 Los resultados anteriores requieren regeneracion, sin acceder al holdout.
+
+## Paridad de salida
+
+El máximo de cantidad en replay es una acción incluso si el presupuesto de
+riesgo y el nocional permiten varias. El pipeline fija precisión entera cero,
+de modo que una capacidad inferior a una acción se descarta. La precisión
+fraccionaria de los ensayos unitarios genéricos no forma parte del pipeline.
+
+La regresión transmite los niveles del payload bracket al replay. Una entrada
+a las 15:01 UTC con caducidad 15:05 puede alcanzar stop u objetivo a las 15:11.
+Si no toca niveles, la prueba cancela las dos patas y confirma la venta propia
+a T-5, usando un bid compatible con el límite. Comparar precio de salida, hora,
+cantidad y PnL bruto. El ejemplo supone latencia nula de cancelación y no mide
+la calidad de ejecución de un broker.

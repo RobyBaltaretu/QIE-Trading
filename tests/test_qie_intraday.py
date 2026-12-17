@@ -33,12 +33,12 @@ class IntradayTests(unittest.TestCase):
         obs = shadow.Observation("TEST", at, "1", "40.001", 0)._replace(**changes)
         return shadow.supervise(self.db, oms, self.key, OPEN, close, at, obs)
 
-    def fill(self):
-        oms.record_fill(self.db, self.key, "entry-fill", "1", "40", NOW)
+    def fill(self, at=NOW):
+        oms.record_fill(self.db, self.key, "entry-fill", "1", "40", at)
         legs = [dict(role=role, broker_order_id=role, client_order_id="client-" + role,
                      broker_status="new", quantity="1", filled_quantity="0")
                 for role in ("take_profit", "stop_loss")]
-        oms.sync_bracket(self.db, self.key, "entry-123", "group", legs, NOW)
+        oms.sync_bracket(self.db, self.key, "entry-123", "group", legs, at)
 
     def loop(self, start, close, observations, after_tick, limit=400):
         class Clock:
@@ -219,6 +219,67 @@ class IntradayTests(unittest.TestCase):
         self.assertEqual(self.tick(at, position="0")[0], "KILL_SWITCH")
         with self.assertRaises(ValueError):
             account(evidence)
+
+    def paired_replay(self, path):
+        from test_qie_backtest import backtest, bar, plan
+        minute = dt.timedelta(minutes=1)
+        close = NOW + 30 * minute
+        bars = []
+        for i in range(30):
+            start = NOW + i * minute
+            bars.append(bar(i, symbol="TEST", event_start=start, event_end=start + minute,
+                            timeframe_seconds=60, available_at=start + minute + dt.timedelta(seconds=1),
+                            open=40, close=40, high=41.2 if path == "TARGET" and i == 10 else 40.1,
+                            low=39.4 if path == "STOP" and i == 10 else 39.9))
+        replay = backtest.build_replay_dataset("paired", bars, close + minute, "c" * 64, "d" * 64)
+        payload = oms.alpaca_bracket_payload(self.intent)
+        signal = plan(symbol=payload["symbol"], decision_at=NOW, entry_valid_until=self.intent.expires_at,
+                      entry_limit=payload["limit_price"], stop_price=payload["stop_loss"]["stop_price"],
+                      target_price=payload["take_profit"]["limit_price"], flat_by=oms.flat_by(close),
+                      max_notional_quote="60")
+        result = backtest.simulate_trade(signal, replay, backtest.CostModel("0","0","0","0","0"),
+                                         backtest.ExecutionAssumptions(1, 0, "1"))
+        self.fill(NOW + minute)
+        self.assertEqual(self.tick(self.intent.expires_at, close)[0], "HOLD")
+        self.assertEqual(result.entry_at, NOW + minute)
+        self.assertEqual(result.quantity, int(payload["qty"]))
+        self.assertEqual(result.reason.value, path)
+        self.assertGreater(result.exit_at, self.intent.expires_at)
+        return close, result
+
+    def compare_bracket(self, path, role, price):
+        from decimal import Decimal
+        close, result = self.paired_replay(path)
+        at = NOW + dt.timedelta(minutes=11)
+        oms.record_leg_update(self.db, self.key, "group", role, role, "filled", at, "exit", "1", price)
+        self.assertEqual(self.tick(at, close, position="0")[0], "FLAT")
+        state = oms.get_state(self.db, self.key)
+        leg = next(x for x in state.bracket_legs if x.role == role)
+        self.assertEqual((result.exit_at, result.exit_reference), (at, Decimal(leg.average_fill_price)))
+        self.assertEqual(result.gross_pnl, Decimal(price) - Decimal(state.average_fill_price))
+
+    def test_target_after_expiry_matches_oms(self):
+        self.compare_bracket("TARGET", "take_profit", "41.2")
+
+    def test_stop_after_expiry_matches_oms(self):
+        self.compare_bracket("STOP", "stop_loss", "39.4")
+
+    def test_forced_exit_after_expiry_matches_oms(self):
+        from decimal import Decimal
+        close, result = self.paired_replay("FLAT_BY")
+        at = close - dt.timedelta(minutes=5)
+        for _ in range(2):
+            action, payload = self.tick(at, close, bid="40")
+            self.assertEqual(action, "CANCEL_LEG")
+            role = payload["id"]
+            oms.record_leg_update(self.db, self.key, "group", role, role, "canceled", at)
+        action, payload = self.tick(at, close, bid="40")
+        self.assertEqual((action, at), (result.reason.value, result.exit_at))
+        self.assertGreaterEqual(Decimal("40"), Decimal(payload["limit_price"]))
+        self.assertEqual(self.tick(at, close, position="0", exit_client_id=payload["client_order_id"],
+                                   exit_execution_id="flat", exit_fill_qty="1", exit_fill_price="40")[0], "FLAT")
+        self.assertEqual(result.exit_reference, Decimal("40"))
+        self.assertEqual(result.gross_pnl, 0)
 
     def test_missing_confirmation_escalates(self):
         self.fill()
