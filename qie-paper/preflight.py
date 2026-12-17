@@ -2,12 +2,20 @@
 """Deterministic preflight for one QIE Alpaca paper submission."""
 
 import datetime
+import importlib.util
+from pathlib import Path
 import hashlib
 import hmac
 import json
 from decimal import Decimal, InvalidOperation
 from enum import Enum
 from typing import NamedTuple
+
+
+_window_spec = importlib.util.spec_from_file_location(
+    "qie_session_window", Path(__file__).resolve().parents[1] / "qie-research" / "session_window.py")
+session_window = importlib.util.module_from_spec(_window_spec)
+_window_spec.loader.exec_module(session_window)
 
 
 PREFLIGHT_SCHEMA = "qie.paper-preflight.v2"
@@ -191,7 +199,7 @@ def evaluate_preflight(item, now, preview_only=False):
          and item.asset.asset_class == "us_equity", "ASSET_NOT_ELIGIBLE"),
         (0 <= (now - asset_at).total_seconds() <= 300, "ASSET_SNAPSHOT_STALE"),
         (item.clock.is_open and next_close > expires, "MARKET_NOT_OPEN_THROUGH_EXPIRY"),
-        (expires <= next_close - datetime.timedelta(minutes=15), "ENTRY_WINDOW_CLOSED"),
+        (expires <= session_window.from_close(next_close).entry_cutoff, "ENTRY_WINDOW_CLOSED"),
         (0 <= (now - clock_at).total_seconds() <= 10, "CLOCK_SNAPSHOT_STALE"),
         (item.data_health.feed == "IEX" and item.data_health.stream_connected,
          "DATA_FEED_UNHEALTHY"),

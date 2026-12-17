@@ -34,10 +34,11 @@ def raw(symbol, start, index, close):
 class ReplayPipelineTests(unittest.TestCase):
     def setUp(self):
         start = datetime.datetime(2026, 11, 30, 14, 30, tzinfo=UTC)
-        self.sessions = {"2026-11-30": (start, start + datetime.timedelta(minutes=40))}
+        self.sessions = {"2026-11-30": (start, start + datetime.timedelta(minutes=60))}
         test_closes = ("10.000", "10.001", "10.002", "10.012",
-                       "10.012", "10.030", "10.031", "10.032")
-        spy_closes = tuple(str(100 + index * 0.001) for index in range(8))
+                       "10.012", "10.030", "10.031", "10.032",
+                       "10.033", "10.034", "10.035", "10.036")
+        spy_closes = tuple(str(100 + index * 0.001) for index in range(12))
         rows = tuple(raw("SPY", start, index, close)
                      for index, close in enumerate(spy_closes)) + tuple(
             raw("TEST", start, index, close)
@@ -77,6 +78,19 @@ class ReplayPipelineTests(unittest.TestCase):
         self.assertEqual(by_strategy["ORB_LONG_V1"].outcomes[0].session_id,
                          "2026-11-30")
         self.assertEqual(len(result.run_hash), 64)
+
+    def test_late_candidate_is_ineligible_under_same_paper_window(self):
+        day = "2026-11-30"
+        opened = self.sessions[day][0]
+        close = opened + datetime.timedelta(minutes=40)
+        result = pipeline.generate(
+            self.dataset, (pipeline.UniverseMetric("TEST", "50000000", "5", "d" * 64, opened),),
+            (pipeline.CatalystEvidence("TEST", day, "NONE", opened, "e" * 64),),
+            "SPY", self.modules, {day: (opened, close)})
+        orb = next(s for s in result.base_series if s.strategy_id == "ORB_LONG_V1")
+        self.assertEqual(len(orb.outcomes), 0)
+        oms = load("qie-paper", "oms")
+        self.assertEqual(oms.flat_by(close), pipeline.session_window.from_close(close).flat_by)
 
     def test_unverified_dataset_and_missing_benchmark_fail_closed(self):
         with self.assertRaises(pipeline.ReplayPipelineError):

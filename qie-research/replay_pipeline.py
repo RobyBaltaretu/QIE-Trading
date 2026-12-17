@@ -2,10 +2,18 @@
 """Frozen dataset -> features -> regime -> strategies -> replay outcomes."""
 
 import datetime
+import importlib.util
+from pathlib import Path
 import hashlib
 import json
 from decimal import Decimal
 from typing import NamedTuple
+
+
+_window_spec = importlib.util.spec_from_file_location(
+    "qie_session_window", Path(__file__).resolve().parents[1] / "qie-research" / "session_window.py")
+session_window = importlib.util.module_from_spec(_window_spec)
+_window_spec.loader.exec_module(session_window)
 
 
 class ReplayPipelineError(ValueError):
@@ -169,7 +177,8 @@ def _one_series(dataset, groups, sessions, strategy_id, spec, metrics, catalysts
         for index in indices:
             rows = session_bars[:index + 1]
             close = sessions[session_date][1]
-            if rows[-1].available_at >= close:
+            cutoff = session_window.from_close(close).entry_cutoff
+            if rows[-1].available_at >= cutoff:
                 break
             context = _context(
                 strategy_id, rows, dataset, metric,
@@ -178,7 +187,7 @@ def _one_series(dataset, groups, sessions, strategy_id, spec, metrics, catalysts
                 modules["strategies"],
             )
             signal = _strategy_function(strategy_id, modules["strategies"])(context, spec)
-            if signal.status.value == "CANDIDATE":
+            if signal.status.value == "CANDIDATE" and signal.expires_at <= cutoff:
                 candidate = (signal, session_bars, session_date)
                 break
         if candidate is None:
@@ -201,7 +210,7 @@ def _one_series(dataset, groups, sessions, strategy_id, spec, metrics, catalysts
             signal.symbol, "LONG", signal.decision_at, signal.expires_at,
             signal.stop_price, signal.target_price, "1", "50",
             signal.market_snapshot_hash, signal.entry_price,
-            sessions[session_date][1] - datetime.timedelta(minutes=5),
+            session_window.from_close(sessions[session_date][1]).flat_by,
         )
         result = modules["backtest"].simulate_trade(
             plan, replay,

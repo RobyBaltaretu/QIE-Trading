@@ -24,3 +24,10 @@ paper execution are **not** equivalent and A2/QIE-AUD-100/200/308 remain
 partially resolved. Neither this contract nor synthetic regressions establish
 positive expectancy. B1 will separately correct limit fill mechanics and
 per-order costs before any quantitative certification.
+
+## Ventana de sesion compartida
+
+session_window.from_close deriva el corte de entrada T-15, flat_by T-5 y
+escalado T-2 del cierre verificado. Replay y preflight descartan una entrada
+que caduque despues del corte. La caducidad no cierra posiciones abiertas.
+Los resultados anteriores requieren regeneracion, sin acceder al holdout.
