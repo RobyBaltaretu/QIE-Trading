@@ -72,7 +72,7 @@ def permit(item):
 
 
 def ready_report(item):
-    return preflight.evaluate_preflight(preflight.PreflightInput(
+    return preflight.attest(preflight.PreflightInput(
         item.recommendation_hash, "READY_FOR_OWNER_PAPER_APPROVAL", "TEST",
         item.expires_at, "40", True, True,
         preflight.AccountSnapshot("paper-api.alpaca.markets", "ACTIVE", False, False,
@@ -81,7 +81,7 @@ def ready_report(item):
         preflight.ClockSnapshot(True, NOW, NOW + datetime.timedelta(hours=1), "3" * 64),
         preflight.DataHealth("IEX", True, 0, NOW, 5, "4" * 64),
         preflight.LocalBrokerState(0, 0, 0, 0, True, False),
-    ), NOW)
+    ), NOW, False, item, tuple(ch * 64 for ch in "12345"), PERMIT_KEY)
 
 
 def new_db():

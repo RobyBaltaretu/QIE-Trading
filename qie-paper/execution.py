@@ -25,7 +25,7 @@ def preview_submission(release, permit, preflight_report, config,
                        reservation_validator, risk_validator, now, permit_key):
     """Validate the executable path and materialize the POST without sending it."""
     try:
-        preflight_module.validate_report(preflight_report)
+        preflight_module.validate_report(preflight_report, release, permit_key)
     except Exception as exc:
         raise ExecutionError("paper preflight integrity validation failed") from exc
     if (getattr(preflight_report.status, "value", preflight_report.status) != "READY"
@@ -53,7 +53,7 @@ def submit_once(release, permit, preflight_report, config, credentials,
                 oms_module, client_module, preflight_module, reservation_validator,
                 risk_validator, connection, sender, now, permit_key):
     try:
-        preflight_module.validate_report(preflight_report)
+        preflight_module.validate_report(preflight_report, release, permit_key)
     except Exception as exc:
         raise ExecutionError("paper preflight integrity validation failed") from exc
     if (getattr(preflight_report, "status", None) != "READY"

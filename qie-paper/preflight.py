@@ -3,13 +3,14 @@
 
 import datetime
 import hashlib
+import hmac
 import json
 from decimal import Decimal, InvalidOperation
 from enum import Enum
 from typing import NamedTuple
 
 
-PREFLIGHT_SCHEMA = "qie.paper-preflight.v1"
+PREFLIGHT_SCHEMA = "qie.paper-preflight.v2"
 
 
 class PreflightError(ValueError):
@@ -90,6 +91,10 @@ class PreflightReport(NamedTuple):
     reasons: tuple
     preview_only: bool
     report_hash: str
+    response_hashes: tuple = ()
+    input_hash: str = ""
+    release_hash: str = ""
+    signature: str = ""
 
 
 def _utc(value):
@@ -212,10 +217,36 @@ def evaluate_preflight(item, now, preview_only=False):
     return PreflightReport(*projection.values(), _hash(projection))
 
 
-def validate_report(report):
+def _mac(report, key):
+    if not isinstance(key, bytes) or len(key) < 32:
+        raise PreflightError("preflight authentication key required")
+    derived = hmac.digest(key, b"QIE/preflight/v2", "sha256")
+    return hmac.digest(derived, _hash(report._replace(signature="")).encode("ascii"),
+                       "sha256").hex()
+
+
+def attest(item, now, preview_only, release, response_hashes, key):
+    """Only the collector signs. Evaluate from the snapshots, never a caller's verdict."""
+    hashes = tuple(response_hashes)
+    if (len(hashes) != 5 or not all(_is_hash(value) for value in hashes)
+            or hashes[:3] != (item.account.source_hash, item.asset.source_hash, item.clock.source_hash)
+            or item.recommendation_hash != release.recommendation_hash
+            or item.symbol != release.symbol or item.expires_at != release.expires_at
+            or item.recommendation_status != release.status
+            or _decimal(item.expected_notional_usd, "notional") !=
+            _decimal(release.entry_price, "entry") * _decimal(release.quantity, "quantity")):
+        raise PreflightError("preflight evidence does not match release")
+    report = evaluate_preflight(item, now, preview_only)._replace(
+        response_hashes=hashes, input_hash=_hash(item), release_hash=_hash(release))
+    return report._replace(signature=_mac(report, key))
+
+
+def validate_report(report, release=None, key=None):
     if not isinstance(report, PreflightReport) or report.schema_version != PREFLIGHT_SCHEMA:
         raise PreflightError("unsupported preflight report")
-    projection = {field: getattr(report, field) for field in report._fields[:-1]}
-    if report.report_hash != _hash(projection):
-        raise PreflightError("preflight report hash mismatch")
+    if (release is None or report.release_hash != _hash(release)
+            or len(report.response_hashes) != 5 or not _is_hash(report.input_hash)
+            or not _is_hash(report.signature) or not report.signature.isascii()
+            or not hmac.compare_digest(report.signature, _mac(report, key))):
+        raise PreflightError("unauthenticated preflight report")
     return True

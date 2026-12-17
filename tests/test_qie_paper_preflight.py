@@ -34,7 +34,8 @@ class PreflightTests(unittest.TestCase):
     def test_all_checks_pass(self):
         report = preflight.evaluate_preflight(input_value(), NOW)
         self.assertEqual(report.status, preflight.PreflightStatus.READY)
-        self.assertTrue(preflight.validate_report(report))
+        with self.assertRaises(preflight.PreflightError):
+            preflight.validate_report(report)
 
     def test_live_endpoint_credentials_gap_unknown_and_position_block(self):
         base = input_value()

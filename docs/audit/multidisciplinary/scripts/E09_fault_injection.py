@@ -84,7 +84,7 @@ def permit(item, at=NOW, ttl=300):
 
 
 def ready_report(item, at=NOW):
-    return preflight.evaluate_preflight(preflight.PreflightInput(
+    return preflight.attest(preflight.PreflightInput(
         item.recommendation_hash, "READY_FOR_OWNER_PAPER_APPROVAL", "TEST", item.expires_at,
         "40", True, True,
         preflight.AccountSnapshot("paper-api.alpaca.markets", "ACTIVE", False, False, False,
@@ -93,7 +93,7 @@ def ready_report(item, at=NOW):
         preflight.ClockSnapshot(True, at, at + datetime.timedelta(hours=1), "3" * 64),
         preflight.DataHealth("IEX", True, 0, at, 5, "4" * 64),
         preflight.LocalBrokerState(0, 0, 0, 0, True, False),
-    ), at)
+    ), at, False, item, tuple(ch * 64 for ch in "12345"), PERMIT_KEY)
 
 
 CREDS = config.Credentials("PKFAKEFAKEFAKE", "fake-secret-value-never-real")
@@ -360,14 +360,14 @@ def fi06_forged_preflight():
                   "reasons": ("ALL_PAPER_PREFLIGHT_CHECKS_PASSED",), "preview_only": False}
     forged = preflight.PreflightReport(*projection.values(), preflight._hash(projection))
     try:
-        preflight.validate_report(forged)
+        preflight.validate_report(forged, item, PERMIT_KEY)
         verdict = "accepted"
     except preflight.PreflightError:
         verdict = "refused"
     record("FI-06", "Informe de preflight READY fabricado sin consultar al broker",
            "rechazado (MAC o vínculo con respuestas del broker)",
            "validate_report -> %s" % verdict, "FAIL" if verdict == "accepted" else "PASS",
-           "report_hash es SHA-256 sin clave; no liga hashes de respuestas del broker")
+           "SHA-256 publico sin la firma HMAC del colector")
 
 
 # ---------------------------------------------------------------- FI-07 reservations

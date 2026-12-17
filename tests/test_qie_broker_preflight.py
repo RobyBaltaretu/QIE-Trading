@@ -2,7 +2,7 @@ import datetime
 import json
 import unittest
 
-from _load import load
+from _load import load, PERMIT_KEY
 
 
 broker = load("qie-paper", "broker_preflight")
@@ -45,6 +45,28 @@ class BrokerPreflightTests(unittest.TestCase):
         else:
             payload = []
         return client.HttpResponse(200, json.dumps(payload).encode("utf-8"), {})
+
+    def test_attestation_binds_all_responses_release_and_mode(self):
+        item = release()
+        report = broker.collect(
+            item, self.credentials, config.DEFAULT_CONFIG._replace(
+                mode="PAPER", network_enabled=True, owner_paper_authorized=True),
+            self.data_health, (), 0, False, NOW, self.sender, client, snapshots,
+            preflight, signing_key=PERMIT_KEY)
+        self.assertTrue(preflight.validate_report(report, item, PERMIT_KEY))
+        self.assertEqual(len(report.response_hashes), 5)
+        for i in range(5):
+            hashes = list(report.response_hashes)
+            hashes[i] = "0" * 64
+            with self.subTest(index=i), self.assertRaises(preflight.PreflightError):
+                preflight.validate_report(report._replace(response_hashes=tuple(hashes)), item, PERMIT_KEY)
+        for changed, candidate, key in (
+                (report, item._replace(entry_price="40.01"), PERMIT_KEY),
+                (report._replace(preview_only=True), item, PERMIT_KEY),
+                (report._replace(signature=""), item, PERMIT_KEY),
+                (report, item, b"x" * 32)):
+            with self.assertRaises(preflight.PreflightError):
+                preflight.validate_report(changed, candidate, key)
 
     def test_real_get_composition_is_ready_only_with_execution_authorized(self):
         report = broker.collect(
