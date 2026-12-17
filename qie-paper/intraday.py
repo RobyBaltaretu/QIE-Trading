@@ -17,6 +17,7 @@ class Observation(NamedTuple):
     exit_client_id: str = ""
     exit_execution_id: str = ""
     exit_fill_price: str = ""
+    exit_fill_qty: str = ""
 
 
 def _emit(db, intent, action, key, payload, now):
@@ -58,6 +59,10 @@ def _decide(db, state, deadline, close, now, obs):
     if db.execute("SELECT 1 FROM shadow_actions WHERE intent_id=? AND action_key='overdue'",
                   (intent.intent_id,)).fetchone():
         return "KILL_SWITCH", None
+    if any(Decimal(leg.filled_quantity) for leg in state.bracket_legs) and db.execute(
+            "SELECT 1 FROM shadow_actions WHERE intent_id=? AND action_key='exit'",
+            (intent.intent_id,)).fetchone():
+        return _emit(db, intent, "KILL_SWITCH", "overdue", {"reason": "COMPETING_EXIT"}, now)
     if db.execute("SELECT 1 FROM shadow_actions WHERE intent_id=? AND action_key='confirmed'",
                   (intent.intent_id,)).fetchone():
         if (obs and obs.symbol == intent.symbol and obs.other_open_orders == 0
@@ -81,6 +86,10 @@ def _decide(db, state, deadline, close, now, obs):
         if row:
             order = json.loads(row[0])
             if (obs.exit_client_id == order["client_order_id"] and obs.symbol == intent.symbol
+                    and obs.exit_fill_qty == order["qty"] == "1"
+                    and isinstance(obs.exit_execution_id, str) and obs.exit_execution_id.strip()
+                    and obs.exit_execution_id not in state.execution_ids
+                    and obs.observed_at < close
                     and Decimal(obs.position) == 0 and obs.other_open_orders == 0
                     and dt.datetime.fromisoformat(row[1]) <= obs.observed_at <= now
                     and now - obs.observed_at <= dt.timedelta(seconds=5)
