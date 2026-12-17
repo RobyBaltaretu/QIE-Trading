@@ -424,16 +424,27 @@ def fi07_reservations():
 def fi08_storage():
     folder = tmpdir("fi08")
     path = os.path.join(folder, "risk.sqlite3")
-    conn = risk_ledger.connect(path)
+    def enrolled(name):
+        db = risk_ledger.connect(os.path.join(folder, name + ".sqlite3"))
+        anchor = risk_ledger.RiskAnchor(os.path.join(folder, name + ".head"), b"t" * 32)
+        risk_ledger.bind_anchor(db, anchor, initialize=True)
+        return db
+
+    def detected(db):
+        try:
+            risk_ledger.verify(db)
+        except risk_ledger.RiskLedgerError:
+            return True
+        return False
+
+    conn = enrolled("kill")
     risk_ledger.activate_kill_switch(conn, "operator emergency", NOW)
-    before = risk_ledger.state(conn, NOW).kill_switch
-    # 1) tail truncation (delete newest event) is undetectable by the hash chain
+    obs = {"kill_switch_before": risk_ledger.state(conn, NOW).kill_switch}
     conn.execute("DELETE FROM paper_risk_events WHERE sequence=(SELECT MAX(sequence) FROM paper_risk_events)")
-    after = risk_ledger.state(conn, NOW)
-    obs = {"kill_switch_before": before, "after_tail_delete": after.kill_switch,
-           "verify_after_delete": "ok" if after.event_count == 0 else "?"}
-    # 2) consistent rewrite of a settlement with recomputed hashes
-    risk_ledger.record_settlement(conn, "a" * 64, "2026-12-01", -250, NOW) if hasattr(risk_ledger, "record_settlement") else None
+    obs["tail_delete_detected"] = detected(conn)
+    conn.close()
+    conn = enrolled("settlement")
+    risk_ledger.record_settlement(conn, "a" * 64, "2026-12-01", -250, NOW)
     row = conn.execute("SELECT sequence,event_type,entity_id,occurred_at,payload_json,previous_hash FROM paper_risk_events").fetchone()
     payload = json.loads(row[4])
     key = [k for k in payload if "pnl" in k][0]
@@ -442,11 +453,10 @@ def fi08_storage():
     newhash = risk_ledger._hash({"event_type": row[1], "entity_id": row[2], "occurred_at": row[3],
                                  "payload_json": pj, "previous_hash": row[5]})
     conn.execute("UPDATE paper_risk_events SET payload_json=?, event_hash=? WHERE sequence=?", (pj, newhash, row[0]))
-    st = risk_ledger.state(conn, NOW)
-    obs["daily_loss_after_rewrite"] = st.daily_loss_minor
+    obs["coherent_rewrite_detected"] = detected(conn)
     conn.close()
-    # 3) naive edit is detected
-    conn = risk_ledger.connect(path)
+    conn = enrolled("naive")
+    risk_ledger.record_settlement(conn, "a" * 64, "2026-12-01", -250, NOW)
     conn.execute("UPDATE paper_risk_events SET payload_json=replace(payload_json,'0','1')")
     try:
         risk_ledger.state(conn, NOW)
@@ -469,11 +479,13 @@ def fi08_storage():
         obs["byte_corruption"] = "opened silently"
     except sqlite3.DatabaseError as exc:
         obs["byte_corruption"] = "DatabaseError: %s" % str(exc)[:40]
-    tamper = (obs["after_tail_delete"] is False) or obs["daily_loss_after_rewrite"] == 0
+    tamper = not (obs["kill_switch_before"] and obs["tail_delete_detected"]
+                  and obs["coherent_rewrite_detected"] and obs["naive_edit"] == "detected"
+                  and obs["byte_corruption"].startswith("DatabaseError"))
     record("FI-08", "Manipulación/corrupción de SQLite (risk ledger, OMS)",
            "borrado de cola o reescritura coherente detectados",
            json.dumps(obs), "FAIL (sin anclaje/HMAC)" if tamper else "PASS",
-           "la cadena SHA-256 sin clave ni ancla externa no detecta truncado de cola ni reescritura")
+           "riesgo con cabeza HMAC externa, OMS solo prueba de corrupcion binaria")
 
 
 # ---------------------------------------------------------------- FI-09 clock skew on kill switch

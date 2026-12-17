@@ -3,6 +3,7 @@ import os
 import sqlite3
 import tempfile
 import unittest
+from unittest import mock
 
 from _load import load
 
@@ -20,6 +21,57 @@ class RiskLedgerTests(unittest.TestCase):
     def tearDown(self):
         self.connection.close()
         self.temp.cleanup()
+
+    def anchor(self):
+        return ledger.RiskAnchor(os.path.join(self.temp.name, "risk.head"), b"f" * 32)
+
+    def test_signed_head_rejects_rewrite_truncation_and_missing_anchor(self):
+        anchor = self.anchor()
+        db = self.connection
+        ledger.bind_anchor(db, anchor, initialize=True)
+        ledger.record_settlement(db, "a" * 64, "2026-12-01", -250, NOW)
+        self.assertEqual(ledger.state(db, NOW).daily_loss_minor, 250)
+        with self.assertRaises(ledger.RiskLedgerError):
+            ledger.bind_anchor(db, ledger.RiskAnchor(anchor.path, b"x" * 32))
+        ledger.bind_anchor(db, anchor)
+        row = db.execute("SELECT event_type,entity_id,occurred_at,payload_json,previous_hash "
+                         "FROM paper_risk_events").fetchone()
+        data = dict(zip(("event_type", "entity_id", "occurred_at", "payload_json", "previous_hash"), row))
+        data["payload_json"] = data["payload_json"].replace("-250", "0")
+        db.execute("UPDATE paper_risk_events SET payload_json=?,event_hash=?",
+                   (data["payload_json"], ledger._hash(data)))
+        with self.assertRaisesRegex(ledger.RiskLedgerError, "head mismatch"):
+            ledger.verify(db)
+        db.execute("DELETE FROM paper_risk_events")
+        with self.assertRaisesRegex(ledger.RiskLedgerError, "head mismatch"):
+            ledger.state(db, NOW)
+        anchor.path.unlink()
+        with self.assertRaisesRegex(ledger.RiskLedgerError, "missing risk anchor"):
+            ledger.bind_anchor(db, anchor, initialize=True)
+        self.assertFalse(anchor.path.exists())
+        ledger.emergency_latch(db, "incident", NOW)
+        self.assertEqual(db.execute("SELECT COUNT(*) FROM paper_kill_latch").fetchone()[0], 1)
+
+    def test_failed_publication_rolls_back_and_restart_requires_key(self):
+        db = self.connection
+        anchor = self.anchor()
+        ledger.bind_anchor(db, anchor, initialize=True)
+        with mock.patch.object(anchor, "publish", side_effect=OSError("disk full")):
+            with self.assertRaises(OSError):
+                ledger.record_settlement(db, "a" * 64, "2026-12-01", -250, NOW)
+        self.assertEqual(ledger.verify(db), (ledger.GENESIS, 0))
+        ledger.record_settlement(db, "a" * 64, "2026-12-01", -250, NOW)
+        db.close()
+        self.connection = ledger.connect(os.path.join(self.temp.name, "risk-ledger.sqlite3"))
+        with self.assertRaisesRegex(ledger.RiskLedgerError, "anchor required"):
+            ledger.state(self.connection, NOW)
+        ledger.bind_anchor(self.connection, anchor, initialize=True)
+        self.assertEqual(ledger.state(self.connection, NOW).daily_loss_minor, 250)
+
+    def test_no_enrollment_of_unverified_history(self):
+        ledger.record_settlement(self.connection, "a" * 64, "2026-12-01", -300, NOW)
+        with self.assertRaisesRegex(ledger.RiskLedgerError, "reconciliation"):
+            ledger.bind_anchor(self.connection, self.anchor(), initialize=True)
 
     def test_daily_weekly_drawdown_and_duplicate_settlement(self):
         ledger.record_settlement(self.connection, "a" * 64, "2026-12-01", -300, NOW)

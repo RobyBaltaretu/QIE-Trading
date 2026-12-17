@@ -96,6 +96,24 @@ class RuntimeTests(unittest.TestCase):
                 runtime.open_runtime(temporary, oms, reservations, risk, audit,
                                      performance)
 
+    def test_dashboard_verifies_external_anchor_before_projection(self):
+        with tempfile.TemporaryDirectory() as root:
+            writer = runtime.open_runtime(root, oms, reservations, risk, audit, performance)
+            anchor = risk.RiskAnchor(os.path.join(root, "risk.head"), b"x" * 32)
+            try:
+                risk.bind_anchor(writer.risk, anchor, initialize=True)
+                risk.record_settlement(writer.risk, "a" * 64, "2026-12-01", -250, NOW)
+                view = runtime.open_read_runtime(root, risk_module=risk, anchor=anchor)
+                try:
+                    self.assertEqual(risk.state(view.risk, NOW).daily_loss_minor, 250)
+                finally:
+                    runtime.close_runtime(view)
+                writer.risk.execute("DELETE FROM paper_risk_events")
+                with self.assertRaises(risk.RiskLedgerError):
+                    runtime.open_read_runtime(root, risk_module=risk, anchor=anchor)
+            finally:
+                runtime.close_runtime(writer)
+
     def test_dashboard_reader_uses_independent_query_only_connections(self):
         with tempfile.TemporaryDirectory() as temporary:
             writer = runtime.open_runtime(

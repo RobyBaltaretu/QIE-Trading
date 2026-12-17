@@ -3,6 +3,10 @@
 
 import datetime
 import hashlib
+import hmac
+import os
+import tempfile
+from pathlib import Path
 import json
 import sqlite3
 import time
@@ -65,8 +69,82 @@ def _hash(value):
     return hashlib.sha256(_canonical(value).encode("utf-8")).hexdigest()
 
 
+class RiskConnection(sqlite3.Connection):
+    anchor = None
+
+
+class RiskAnchor:
+    def __init__(self, path, key):
+        if not isinstance(key, bytes) or len(key) != 32:
+            raise RiskLedgerError("invalid risk anchor key")
+        self.path = Path(path)
+        self._key = hmac.digest(key, b"QIE/risk-head/v1", "sha256")
+
+    def _record(self, identity, head, count):
+        body = _canonical([POLICY_SCHEMA, CAPITAL_MINOR, identity, head, count]).encode()
+        return body + b"\n" + hmac.digest(self._key, body, "sha256").hex().encode()
+
+    def check(self, identity, head, count):
+        try:
+            actual = self.path.read_bytes()
+        except OSError as exc:
+            raise RiskLedgerError("missing risk anchor; reconcile before restart") from exc
+        if not hmac.compare_digest(actual, self._record(identity, head, count)):
+            raise RiskLedgerError("risk head mismatch; reconcile before restart")
+
+    def publish(self, identity, head, count):
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        fd, tmp = tempfile.mkstemp(dir=self.path.parent)
+        try:
+            with os.fdopen(fd, "wb") as stream:
+                stream.write(self._record(identity, head, count))
+                stream.flush()
+                os.fsync(stream.fileno())
+            os.replace(tmp, self.path)
+        finally:
+            Path(tmp).unlink(missing_ok=True)
+
+
+def _identity(connection):
+    if not connection.execute(
+            "SELECT 1 FROM sqlite_master WHERE name='risk_anchor_identity'").fetchone():
+        return None
+    row = connection.execute("SELECT identity FROM risk_anchor_identity WHERE id=1").fetchone()
+    if not row:
+        raise RiskLedgerError("risk anchor identity missing")
+    return row[0]
+
+
+def is_enrolled(connection):
+    return _identity(connection) is not None
+
+
+def bind_anchor(connection, anchor, *, initialize=False):
+    """Only an empty, never-bound ledger can enroll. No automatic re-signing."""
+    if initialize:
+        connection.execute("BEGIN IMMEDIATE")
+    try:
+        if _identity(connection) is None:
+            if (not initialize or anchor.path.exists()
+                    or connection.execute("SELECT 1 FROM paper_risk_events LIMIT 1").fetchone()):
+                raise RiskLedgerError("unanchored risk history requires reconciliation")
+            identity = os.urandom(32).hex()
+            connection.execute("CREATE TABLE risk_anchor_identity (id INTEGER PRIMARY KEY CHECK(id=1), "
+                               "identity TEXT NOT NULL)")
+            connection.execute("INSERT INTO risk_anchor_identity VALUES(1,?)", (identity,))
+            anchor.publish(identity, GENESIS, 0)
+        connection.anchor = anchor
+        verify(connection)
+        if initialize:
+            connection.execute("COMMIT")
+    except Exception:
+        if initialize and connection.in_transaction:
+            connection.execute("ROLLBACK")
+        raise
+
+
 def connect(path):
-    connection = sqlite3.connect(path, isolation_level=None)
+    connection = sqlite3.connect(path, isolation_level=None, factory=RiskConnection)
     connection.execute("PRAGMA journal_mode=WAL")
     connection.execute("PRAGMA synchronous=FULL")
     connection.execute("PRAGMA busy_timeout=5000")
@@ -164,6 +242,12 @@ def verify(connection):
         if previous_hash != previous or event_hash != _hash(projection):
             raise RiskLedgerError("paper risk ledger integrity failure")
         previous = event_hash
+    identity = _identity(connection)
+    anchor = getattr(connection, "anchor", None)
+    if identity is not None or anchor is not None:
+        if identity is None or anchor is None:
+            raise RiskLedgerError("risk anchor required")
+        anchor.check(identity, previous, len(rows))
     return previous, len(rows)
 
 
@@ -174,7 +258,7 @@ def _append(connection, event_type, entity_id, occurred_at, payload):
     payload_json = _canonical(payload)
     connection.execute("BEGIN IMMEDIATE")
     try:
-        previous, unused_count = verify(connection)
+        previous, count = verify(connection)
         if event_type == "SETTLEMENT_PENDING" and connection.execute(
                 "SELECT 1 FROM paper_risk_events WHERE event_type='SETTLEMENT' "
                 "AND json_extract(payload_json,'$.recommendation_hash')=?", (entity_id,)).fetchone():
@@ -208,6 +292,10 @@ def _append(connection, event_type, entity_id, occurred_at, payload):
             (event_type, str(entity_id), occurred_at.isoformat(), payload_json,
              previous, event_hash),
         )
+        # Publish while holding the SQLite writer lock. An interrupted commit
+        # leaves a detectable mismatch, never a silently accepted old head.
+        if connection.anchor is not None:
+            connection.anchor.publish(_identity(connection), event_hash, count + 1)
         connection.execute("COMMIT")
         return event_hash
     except sqlite3.IntegrityError as exc:
@@ -249,7 +337,25 @@ def activate_kill_switch(connection, reason, occurred_at):
                    {"reason": reason})
 
 
+def emergency_latch(connection, reason, occurred_at):
+    # Independent of the anchor and OMS, including during integrity incidents.
+    if not str(reason).strip() or _utc(occurred_at) is None:
+        raise RiskLedgerError("invalid emergency latch")
+    connection.execute("INSERT OR IGNORE INTO paper_kill_latch VALUES(1,?,?,?)",
+                       (_utc(occurred_at).isoformat(), str(reason).strip(), time.monotonic_ns()))
+
+
 def state(connection, as_of):
+    if connection.in_transaction:
+        return _state(connection, as_of)
+    connection.execute("BEGIN")
+    try:
+        return _state(connection, as_of)
+    finally:
+        connection.execute("ROLLBACK")
+
+
+def _state(connection, as_of):
     as_of = _utc(as_of)
     if as_of is None:
         raise RiskLedgerError("risk state timestamp is invalid")
