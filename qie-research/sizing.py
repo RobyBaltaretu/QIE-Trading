@@ -175,6 +175,8 @@ def size_long(request, risk_policy, fx_rate, fractional_precision=6,
             request, SizingOutcome.BLOCK, SizingReason.SCHEMA_INVALID,
             fx_hash=fx_rate.source_hash,
         )
+    if fractional_precision == 0:
+        maximum_quantity = 1
     if stop >= entry:
         return _empty(
             request, SizingOutcome.BLOCK, SizingReason.STOP_INVALID,

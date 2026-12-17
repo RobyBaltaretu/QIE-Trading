@@ -52,6 +52,13 @@ def request(**overrides):
 
 
 class ResearchSizing(unittest.TestCase):
+    def test_whole_share_cannot_exceed_one_even_with_caller_override(self):
+        for limit in (None, 1, 100):
+            result = sizing.size_long(request(entry_price_usd="10", stop_price_usd="9.85"),
+                                      policy.DEFAULT_POLICY.risk, fx(),
+                                      fractional_precision=0, maximum_quantity=limit)
+            self.assertEqual(result.quantity, Decimal(1))
+
     def test_risk_binds_fractional_research_size_under_200_eur_capital(self):
         result = sizing.size_long(
             request(entry_price_usd="40", stop_price_usd="39"),

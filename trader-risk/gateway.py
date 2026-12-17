@@ -34,6 +34,7 @@ class ReasonCode(str, Enum):
     SYMBOL_MISMATCH = "SYMBOL_MISMATCH"
     TIMESTAMP_INVALID = "TIMESTAMP_INVALID"
     QUOTE_FUTURE = "QUOTE_FUTURE"
+    SIDE_NOT_ALLOWED = "SIDE_NOT_ALLOWED"
     QUOTE_STALE = "QUOTE_STALE"
     SPREAD_INVALID = "SPREAD_INVALID"
     SESSION_CLOSED = "SESSION_CLOSED"
@@ -131,12 +132,14 @@ def _decision(snapshot, verdict, reasons, price=None, expires_at=None):
     return GatewayDecision(verdict, tuple(reasons), digest, price, issued, expires_at)
 
 
-def evaluate(snapshot, ttl_seconds=900):
+def evaluate(snapshot, ttl_seconds=10):
     """Evaluate one immutable snapshot; never emits PASS_PAPER or an order."""
     if snapshot.schema_version != SCHEMA_VERSION:
         return _decision(snapshot, Verdict.BLOCK, (ReasonCode.SCHEMA_INVALID,))
     if snapshot.mode != RESEARCH_ONLY:
         return _decision(snapshot, Verdict.BLOCK, (ReasonCode.MODE_NOT_ALLOWED,))
+    if snapshot.side != "LONG":
+        return _decision(snapshot, Verdict.BLOCK, (ReasonCode.SIDE_NOT_ALLOWED,))
     if snapshot.kill_switch:
         return _decision(snapshot, Verdict.BLOCK, (ReasonCode.KILL_SWITCH_ACTIVE,))
     if not _finite_positive(snapshot.entry, snapshot.stop, snapshot.target,
@@ -153,8 +156,8 @@ def evaluate(snapshot, ttl_seconds=900):
         return _decision(snapshot, Verdict.BLOCK, (ReasonCode.TIMESTAMP_INVALID,))
     if event_time > received_time or received_time > now or event_time > now:
         return _decision(snapshot, Verdict.BLOCK, (ReasonCode.QUOTE_FUTURE,))
-    expires_at = event_time + datetime.timedelta(seconds=float(ttl_seconds))
-    if now > expires_at:
+    expires_at = event_time + datetime.timedelta(seconds=min(10, float(ttl_seconds)))
+    if now >= expires_at:
         return _decision(snapshot, Verdict.NO_TRADE, (ReasonCode.QUOTE_STALE,), expires_at=expires_at)
     if snapshot.quote.bid >= snapshot.quote.ask:
         return _decision(snapshot, Verdict.BLOCK, (ReasonCode.SPREAD_INVALID,), expires_at=expires_at)
@@ -167,24 +170,12 @@ def evaluate(snapshot, ttl_seconds=900):
     if not snapshot.evidence_approved:
         return _decision(snapshot, Verdict.NO_TRADE, (ReasonCode.EVIDENCE_INSUFFICIENT,), expires_at=expires_at)
 
-    side = str(snapshot.side).upper()
-    if side == "LONG":
-        price = float(snapshot.quote.ask)
-        if not (snapshot.stop < snapshot.entry < snapshot.target):
-            return _decision(snapshot, Verdict.BLOCK, (ReasonCode.NUMERIC_INVALID,), price, expires_at)
-        if price <= float(snapshot.stop):
-            return _decision(snapshot, Verdict.NO_TRADE, (ReasonCode.STOP_INVALIDATED,), price, expires_at)
-        if price >= float(snapshot.target):
-            return _decision(snapshot, Verdict.NO_TRADE, (ReasonCode.TARGET_EXHAUSTED,), price, expires_at)
-    elif side == "SHORT":
-        price = float(snapshot.quote.bid)
-        if not (snapshot.target < snapshot.entry < snapshot.stop):
-            return _decision(snapshot, Verdict.BLOCK, (ReasonCode.NUMERIC_INVALID,), price, expires_at)
-        if price >= float(snapshot.stop):
-            return _decision(snapshot, Verdict.NO_TRADE, (ReasonCode.STOP_INVALIDATED,), price, expires_at)
-        if price <= float(snapshot.target):
-            return _decision(snapshot, Verdict.NO_TRADE, (ReasonCode.TARGET_EXHAUSTED,), price, expires_at)
-    else:
-        return _decision(snapshot, Verdict.BLOCK, (ReasonCode.SCHEMA_INVALID,), expires_at=expires_at)
+    price = float(snapshot.quote.ask)
+    if not (snapshot.stop < snapshot.entry < snapshot.target):
+        return _decision(snapshot, Verdict.BLOCK, (ReasonCode.NUMERIC_INVALID,), price, expires_at)
+    if price <= float(snapshot.stop):
+        return _decision(snapshot, Verdict.NO_TRADE, (ReasonCode.STOP_INVALIDATED,), price, expires_at)
+    if price >= float(snapshot.target):
+        return _decision(snapshot, Verdict.NO_TRADE, (ReasonCode.TARGET_EXHAUSTED,), price, expires_at)
 
     return _decision(snapshot, Verdict.PASS_RESEARCH, (ReasonCode.OK_RESEARCH,), price, expires_at)
