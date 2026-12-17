@@ -1,0 +1,58 @@
+# Etapa 1 · Informe intermedio del 17 de diciembre de 2026
+
+**CHECKPOINT 1 abierto. RESEARCH_ONLY.** No se solicita pasar a la fase B.
+La suite local del árbol 421465e suma 543 pruebas y 203 subpruebas correctas.
+Los ejercicios adversariales se ejecutan por separado y todavía encuentran defectos.
+Sin órdenes, datos de la reserva oficial ni cambios en el servicio desplegado.
+
+## Evidencia reproducible
+
+Desde la raíz, ejecutar cada script con Python 3.12 y la opción -I, en un entorno de
+prueba sin credenciales de broker. E07 recrea su directorio temporal. La columna inicial
+resume la [línea base local](progress.md) del 4 de diciembre. Las salidas actuales están
+adjuntas. Los scripts se adaptaron a los contratos nuevos, por lo que las etiquetas
+por sí solas no bastan para declarar resuelto un hallazgo.
+
+| Ensayo | Antes | Resultado actual |
+|---|---|---|
+| [E06_risk_bypass_stress](evidence/2026-12-17/E06_risk_bypass_stress.txt) | T01, T02, T04 a T14 y T16 reproducidos | 15 REFUTA. T12 aún reserva 500 de riesgo y 900000 de caja con un veredicto textual en el módulo heredado |
+| [E07_repro](evidence/2026-12-17/E07_repro.json) | R1 rota 5/5, R2 bloqueado, R3 doble posesión 2/10, R4 huérfana | R1 rota 5/5, R2 código 0, R3 doble posesión 0/10, R4 continúa BOUND tras caída, R5 sin autorización |
+| [E09_fault_injection](evidence/2026-12-17/E09_fault_injection.txt) | Fallaban 02, 05 a 13 y 15 | Fallan 02, 06, 08 y 13. FI04 bloquea de forma segura pero un 404 interrumpe la recuperación |
+| [E04_fault_injection](evidence/2026-12-17/E04_fault_injection.txt) | Cancelación terminal prematura | F12 conserva la acción ejecutada. F15 solo genera un cierre simulado. F17 admite precios fuera del tick |
+
+T03 detecta un llamador en settlement.py, sin demostrar la conexión al broker.
+T06 conserva la comparación entre dos SQLite independientes y comprueba la ruta que
+usa el operador. No cubre la restauración simultánea de archivos antiguos.
+FI13 supone Linux y se ejecutó en Windows. Guardar con DPAPI es normal aquí.
+El TypeError con carga escalar y la aceptación del prefijo incorrecto requieren pruebas
+independientes. Los POST y DELETE de los ejercicios usan dobles de prueba.
+
+## Qué permite cerrar la evidencia
+
+- QIE-AUD-600, 603, 606 y 703 tienen regresiones específicas. El gateway bloquea la
+  parada activa, se aplica presupuesto restante y se recalculan riesgo y exposición.
+  La tarjeta y el OMS rechazan incluso un céntimo de discrepancia. R3 complementa
+  las pruebas del bloqueo del sistema operativo.
+- QIE-AUD-400 queda cubierto para la carrera de cancelación y fill de una acción.
+  El resto del ciclo de órdenes tiene escenarios abiertos. El [registro por PR](progress.md)
+  separa las correcciones acotadas de los hallazgos parciales.
+- El panel local valida Host y credencial, con 16 conexiones y presupuesto de solicitudes.
+  La nueva configuración usa 48765 en loopback. Mantener sin publicar hasta verificar
+  dominio QIE, túnel independiente y Cloudflare Access. No reutilizar el origen previo.
+
+## Trabajo que impide cerrar la fase
+
+1. A2, A4 y A5. Probar paridad de salidas, supervisión continua, reinicio y cierre propio
+   con evidencia de posición. Completar liquidación de parciales, costes, FX y valoración
+   en tiempo real sin habilitar transporte de órdenes.
+2. A7 a A9. Cerrar T12, FI06 y FI13, verificar el aislamiento del panel, proteger la
+   cabeza del historial contra reescritura y documentar recuperación. Probar permisos
+   vinculados a la operación completa. El marcador de identidad del PR #20 no cubre FI08.
+3. A10. Revisar la procedencia de todos los caminos de certificación tras el recálculo
+   del PR #16. Repetir pruebas adversariales y separar los defectos diferidos a C3/C4
+   (FI02, R1 y R4) de los criterios de fase A. Ninguna estrategia certificada.
+
+Tras el informe definitivo y aprobación escrita vendrán validación de datos, simulación
+y protocolo B3. Solo un B3 positivo y la decisión del propietario permiten construir la
+cadena en vivo. Después se exigen cinco sesiones sin envío y autorización específica
+por operación para las veinte sesiones paper supervisadas.
