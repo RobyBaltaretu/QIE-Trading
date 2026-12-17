@@ -3,6 +3,7 @@
 import datetime as dt
 import hashlib
 import json
+import time
 from decimal import Decimal, ROUND_CEILING
 from typing import NamedTuple
 
@@ -54,9 +55,18 @@ def supervise(db, oms, intent_id, session_open, session_close, now, observation)
 def _decide(db, state, deadline, close, now, obs):
     intent = state.intent
     status = state.status.value
+    if db.execute("SELECT 1 FROM shadow_actions WHERE intent_id=? AND action_key='overdue'",
+                  (intent.intent_id,)).fetchone():
+        return "KILL_SWITCH", None
     if db.execute("SELECT 1 FROM shadow_actions WHERE intent_id=? AND action_key='confirmed'",
                   (intent.intent_id,)).fetchone():
-        return "FLAT", None
+        if (obs and obs.symbol == intent.symbol and obs.other_open_orders == 0
+                and Decimal(obs.position) == 0
+                and dt.timedelta(0) <= now - obs.observed_at <= dt.timedelta(seconds=5)):
+            return "FLAT", None
+        if now >= close - dt.timedelta(minutes=2):
+            return _emit(db, intent, "KILL_SWITCH", "overdue", {"reason": "FLAT_UNVERIFIED"}, now)
+        return "RECONCILE", None
     if status in {"CANCELED", "REJECTED"} and not Decimal(state.filled_quantity):
         return "ENTRY_TERMINAL", None
     if state.bracket_status == "CLOSED" and sum(
@@ -116,3 +126,63 @@ def _decide(db, state, deadline, close, now, obs):
         "client_order_id": "qie-" + identity[:28], "symbol": intent.symbol,
         "type": "limit", "side": "sell", "qty": "1", "time_in_force": "day",
         "limit_price": str(limit), "extended_hours": False}, now)
+
+
+def run_session(db, oms, session_open, session_close, observations, stop, *,
+                clock=lambda: dt.datetime.now(dt.timezone.utc), monotonic=time.monotonic):
+    """Shadow loop for one verified session. Read cached observations, never send orders."""
+    db.execute("""CREATE TABLE IF NOT EXISTS shadow_heartbeat(
+        session_close TEXT PRIMARY KEY, checked_at TEXT NOT NULL, health TEXT NOT NULL,
+        actions TEXT NOT NULL)""")
+    for value in (session_open, session_close):
+        if value.utcoffset() is None:
+            raise ValueError("timezone required")
+    session = session_close.astimezone(dt.timezone.utc).isoformat()
+    prior = db.execute("SELECT checked_at,health FROM shadow_heartbeat WHERE session_close=?",
+                       (session,)).fetchone()
+    last = dt.datetime.fromisoformat(prior[0]) if prior else None
+    if prior and prior[1] in {"BLOCKED", "COMPLETE"}:
+        return prior[1]
+    previous_tick = None
+    while not stop.is_set():
+        started = monotonic()
+        now = clock()
+        if now.utcoffset() is None or now < session_open or session_open >= oms.flat_by(session_close):
+            raise ValueError("invalid supervision clock or session")
+        missed = (last is not None and not 0 <= (now - last).total_seconds() <= 5)
+        if previous_tick is not None and not 0 <= started - previous_tick <= 5:
+            missed = True
+        actions = {}
+        for (intent_id,) in db.execute("SELECT DISTINCT intent_id FROM paper_oms_events").fetchall():
+            try:
+                state = oms.get_state(db, intent_id)
+                if state.intent.expires_at < session_open and (
+                        state.bracket_status == "CLOSED" or
+                        (state.status.value in {"REJECTED", "CANCELED"} and not Decimal(state.filled_quantity))):
+                    continue
+                try:
+                    observation = observations.get(intent_id)
+                except Exception:
+                    observation = None
+                action, _ = supervise(db, oms, intent_id, session_open, session_close, now, observation)
+                actions[intent_id] = action
+            except (ValueError, ArithmeticError, TypeError, AttributeError, KeyError):
+                actions[intent_id] = "INVALID_STATE"
+        elapsed = monotonic() - started
+        blocked = (missed or not 0 <= elapsed <= 5 or
+                   any(a in {"INVALID_STATE", "KILL_SWITCH"} for a in actions.values()))
+        if now >= session_close and any(a not in {"FLAT", "ENTRY_TERMINAL"} for a in actions.values()):
+            blocked = True
+        health = "BLOCKED" if blocked else ("COMPLETE" if now >= session_close else "RUNNING")
+        written = db.execute("""INSERT INTO shadow_heartbeat VALUES(?,?,?,?)
+            ON CONFLICT(session_close) DO UPDATE SET checked_at=excluded.checked_at,
+            health=excluded.health, actions=excluded.actions
+            WHERE shadow_heartbeat.health != 'BLOCKED'""",
+            (session, now.isoformat(), health, json.dumps(actions, sort_keys=True)))
+        if not written.rowcount:
+            return "BLOCKED"
+        if health != "RUNNING":
+            return health
+        last, previous_tick = now, started
+        stop.wait(max(0, 1 - elapsed))
+    return "STOPPED"

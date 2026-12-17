@@ -35,6 +35,66 @@ class IntradayTests(unittest.TestCase):
                 for role in ("take_profit", "stop_loss")]
         oms.sync_bracket(self.db, self.key, "entry-123", "group", legs, NOW)
 
+    def loop(self, start, close, observations, after_tick, limit=400):
+        class Clock:
+            elapsed = 0
+
+            def is_set(self):
+                return self.elapsed >= limit
+
+            def wait(self, seconds):
+                after_tick(start + dt.timedelta(seconds=self.elapsed))
+                self.elapsed += seconds
+
+        timer = Clock()
+        return shadow.run_session(
+            self.db, oms, OPEN, close, observations, timer,
+            clock=lambda: start + dt.timedelta(seconds=timer.elapsed),
+            monotonic=lambda: timer.elapsed)
+
+    def test_continuous_expiry_and_stalled_restart(self):
+        start = self.intent.expires_at - dt.timedelta(seconds=1)
+        self.assertEqual(self.loop(start, CLOSE, {}, lambda _: None, 3), "STOPPED")
+        row = self.db.execute("SELECT action,created_at FROM shadow_actions").fetchone()
+        self.assertEqual(row, ("CANCEL_ENTRY", self.intent.expires_at.isoformat()))
+        self.db.close()
+        self.db = oms.connect(self.path)
+        self.assertEqual(self.loop(start + dt.timedelta(seconds=9), CLOSE, {}, lambda _: None), "BLOCKED")
+        self.assertEqual(self.loop(start, CLOSE, {}, lambda _: None), "BLOCKED")
+        self.assertEqual(self.db.execute("SELECT COUNT(*) FROM shadow_actions").fetchone()[0], 1)
+
+    def test_continuous_simulated_flat_by_and_fresh_confirmation(self):
+        import json
+        self.fill()
+        close = CLOSE.replace(hour=18)
+        at = oms.flat_by(close)
+        cache = {self.key: shadow.Observation("TEST", at, "1", "40", 0)}
+        seen = []
+
+        def simulate(now):
+            for action, payload in self.db.execute(
+                    "SELECT action,payload FROM shadow_actions WHERE created_at=?", (now.isoformat(),)).fetchall():
+                seen.append(action)
+                data = json.loads(payload)
+                if action == "CANCEL_LEG":
+                    role = data["id"]
+                    oms.record_leg_update(self.db, self.key, "group", role, role, "canceled", now)
+                if action == "FLAT_BY":
+                    cache[self.key] = cache[self.key]._replace(
+                        position="0", exit_client_id=data["client_order_id"],
+                        exit_execution_id="exit", exit_fill_price="40")
+            cache[self.key] = cache[self.key]._replace(observed_at=now)
+
+        self.assertEqual(self.loop(at, close, cache, simulate), "COMPLETE")
+        self.assertEqual(seen, ["CANCEL_LEG", "CANCEL_LEG", "FLAT_BY", "FLAT"])
+        self.assertEqual(cache[self.key].position, "0")
+
+    def test_no_observation_blocks_by_two_minutes_to_close(self):
+        self.fill()
+        start = CLOSE - dt.timedelta(seconds=121)
+        self.assertEqual(self.loop(start, CLOSE, {}, lambda _: None), "BLOCKED")
+        self.assertEqual(self.db.execute("SELECT action FROM shadow_actions").fetchone()[0], "KILL_SWITCH")
+
     def test_expired_entry_cancel_once(self):
         self.assertEqual(self.tick(NOW)[0], "WAIT_ENTRY")
         self.assertEqual(self.tick(self.intent.expires_at), ("CANCEL_ENTRY", {"id": "entry-123"}))
