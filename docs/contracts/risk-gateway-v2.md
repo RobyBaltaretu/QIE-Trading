@@ -7,7 +7,7 @@ Status: Stage 1 A3 safety integration. `RESEARCH_ONLY` remains mandatory.
 symbol/side/entry/stop/target/time, and every verdict except `PASS_RESEARCH`
 block preparation. The gateway decision and its snapshot hash contribute to
 `risk_decision_hash`; `PASS_RESEARCH` is never supplied as a literal. The
-intraday quote TTL is 30 seconds. A kill switch produces `BLOCK`; a stale
+intraday quote TTL is 10 seconds. A kill switch produces `BLOCK`; a stale
 quote produces `NO_TRADE`. Neither verdict can create a reservation.
 
 The operator's local dry-run reads an integrity-checked IEX quote cache,
@@ -22,3 +22,5 @@ Remaining controls: A6 prospective loss budgets, A8 signed one-use owner
 permit, A9 independent kill switch, C2 halt statuses, C4 transactional
 readiness and C5 broker-backed state. The gateway's research verdict is not a
 paper capability. No paper POST is permitted by this contract.
+
+Entries require LONG and quote age strictly below 10 seconds. Callers may shorten the TTL only.

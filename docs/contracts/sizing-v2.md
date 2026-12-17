@@ -42,3 +42,5 @@ EUR 50 concentration limit appear to permit more. The band and USD cap are
 safety bounds, not statements about a market-clearing exchange rate. The ECB
 reference remains nontransactional; ADR-018 and broker-specific FX treatment
 are pending.
+
+Whole-share sizing caps quantity at one even if a caller omits or raises the cap. Fractional research estimates cannot be released to paper.

@@ -102,7 +102,7 @@ def prepare(proposal, sizing_request, risk_policy, fx_rate, reservation_connecti
             or Decimal(str(gateway_snapshot.stop)) != Decimal(proposal.stop_price)
             or Decimal(str(gateway_snapshot.target)) != Decimal(proposal.target_price)):
         raise PaperOrchestratorError("risk gateway snapshot does not match the proposal")
-    gateway_decision = gateway.evaluate(gateway_snapshot, ttl_seconds=30)
+    gateway_decision = gateway.evaluate(gateway_snapshot)
     if gateway_decision.verdict != gateway.Verdict.PASS_RESEARCH:
         raise PaperOrchestratorError(
             "risk gateway blocked preparation: %s" % ",".join(
