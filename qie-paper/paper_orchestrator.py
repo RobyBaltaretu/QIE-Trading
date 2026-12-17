@@ -158,16 +158,16 @@ def dry_run(prepared, credentials, execution_config, data_health, local_position
             raise PaperOrchestratorError("dry-run blocked a non-GET network request")
         return sender(method, url, headers, body, timeout_seconds)
 
+    preview_key = secrets.token_bytes(32)
     report = modules["broker_preflight"].collect(
         prepared.release, credentials, execution_config, data_health,
         tuple(local_positions), unresolved_submission_count, kill_switch, now,
         get_only_sender, modules["alpaca_client"], modules["snapshots"],
         modules["preflight"],
-        preview_only=True, clock=clock,
+        preview_only=True, clock=clock, signing_key=preview_key,
     )
     now = report.evaluated_at
     # Preview-only key is ephemeral: no POST and no durable authorization.
-    preview_key = secrets.token_bytes(32)
     permit = modules["oms"].create_owner_permit(
         prepared.card.card_hash, owner_reply, now, preview_key,
     )

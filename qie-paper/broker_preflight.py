@@ -23,7 +23,7 @@ def _notional_usd(release):
 def collect(release, credentials, config, data_health, local_positions,
             unresolved_submission_count, kill_switch, now, sender,
             client_module, snapshots_module, preflight_module, preview_only=False,
-            clock=None):
+            clock=None, *, signing_key=None):
     if ((release.status != "READY_FOR_OWNER_PAPER_APPROVAL"
          and not (preview_only is True and release.status == "PREVIEW_ONLY"))
             or not isinstance(unresolved_submission_count, int)
@@ -66,4 +66,7 @@ def collect(release, credentials, config, data_health, local_positions,
             inventory.positions_match, kill_switch,
         ),
     )
-    return preflight_module.evaluate_preflight(item, clock(), preview_only)
+    if signing_key is None:
+        return preflight_module.evaluate_preflight(item, clock(), preview_only)
+    return preflight_module.attest(item, clock(), preview_only, release,
+                                  tuple(r.response_hash for r in responses), signing_key)

@@ -34,7 +34,7 @@ def permit(item):
 
 
 def report(item):
-    return preflight.evaluate_preflight(
+    return preflight.attest(
         preflight.PreflightInput(
             item.recommendation_hash, "READY_FOR_OWNER_PAPER_APPROVAL", "TEST",
             item.expires_at, "40", True, True,
@@ -50,8 +50,7 @@ def report(item):
             ),
             preflight.DataHealth("IEX", True, 0, NOW, 5, "4" * 64),
             preflight.LocalBrokerState(0, 0, 0, 0, True, False),
-        ), NOW,
-    )
+        ), NOW, False, item, tuple(ch * 64 for ch in "12345"), PERMIT_KEY)
 
 
 class ExecutionTests(unittest.TestCase):
@@ -126,6 +125,15 @@ class ExecutionTests(unittest.TestCase):
             self.connection, rejected, NOW, PERMIT_KEY,
         )
         self.assertEqual(state.status, oms.IntentStatus.REJECTED)
+
+    def test_invalid_mac_precedes_reservation_and_oms(self):
+        item = release()
+        with self.assertRaisesRegex(execution.ExecutionError, "integrity"):
+            execution.submit_once(
+                item, permit(item), report(item)._replace(signature="0" * 64),
+                self.config, self.credentials, oms, client, preflight,
+                self.fail, self.fail, self.connection, self.fail, NOW, PERMIT_KEY)
+        self.assertFalse(oms.list_states(self.connection))
 
     def test_not_ready_or_mismatched_preflight_blocks_before_registration(self):
         item = release()

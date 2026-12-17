@@ -56,7 +56,7 @@ class FirstPaperShadowTests(unittest.TestCase):
             NOW, NOW + datetime.timedelta(minutes=5),
         )
 
-        report = preflight.evaluate_preflight(preflight.PreflightInput(
+        report = preflight.attest(preflight.PreflightInput(
             card.card_hash, card.status.value, card.symbol, card.expires_at, "40",
             True, True,
             preflight.AccountSnapshot(
@@ -71,7 +71,7 @@ class FirstPaperShadowTests(unittest.TestCase):
             ),
             preflight.DataHealth("IEX", True, 0, NOW, 5, "6" * 64),
             preflight.LocalBrokerState(0, 0, 0, 0, True, False),
-        ), NOW)
+        ), NOW, False, release, tuple(ch * 64 for ch in "34567"), PERMIT_KEY)
         permit = oms.create_owner_permit(
             card.card_hash,
             "AUTORIZO PAPER QIE %s" % card.card_hash[:12], NOW, PERMIT_KEY,
