@@ -349,7 +349,7 @@ def main(argv=None):
     commands.add_parser("research-status")
     commands.add_parser("quote-quality")
     dashboard_command = commands.add_parser("dashboard")
-    dashboard_command.add_argument("--port", type=int, default=8765)
+    dashboard_command.add_argument("--port", type=int, default=48765)
     kill = commands.add_parser("kill-switch")
     kill.add_argument("--reason", required=True)
     permit_command = commands.add_parser("owner-permit-issue")
@@ -586,6 +586,7 @@ def main(argv=None):
                     private_provider=lambda: modules["paper_private"].capture(
                         secret_path, modules, datetime.datetime.now(datetime.timezone.utc)),
                     error_log_path=os.path.join(runtime_root, "dashboard-http-errors.jsonl"),
+                    public_host=os.environ.get("QIE_PANEL_HOST") or None,
                 )
             finally:
                 observer_stop.set()
