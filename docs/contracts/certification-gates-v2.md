@@ -14,3 +14,12 @@ and the result digest participates in finalization. A positive development
 sample remains insufficient. The operator cannot consume the official holdout.
 Use only development inputs. Period exclusion, aggregate bootstrap, multiplicity
 correction and a preregistered final evaluator remain B2/B3 work.
+
+## Informe de desarrollo y autorizacion
+
+En etapa A el evaluador solo publica REJECT o INSUFFICIENT_EVIDENCE. La API
+generica de readiness no puede emitir una certificacion a partir de un hash de
+archivo y una etiqueta PASS. Las filas antiguas conservan su historial con
+valid=false. Un futuro lector de B3 debera verificar la identidad del protocolo
+aprobado, periodo unico, codigo, datos y resultados recalculados. Restaurar PASS
+en la lista de estados no implementa esa verificacion.
