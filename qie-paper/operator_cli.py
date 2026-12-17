@@ -322,6 +322,18 @@ def _probe_gaps(runtime_root, secret_path, modules, limit, now):
             "gate_effect": "NONE"}
 
 
+def _risk_anchor(runtime_root, modules):
+    profile = os.path.dirname(runtime_root)
+    key_path = os.path.join(profile, "secrets", "risk-key.dpapi")
+    anchor_path = os.path.join(profile, "evidence", "anchors", "risk.head")
+    key_store = modules["owner_permit_secret"]
+    if not os.path.exists(anchor_path):
+        key_store.ensure(key_path, modules["secret_store"])
+    anchor = modules["risk_ledger"].RiskAnchor(
+        anchor_path, key_store.load(key_path, modules["secret_store"]))
+    return anchor
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description="QIE local paper operator")
     parser.add_argument("--runtime-root")
@@ -438,13 +450,22 @@ def main(argv=None):
             runtime_root, modules, datetime.datetime.now(datetime.timezone.utc)),
             sort_keys=True, indent=2))
         return 0
+    if args.command == "owner-permit-issue" and not PAPER_POLICY_APPROVED:
+        raise ValueError("paper program has not passed owner-approved checkpoints")
     if args.command == "kill-switch":
         # Neither OMS damage nor a dashboard lock can prevent a safety stop.
         os.makedirs(runtime_root, exist_ok=True)
         risk = modules["risk_ledger"].connect(os.path.join(runtime_root, "risk.sqlite3"))
         try:
-            modules["risk_ledger"].activate_kill_switch(
-                risk, args.reason, datetime.datetime.now(datetime.timezone.utc))
+            at = datetime.datetime.now(datetime.timezone.utc)
+            ledger = modules["risk_ledger"]
+            ledger.emergency_latch(risk, args.reason, at)
+            if ledger.is_enrolled(risk):
+                try:
+                    ledger.bind_anchor(risk, _risk_anchor(runtime_root, modules))
+                    ledger.activate_kill_switch(risk, args.reason, at)
+                except (ValueError, RuntimeError, OSError):
+                    print("Stop latched. Risk history needs manual reconciliation.", file=sys.stderr)
         finally:
             risk.close()
         print("Paper kill switch activated. It cannot be cleared from this CLI.")
@@ -455,6 +476,8 @@ def main(argv=None):
     )
     try:
         now = datetime.datetime.now(datetime.timezone.utc)
+        anchor = _risk_anchor(runtime_root, modules)
+        modules["risk_ledger"].bind_anchor(item.risk, anchor, initialize=True)
         lock_path = os.path.join(runtime_root, "qie-paper.lock")
         if args.command == "paper-dry-run":
             with modules["process_lock"].ProcessLock(lock_path):
@@ -462,8 +485,6 @@ def main(argv=None):
             print(json.dumps(result, sort_keys=True, indent=2))
             return 0
         if args.command == "owner-permit-issue":
-            if not PAPER_POLICY_APPROVED:
-                raise ValueError("paper program has not passed owner-approved checkpoints")
             candidate = modules["reservations"].permit_candidate(
                 item.reservations, args.recommendation_hash, now,
             )
@@ -520,7 +541,8 @@ def main(argv=None):
             print(json.dumps(provider(), sort_keys=True, indent=2))
             return 0
         def dashboard_provider():
-            view = modules["runtime"].open_read_runtime(runtime_root)
+            view = modules["runtime"].open_read_runtime(
+                runtime_root, risk_module=modules["risk_ledger"], anchor=anchor)
             try:
                 now = datetime.datetime.now(datetime.timezone.utc)
                 return modules["runtime"].dashboard_state(

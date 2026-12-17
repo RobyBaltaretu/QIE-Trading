@@ -134,12 +134,12 @@ def close_runtime(runtime):
         connection.close()
 
 
-def open_read_connection(path, begin_snapshot=True):
+def open_read_connection(path, begin_snapshot=True, *, factory=sqlite3.Connection):
     """Open an existing ledger without schema writes; optionally pin a snapshot."""
     if not os.path.isfile(path):
         raise RuntimeError("runtime ledger is unavailable")
     connection = sqlite3.connect(Path(path).resolve().as_uri() + "?mode=ro",
-                                 uri=True, timeout=5)
+                                 uri=True, timeout=5, factory=factory)
     try:
         connection.execute("PRAGMA busy_timeout=5000")
         connection.execute("PRAGMA query_only=ON")
@@ -151,14 +151,18 @@ def open_read_connection(path, begin_snapshot=True):
         raise
 
 
-def open_read_runtime(root):
+def open_read_runtime(root, *, risk_module=None, anchor=None):
     """Use thread-local read connections for concurrent dashboard requests."""
     root = os.path.abspath(os.fspath(root))
     connections = []
     try:
         for name in ("oms", "reservations", "risk", "audit", "performance"):
             path = os.path.join(root, name + ".sqlite3")
-            connections.append(open_read_connection(path))
+            if name == "risk" and anchor is not None:
+                connections.append(open_read_connection(path, factory=risk_module.RiskConnection))
+                risk_module.bind_anchor(connections[-1], anchor)
+            else:
+                connections.append(open_read_connection(path))
         _verify_pair(connections[0], connections[2])
         return RuntimeConnections(root, *connections)
     except Exception:
