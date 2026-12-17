@@ -193,6 +193,9 @@ def dashboard_state(runtime, external_flags, now, oms_module, risk_module,
         blockers.append("UNSETTLED_EXIT")
     if any(state.status.value == "PENDING_CANCEL" for state in oms_states):
         blockers.append("ENTRY_CANCEL_UNCONFIRMED")
+    if any(state.broker_status == "filled" and state.status.value == "PARTIALLY_FILLED"
+           for state in oms_states):
+        blockers.append("ENTRY_FILL_RECONCILIATION_REQUIRED")
     bracket_issues = sum(
         state.status.value != "PREPARED"
         and state.bracket_status in {"UNVERIFIED", "PROTECTION_ERROR"}

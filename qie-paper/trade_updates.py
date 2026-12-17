@@ -22,6 +22,8 @@ class TradeUpdate(NamedTuple):
     occurred_at: datetime.datetime
     group_id: object
     group_role: object
+    filled_qty: object = None
+    filled_avg_price: object = None
 
 
 def _timestamp(value):
@@ -86,10 +88,18 @@ def parse(raw):
         if not str(execution_id or "").strip():
             raise TradeUpdateError("fill execution ID is missing")
         quantity, price = _positive(data.get("qty")), _positive(data.get("price"))
+    cumulative = average = None
+    if entry_identity and execution_id is not None:
+        if order.get("filled_qty") is not None or order.get("filled_avg_price") is not None:
+            cumulative = _positive(order.get("filled_qty"))
+            average = _positive(order.get("filled_avg_price"))
+        expected = "filled" if event == "fill" else "partially_filled"
+        if order["status"] != expected:
+            raise TradeUpdateError("fill and order status disagree")
     return TradeUpdate(
         event, order["client_order_id"], str(order["id"]),
         str(order["status"]), execution_id, quantity, price, occurred_at,
-        group_id, group_role,
+        group_id, group_role, cumulative, average,
     )
 
 
@@ -116,19 +126,15 @@ def apply(connection, update, oms_module):
         state = oms_module.find_by_client_order_id(connection, update.client_order_id)
         if update.broker_order_id != state.broker_order_id and state.broker_order_id is not None:
             raise TradeUpdateError("broker order ID changed for OMS intent")
-        if update.event in {"partial_fill", "fill"} and state.broker_order_id is not None:
-            # One atomic fill event. Never persist a status change before validating quantity.
-            oms_module.record_fill(connection, state.intent.intent_id, update.execution_id,
-                                   update.quantity, update.price, update.occurred_at, update.broker_status)
-            return oms_module.get_state(connection, state.intent.intent_id)
-        if state.status.value != "CANCELED" or update.event not in {"partial_fill", "fill"}:
-            oms_module.reconcile(
-                connection, state.intent.intent_id, update.broker_order_id,
-                update.broker_status, update.occurred_at,
-            )
         if update.event in {"partial_fill", "fill"}:
             oms_module.record_fill(
                 connection, state.intent.intent_id, update.execution_id,
-                update.quantity, update.price, update.occurred_at,
+                update.quantity, update.price, update.occurred_at, update.broker_status,
+                update.filled_qty, update.filled_avg_price, broker_order_id=update.broker_order_id,
+            )
+        else:
+            oms_module.reconcile(
+                connection, state.intent.intent_id, update.broker_order_id,
+                update.broker_status, update.occurred_at,
             )
     return oms_module.get_state(connection, state.intent.intent_id)

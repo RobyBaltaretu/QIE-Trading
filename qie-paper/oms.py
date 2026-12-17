@@ -483,6 +483,10 @@ def _project(connection, intent_id):
             broker_status = "rejected"
             status = IntentStatus.REJECTED
         elif event_type == "FILL":
+            if "broker_order_id" in payload:
+                if broker_order_id is not None and payload["broker_order_id"] != broker_order_id:
+                    raise OmsError("entry fill broker identity changed")
+                broker_order_id = payload["broker_order_id"]
             execution_id = payload["execution_id"]
             if execution_id in executions:
                 raise OmsError("duplicate fill in OMS chain")
@@ -492,6 +496,17 @@ def _project(connection, intent_id):
             price = _decimal(payload["price"], "fill price")
             if quantity <= 0 or price <= 0:
                 raise OmsError("fill values are invalid")
+            if "filled_qty" in payload:
+                cumulative = _decimal(payload["filled_qty"], "cumulative fill")
+                average = _decimal(payload["filled_avg_price"], "average fill")
+                if (not quantity <= cumulative <= Decimal(intent.quantity) or average <= 0
+                        or (broker_status == "filled") != (cumulative == Decimal(intent.quantity))
+                        or (quantity == cumulative and price != average)
+                        or (quantity < cumulative and quantity * price >= cumulative * average)
+                        or (cumulative == broker_filled and average != broker_average)):
+                    raise OmsError("inconsistent cumulative entry evidence")
+                if cumulative > broker_filled:
+                    broker_filled, broker_average = cumulative, average
             filled += quantity
             fill_notional += quantity * price
             if filled > _decimal(intent.quantity, "intent quantity"):
@@ -804,9 +819,12 @@ def record_leg_update(connection, intent_id, group_id, role, broker_order_id,
     return _append(connection, intent_id, event_type, payload, recorded_at)
 
 
-def record_fill(connection, intent_id, execution_id, quantity, price, recorded_at, broker_status=None):
+def record_fill(connection, intent_id, execution_id, quantity, price, recorded_at, broker_status=None,
+                filled_qty=None, filled_avg_price=None, *, broker_order_id=None):
     state = _project(connection, intent_id)
-    if state.status not in {
+    first_ack = (state.status in {IntentStatus.SUBMITTING, IntentStatus.SUBMISSION_UNKNOWN}
+                 and isinstance(broker_order_id, str) and bool(broker_order_id.strip()))
+    if not first_ack and state.status not in {
             IntentStatus.ACKNOWLEDGED, IntentStatus.PARTIALLY_FILLED,
             IntentStatus.PENDING_CANCEL, IntentStatus.CANCELED, IntentStatus.FILLED}:
         raise OmsError("fill is invalid for current OMS state")
@@ -817,7 +835,15 @@ def record_fill(connection, intent_id, execution_id, quantity, price, recorded_a
         raise OmsError("invalid fill")
     if broker_status is not None and broker_status not in {"filled", "partially_filled"}:
         raise OmsError("inconsistent fill status")
+    extra = {}
+    if filled_qty is not None or filled_avg_price is not None:
+        if broker_status is None:
+            raise OmsError("cumulative fill requires broker status")
+        extra = {"filled_qty": str(_decimal(filled_qty, "cumulative quantity")),
+                 "filled_avg_price": str(_decimal(filled_avg_price, "average price"))}
     return _append(connection, intent_id, "FILL", {
+        **extra,
+        **({"broker_order_id": broker_order_id} if broker_order_id else {}),
         **({"broker_status": broker_status} if broker_status else {}),
         **({"alert": "FILL_AFTER_CANCEL"} if state.status == IntentStatus.CANCELED else {}),
         "execution_id": str(execution_id), "quantity": str(quantity),
