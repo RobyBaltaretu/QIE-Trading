@@ -32,7 +32,7 @@ class FakeDpapi:
 class OwnerPermitCliTests(unittest.TestCase):
     def test_interactive_exact_approval_writes_a_signed_short_lived_permit(self):
         with tempfile.TemporaryDirectory() as temporary:
-            root = os.path.join(temporary, "runtime")
+            root = os.path.join(os.path.realpath(temporary), "runtime")
             os.makedirs(root)
             ledger.connect(os.path.join(root, "risk.sqlite3")).close()
             now = datetime.datetime.now(datetime.timezone.utc)

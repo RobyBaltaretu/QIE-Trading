@@ -16,6 +16,7 @@ ledger = load("qie-paper", "risk_ledger")
 class KillSwitchCliTests(unittest.TestCase):
     def test_owner_permit_command_is_blocked_before_checkpoints(self):
         with tempfile.TemporaryDirectory() as root:
+            root = os.path.realpath(root)
             modules = cli._modules()
             modules["runtime"].default_root = lambda: root
             with mock.patch.object(cli, "_modules", return_value=modules), self.assertRaisesRegex(ValueError, "checkpoints"):
@@ -27,6 +28,7 @@ class KillSwitchCliTests(unittest.TestCase):
 
     def test_panel_lock_does_not_block_kill_switch(self):
         with tempfile.TemporaryDirectory() as root:
+            root = os.path.realpath(root)
             held = locks.ProcessLock(os.path.join(root, "qie-paper.lock")).acquire()
             try:
                 modules = cli._modules()

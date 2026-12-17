@@ -95,7 +95,7 @@ def r2():
     if os.path.exists(path):
         os.unlink(path)
     modules = cli_module._modules()
-    modules["runtime"].default_root = lambda: os.path.abspath(os.path.dirname(path))
+    modules["runtime"].default_root = lambda: os.path.realpath(os.path.dirname(path))
     cli_module._modules = lambda: modules
     dashboard_lock = lock_module.ProcessLock(path).acquire()   # 'dashboard' lo mantiene
     try:
@@ -104,7 +104,7 @@ def r2():
             import contextlib
             import io
             with contextlib.redirect_stdout(io.StringIO()):
-                result = cli_module.main(["--runtime-root", os.path.dirname(path),
+                result = cli_module.main(["--runtime-root", os.path.realpath(os.path.dirname(path)),
                                           "--secret-path", os.path.join(WORK, "unused.dpapi"),
                                           "kill-switch", "--reason", "E07 R2 test"])
             outcome = "kill-switch CLI result=%s" % result
