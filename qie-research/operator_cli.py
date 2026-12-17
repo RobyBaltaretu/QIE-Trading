@@ -533,8 +533,9 @@ def main(argv=None):
             if not reports:
                 raise ValueError("quant batch contains no experiments")
             outcomes = {item["outcome"] for item in reports}
-            overall = ("PASS" if "QUANT_GATE_PASS" in outcomes else
-                       "INSUFFICIENT_EVIDENCE" if "INSUFFICIENT_EVIDENCE" in outcomes
+            if "QUANT_GATE_PASS" in outcomes:
+                raise ValueError("development batch cannot certify a strategy")
+            overall = ("INSUFFICIENT_EVIDENCE" if "INSUFFICIENT_EVIDENCE" in outcomes
                        else "REJECT")
             report_artifact = modules["artifact_io"].persist(evidence_root, "quant-report", {
                 "overall": overall, "dataset_hash": data_hash, "batch_hash": batch_hash,

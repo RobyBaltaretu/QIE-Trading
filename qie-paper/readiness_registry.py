@@ -15,7 +15,9 @@ ALLOWED = {
     "UNIVERSE": {"FROZEN"},
     "AVAILABILITY": {"EMPIRICALLY_VERIFIED", "INSUFFICIENT_EVIDENCE"},
     "DATASET": {"CERTIFICATION_ELIGIBLE", "RESEARCH_ONLY"},
-    "QUANT_GATE": {"PASS", "REJECT", "INSUFFICIENT_EVIDENCE"},
+    # Current evaluator is development-only. A generic artifact digest cannot
+    # attest the preregistered final experiment or its single holdout evaluation.
+    "QUANT_GATE": {"REJECT", "INSUFFICIENT_EVIDENCE"},
     "STREAM": {"HEALTHY", "DEGRADED"},
     "PREFLIGHT": {"PASS", "BLOCK"},
 }
@@ -141,9 +143,11 @@ def latest(connection, now):
     ).fetchall()
     result = {}
     for kind, status, digest, path, observed, expires, details in rows:
-        valid = _artifact_matches(path, digest) and (
-            expires is None or datetime.datetime.fromisoformat(expires) > now
-        )
+        # Keep unsupported historical events visible for audit, never actionable.
+        valid = (status in ALLOWED.get(kind, ())
+                 and datetime.datetime.fromisoformat(observed) <= now
+                 and _artifact_matches(path, digest)
+                 and (expires is None or datetime.datetime.fromisoformat(expires) > now))
         result[kind] = {
             "status": status, "artifact_hash": digest, "artifact_path": path,
             "observed_at": observed, "expires_at": expires,

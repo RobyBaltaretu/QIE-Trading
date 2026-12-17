@@ -5,6 +5,18 @@ La suite local del árbol 421465e suma 543 pruebas y 203 subpruebas correctas.
 Los ejercicios adversariales se ejecutan por separado y todavía encuentran defectos.
 Sin órdenes, datos de la reserva oficial ni cambios en el servicio desplegado.
 
+## Verificacion posterior del 17 de diciembre
+
+El PR #32 supero 565 pruebas y 221 subpruebas por plataforma y el build de la interfaz.
+Se verifico por lectura el ledger local v4, con 500 EUR y cero eventos. Los indicadores
+locales de credenciales y FX estaban disponibles. Dataset, stream, certificacion,
+preflight y autorizacion seguian bloqueados. No se reinicio el panel.
+
+En el PR #33 se reprodujo un PASS generico con un JSON vacio y hash correcto.
+Antes strategy_certified era true. Ahora la escritura falla y las filas previas se
+conservan como evidencia no valida. No se evaluo el holdout. La certificacion final
+requiere el protocolo B3 aprobado y su verificador. Esta prueba no mide rentabilidad.
+
 ## Politica aprobada y ventana compartida
 
 ADR-0006 sustituye la referencia anterior por 500 EUR simulados. Permanecen 1 EUR
