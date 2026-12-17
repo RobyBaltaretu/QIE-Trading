@@ -218,7 +218,17 @@ def f06_partial_fill_missed():
     st = updates.apply(conn, updates.parse(tu(order, "fill", "exec-2", qty="0.5", price="40")), oms)
     report("F06", "partial_fill perdido y llega solo el fill final",
            "estado=%s filled=%s broker_status=%s" % (st.status.value, st.filled_quantity, st.broker_status),
-           "DEFECTO: el broker dice filled (1) pero el OMS proyecta PARTIALLY_FILLED con 0.5; sin reconciliacion de filled_qty acumulado")
+           "INCOMPLETO: faltan acumulados, se requiere REST")
+    oms.reconcile(conn, intent.intent_id, "broker-entry-1", "filled", NOW, "1", "39.90")
+    recovered = oms.get_state(conn, intent.intent_id)
+    report("F06-rest", "REST tras mensaje parcial", str(recovered.filled_quantity),
+           "OK" if recovered.status.value == "FILLED" and recovered.average_fill_price == "39.90" else "DEFECTO")
+    conn3 = new_db()
+    intent3 = acked(conn3)
+    order.update(client_order_id=intent3.client_order_id, filled_qty="1", filled_avg_price="39.90")
+    final = updates.apply(conn3, updates.parse(tu(order, "fill", "exec-2", qty="0.5", price="40")), oms)
+    report("F06-ws", "ultimo fill con acumulado", str((final.status.value, final.filled_quantity, final.average_fill_price)),
+           "OK" if final.status.value == "FILLED" and final.average_fill_price == "39.90" else "DEFECTO")
     # REST reconcile 'filled' without fills
     conn2 = new_db()
     intent2 = acked(conn2)

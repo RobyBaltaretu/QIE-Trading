@@ -103,3 +103,11 @@ la sesion. A cinco minutos del cierre solicita cancelar las patas y espera
 confirmacion antes de simular la venta limitada. Sin confirmacion de posicion
 cero a dos minutos del cierre registra una parada simulada. Ninguna accion
 de esta tabla se entrega al broker. El bucle no arranca con el panel.
+
+## QIE-AUD-405 / entrada con mensajes perdidos
+
+El delta qty/price de cada execution_id se conserva por separado de filled_qty
+y filled_avg_price de la orden. El acumulado mas alto prevalece sin sumar ambas
+fuentes. A igualdad de cantidad se exige el mismo precio medio. Un estado filled
+con cantidad parcial sin datos acumulados bloquea readiness hasta reconciliar.
+La primera identidad del broker y su fill se registran en la misma transaccion.
