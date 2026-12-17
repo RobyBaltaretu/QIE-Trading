@@ -23,10 +23,10 @@ def release(**overrides):
         "decision_at": NOW,
         "expires_at": NOW + datetime.timedelta(minutes=5),
         "entry_price": "40.00",
-        "stop_price": "39.20",
+        "stop_price": "39.40",
         "target_price": "41.20",
         "quantity": "1",
-        "risk_minor": 80,
+        "risk_minor": 80, "eur_per_usd": "1", "fx_source_hash": "d" * 64,
         "notional_minor": 4000,
         "certification_hash": "b" * 64,
         "risk_decision_hash": "c" * 64,
@@ -56,6 +56,13 @@ class PaperOmsTests(unittest.TestCase):
         item = item or release()
         return oms.build_intent(item, permit(item), NOW, PERMIT_KEY)
 
+    def test_recomputes_even_with_valid_permit(self):
+        for changes in (dict(risk_minor=79), dict(notional_minor=3999),
+                        dict(eur_per_usd="0.91"), dict(eur_per_usd="NaN"),
+                        dict(fx_source_hash=""), dict(stop_price="39.39")):
+            with self.subTest(**changes), self.assertRaises(oms.OmsError):
+                self.intent(release(**changes))
+
     def test_exact_owner_permit_and_whole_share_bracket(self):
         item = release()
         with self.assertRaises(oms.OmsError):
@@ -77,7 +84,7 @@ class PaperOmsTests(unittest.TestCase):
 
     def test_minimum_reward_risk_and_intraday_flat_deadline(self):
         with self.assertRaises(oms.OmsError):
-            self.intent(release(target_price="40.79"))
+            self.intent(release(target_price="40.59"))
         self.assertEqual(oms.flat_by(datetime.datetime(2026, 12, 1, 21, tzinfo=UTC)),
                          datetime.datetime(2026, 12, 1, 20, 55, tzinfo=UTC))
         self.assertEqual(oms.flat_by(datetime.datetime(2026, 11, 27, 18, tzinfo=UTC)),

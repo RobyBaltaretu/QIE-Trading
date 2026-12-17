@@ -63,3 +63,11 @@ releasing the matching reservation after the ledger commit. The two stores
 remain separate until C4. A mark uses the latest bid before costs and expires
 after five seconds. The CLI has no authenticated cost/position provider yet.
 Multiple partial exits and independent closing sales remain unsupported.
+
+## QIE-AUD-606 / comprobacion independiente
+
+La tarjeta y la entrega al OMS incluyen eur_per_usd y fx_source_hash del sizing validado.
+Para una accion, ambos recalculan el nocional en centimos EUR (HALF_UP) y el riesgo
+(CEILING del stop mas el mayor entre 25 % del stop y dos ticks, mas 5 centimos de costes).
+Una diferencia de un centimo bloquea la entrada. El hash identifica la fuente, su
+autenticidad y vigencia se verifican por separado antes de la autorizacion operativa.

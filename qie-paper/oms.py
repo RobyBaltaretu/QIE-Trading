@@ -2,6 +2,8 @@
 """Durable, idempotent OMS contract for the first QIE Alpaca paper order."""
 
 import datetime
+import importlib.util
+from pathlib import Path
 import hashlib
 import hmac
 import json
@@ -11,6 +13,17 @@ import sqlite3
 from decimal import Decimal, InvalidOperation
 from enum import Enum
 from typing import NamedTuple
+
+
+def _load_sizing():
+    path = Path(__file__).resolve().parents[1] / "qie-research" / "sizing.py"
+    spec = importlib.util.spec_from_file_location("qie_release_sizing", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+_sizing = _load_sizing()
 
 
 OMS_SCHEMA = "qie.paper-oms.v1"
@@ -54,6 +67,8 @@ class RecommendationRelease(NamedTuple):
     risk_decision_hash: str
     reservation_id: str
     status: str
+    eur_per_usd: str
+    fx_source_hash: str
 
 
 class OwnerPermit(NamedTuple):
@@ -228,7 +243,7 @@ def build_intent(release, permit, now, permit_key, *, preview_only=False):
         raise OmsError("owner permit or recommendation has expired")
     if (not all(_is_hash(value) for value in (
             release.recommendation_hash, release.certification_hash,
-            release.risk_decision_hash)) or not str(release.reservation_id).strip()):
+            release.risk_decision_hash, release.fx_source_hash)) or not str(release.reservation_id).strip()):
         raise OmsError("recommendation evidence is incomplete")
     if release.side != "LONG":
         raise OmsError("QIE paper v1 is long-only")
@@ -248,6 +263,12 @@ def build_intent(release, permit, now, permit_key, *, preview_only=False):
             or isinstance(release.notional_minor, bool)
             or release.notional_minor <= 0 or release.notional_minor > 5_000):
         raise OmsError("paper release exceeds EUR 1 risk or EUR 50 symbol exposure")
+    try:
+        amounts = _sizing.paper_amounts(entry, stop, release.eur_per_usd)
+    except _sizing.SizingError as exc:
+        raise OmsError("paper amount evidence invalid") from exc
+    if entry > _sizing.MAX_USD_NOTIONAL_PER_SYMBOL or amounts != (release.risk_minor, release.notional_minor):
+        raise OmsError("paper amounts differ from recomputed risk or exposure")
     core = {
         "recommendation_hash": release.recommendation_hash,
         "symbol": release.symbol.strip().upper(),

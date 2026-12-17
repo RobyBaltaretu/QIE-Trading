@@ -236,8 +236,11 @@ def t09():
         "rec-x", "ORB_LONG_V1", "TEST", "LONG", NOW, NOW + datetime.timedelta(minutes=5),
         "50", "40", "70", "1", 50, 4000, "CANDIDATE", "b" * 64, "QUANT_GATE_PASS", "c" * 64, 320,
         "0.03", "1.4", "5", True, "R", "d" * 64, "e" * 64, "f" * 64, "PASS_RESEARCH", "1" * 64,
-        "2" * 64, "paper-res-xxxxxxxxxxxxxxxxxxxxxxxx", True, True, True, "3" * 64)
+        "2" * 64, "paper-res-xxxxxxxxxxxxxxxxxxxxxxxx", True, True, True, "3" * 64, "0.92", "d" * 64)
     card = recommendation.build_card(item, NOW)
+    if "AMOUNT_MISMATCH" in card.reasons:
+        report("T09", "card accepts forged amounts", str(card.reasons), False)
+        return
     rel = recommendation.release_for_paper(card)
     permit_key = b"QIE-E06-test-only-owner-permit-key-32-bytes"
     permit = oms.create_owner_permit(rel.recommendation_hash,

@@ -43,11 +43,11 @@ class FirstPaperShadowTests(unittest.TestCase):
         )
         item = recommendation.RecommendationInput(
             recommendation_id, "ORB_LONG_V1", "TEST", "LONG", NOW,
-            NOW + datetime.timedelta(minutes=5), "40", "39.2", "41.2", "1",
+            NOW + datetime.timedelta(minutes=5), "40", "39.4", "41.2", "1",
             80, 4000, "CANDIDATE", "a" * 64, "QUANT_GATE_PASS", "b" * 64,
             320, "0.03", "1.4", "5", True, "UPWARD_TREND", "c" * 64,
             "d" * 64, "e" * 64, "PASS_RESEARCH", risk_hash, "1" * 64,
-            reservation_id, True, True, True, "2" * 64,
+            reservation_id, True, True, True, "2" * 64, "1", "d" * 64,
         )
         card = recommendation.build_card(item, NOW)
         release = recommendation.release_for_paper(card)

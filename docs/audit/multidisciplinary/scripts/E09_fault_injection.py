@@ -71,8 +71,8 @@ def tmpdir(name):
 def release(rec_hash="a" * 64, reservation_id="reservation", minutes=5, risk=80, notional=4000):
     return oms.RecommendationRelease(
         "qie.recommendation-release.v1", "rec", rec_hash, "ORB_LONG_V1", "TEST", "LONG",
-        NOW, NOW + datetime.timedelta(minutes=minutes), "40", "39.2", "41.2", "1",
-        risk, notional, "b" * 64, "c" * 64, reservation_id, "READY_FOR_OWNER_PAPER_APPROVAL",
+        NOW, NOW + datetime.timedelta(minutes=minutes), "40", "39.4", "41.2", "1",
+        risk, notional, "b" * 64, "c" * 64, reservation_id, "READY_FOR_OWNER_PAPER_APPROVAL", "1", "d" * 64,
     )
 
 

@@ -2,11 +2,24 @@
 """Traceable recommendation card and paper release gate for QIE."""
 
 import datetime
+import importlib.util
+from pathlib import Path
 import hashlib
 import json
 from decimal import Decimal, InvalidOperation
 from enum import Enum
 from typing import NamedTuple
+
+
+def _load_sizing():
+    path = Path(__file__).resolve().parents[1] / "qie-research" / "sizing.py"
+    spec = importlib.util.spec_from_file_location("qie_release_sizing", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+_sizing = _load_sizing()
 
 
 CARD_SCHEMA = "qie.recommendation-card.v1"
@@ -57,6 +70,8 @@ class RecommendationInput(NamedTuple):
     session_open: bool
     paper_program_authorized: bool
     paper_authorization_hash: object
+    eur_per_usd: str
+    fx_source_hash: str
 
 
 class RecommendationCard(NamedTuple):
@@ -89,6 +104,8 @@ class RecommendationCard(NamedTuple):
     sizing_hash: str
     paper_authorization_hash: object
     reservation_id: str
+    eur_per_usd: str
+    fx_source_hash: str
     card_hash: str
 
 
@@ -111,6 +128,8 @@ class RecommendationRelease(NamedTuple):
     risk_decision_hash: str
     reservation_id: str
     status: str
+    eur_per_usd: str
+    fx_source_hash: str
 
 
 def _utc(value):
@@ -169,7 +188,7 @@ def build_card(item, now, *, preview_only=False):
     hashes = (
         item.signal_hash, item.certification_hash, item.regime_hash,
         item.market_snapshot_hash, item.feature_vector_hash,
-        item.risk_decision_hash, item.sizing_hash,
+        item.risk_decision_hash, item.sizing_hash, item.fx_source_hash,
     )
     if not all(_is_hash(value) for value in hashes) or not str(item.reservation_id).strip():
         raise RecommendationError("recommendation provenance is incomplete")
@@ -192,7 +211,14 @@ def build_card(item, now, *, preview_only=False):
             (item.maximum_drawdown_r, "drawdown")):
         _decimal(value, name)
     reasons = []
+    try:
+        amounts = _sizing.paper_amounts(entry, stop, item.eur_per_usd)
+    except _sizing.SizingError as exc:
+        raise RecommendationError("paper amount evidence invalid") from exc
     gates = (
+        (amounts ==
+         (item.risk_minor, item.notional_minor), "AMOUNT_MISMATCH"),
+        (entry <= _sizing.MAX_USD_NOTIONAL_PER_SYMBOL, "USD_LIMIT_EXCEEDED"),
         (item.signal_status == "CANDIDATE", "SIGNAL_NOT_CANDIDATE"),
         (item.certification_outcome == "QUANT_GATE_PASS", "STRATEGY_NOT_CERTIFIED"),
         (item.effective_trades >= 300, "EFFECTIVE_SAMPLE_TOO_SMALL"),
@@ -246,6 +272,7 @@ def build_card(item, now, *, preview_only=False):
         "sizing_hash": item.sizing_hash,
         "paper_authorization_hash": item.paper_authorization_hash,
         "reservation_id": item.reservation_id,
+        "eur_per_usd": item.eur_per_usd, "fx_source_hash": item.fx_source_hash,
     }
     return RecommendationCard(*projection.values(), _hash(projection))
 
@@ -271,5 +298,5 @@ def release_for_paper(card, *, preview_only=False):
         card.expires_at, card.entry_price, card.stop_price, card.target_price,
         card.quantity, card.risk_minor, card.notional_minor,
         card.certification_hash, card.risk_decision_hash,
-        card.reservation_id, card.status.value,
+        card.reservation_id, card.status.value, card.eur_per_usd, card.fx_source_hash,
     )

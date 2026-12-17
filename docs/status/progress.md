@@ -24,8 +24,8 @@ Auditoría fusionada a `main`: `0073aefabb30a09a0d4f44a655576b3de8b42e5e`.
 | 1 | A5 liquidación de bracket | Parcial fusionado | [PR #15](https://github.com/RobyBaltaretu/QIE-Trading/pull/15) | QIE-AUD-601/405/607, T03 REFUTA, pérdida sintética 92 céntimos | Alimentación de costes/posición/FX real, fills parciales y cierres propios |
 | 1 | A10 regeneración de resultados | [CI](https://github.com/RobyBaltaretu/QIE-Trading/actions/runs/50131475225) | [PR #16](https://github.com/RobyBaltaretu/QIE-Trading/pull/16) | QIE-AUD-709, 303 parcial | B2 registro global por periodo y B3 aprobado pendientes |
 | 1 | Entrada LONG, TTL máximo 10 s y una acción | Fusionado | [PR #17](https://github.com/RobyBaltaretu/QIE-Trading/pull/17) | QIE-AUD-612/615 parciales, E06 T08/T11 REFUTA | T12 y centralización pendientes |
-| 1 | A8 separación de preview | En revisión | `fix/A8-preview-provenance` | QIE-AUD-901/704 parciales, E06 T10 REFUTA y FI05 PASS | C5 y reconciliación de reserva huérfana R4 pendientes |
-| 1 | A2–A10 y correcciones auxiliares | Pendiente | Pendiente | C01–C05, C07–C09, C14 y hallazgos indicados en el handoff | A1 y discrepancia de política |
+| 1 | A8 separación de preview | Fusionado | [PR #18](https://github.com/RobyBaltaretu/QIE-Trading/pull/18) | QIE-AUD-901/704 parciales, E06 T10 REFUTA y FI05 PASS | C5 y reconciliación de reserva huérfana R4 pendientes |
+| 1 | Riesgo y nocional en tarjeta y OMS | En CI | `fix/A-recompute-risk` | QIE-AUD-606, E06 T09 CONFIRMA a REFUTA | T06 y T12 siguen reproduciendose |
 | 1 | CHECKPOINT 1 | Pendiente | — | Informe `stage-1-report.md` y decisión escrita del propietario | Fase A completa |
 | 2 | B1–B7, D1–D2, X1, X4 | Bloqueado | — | CHECKPOINT 2 y protocolo B3 | Aprobación escrita de CHECKPOINT 1 |
 | 3 | B3 | Bloqueado | — | Experimento preregistrado, holdout una sola vez | Aprobación escrita de CHECKPOINT 2 |
