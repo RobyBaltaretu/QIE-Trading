@@ -4,7 +4,7 @@ $Root = (Resolve-Path -LiteralPath (Split-Path -Parent $PSScriptRoot)).Path
 $Python = Join-Path $env:LOCALAPPDATA "QIE\.venv\Scripts\python.exe"
 $TaskName = "QIE Research Dashboard"
 $UserId = [System.Security.Principal.WindowsIdentity]::GetCurrent().Name
-$Arguments = "qie-paper/operator_cli.py dashboard --port 8765"
+$Arguments = "qie-paper/operator_cli.py dashboard --port 48765"
 
 if (-not (Test-Path -LiteralPath $Python)) {
     throw "QIE Python environment is missing"

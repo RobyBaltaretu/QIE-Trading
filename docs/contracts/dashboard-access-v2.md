@@ -15,6 +15,9 @@ independiente estén configurados.
 - `start-local.ps1` consulta el token en el equipo para su health check y no
   lo imprime. La autenticación del panel no concede permiso para una orden.
 
-Pendiente: comprobar con la configuración externa real que el hostname QIE está
-protegido por Cloudflare Access, separar cualquier servicio de KOGNIT, limitar
-concurrencia/solicitudes y verificar la experiencia del navegador remoto.
+El origen local por defecto usa 48765. No se actualizan tareas programadas existentes
+ni se inicia un tunel. Se admiten hasta 16 conexiones activas, con timeout de lectura
+de 5 s. Se cierran las conexiones excedentes. Cada panel permite una rafaga de 120 GET
+y repone 30 por segundo con reloj monotonico. Al agotarse devuelve 429 y Retry-After 1.
+
+Pendiente verificar el hostname QIE, Cloudflare Access y el navegador remoto antes de publicar.

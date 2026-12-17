@@ -8,6 +8,7 @@ import os
 import re
 import sqlite3
 import threading
+import time
 import traceback
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -98,7 +99,11 @@ def handler(state_provider, evidence_provider=None, bars_provider=None,
             or "." not in public_host):
         raise ValueError("QIE public host must be an explicit DNS name")
 
+    budget = RequestBudget()
+
     class DashboardHandler(BaseHTTPRequestHandler):
+        timeout = 5
+
         def do_GET(self):
             port = self.server.server_port
             accepted_hosts = {f"127.0.0.1:{port}", f"localhost:{port}",
@@ -109,7 +114,11 @@ def handler(state_provider, evidence_provider=None, bars_provider=None,
             if len(values) != 1 or values[0].lower() not in accepted_hosts:
                 self._send(421, "application/json", b'{"error":"host_not_allowed"}')
                 return
-            auth = self.headers.get("Authorization", "")
+            if not budget.take():
+                self._send(429, "application/json", b'{"error":"rate_limited"}')
+                return
+            headers = self.headers.get_all("Authorization", [])
+            auth = headers[0] if len(headers) == 1 else ""
             candidate = None
             if auth.startswith("Basic ") and len(auth) < 512:
                 try:
@@ -120,7 +129,7 @@ def handler(state_provider, evidence_provider=None, bars_provider=None,
                 except (binascii.Error, UnicodeError, ValueError):
                     candidate = None
             try:
-                allowed = private_auth(candidate) is True if callable(private_auth) else False
+                allowed = bool(candidate) and callable(private_auth) and private_auth(candidate) is True
             except Exception:
                 allowed = False
             if not allowed:
@@ -255,6 +264,8 @@ def handler(state_provider, evidence_provider=None, bars_provider=None,
             self.send_header("Content-Type", content_type)
             self.send_header("Content-Length", str(len(body)))
             self.send_header("Cache-Control", "no-store")
+            if status == 429:
+                self.send_header("Retry-After", "1")
             if status == 401:
                 self.send_header("WWW-Authenticate", 'Basic realm="QIE Operator", charset="UTF-8"')
             csp = ("default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; "
@@ -277,14 +288,57 @@ def handler(state_provider, evidence_provider=None, bars_provider=None,
     return DashboardHandler
 
 
-def create_server(state_provider, host="127.0.0.1", port=8765, evidence_provider=None,
+class RequestBudget:
+    """One bounded bucket per panel, independent of spoofable forwarded headers."""
+
+    def __init__(self, burst=120, rate=30, clock=time.monotonic):
+        self.lock = threading.Lock()
+        self.tokens = self.burst = burst
+        self.rate = rate
+        self.clock = clock
+        self.last = clock()
+
+    def take(self):
+        with self.lock:
+            now = self.clock()
+            self.tokens = min(self.burst, self.tokens + (now - self.last) * self.rate)
+            self.last = now
+            if self.tokens < 1:
+                return False
+            self.tokens -= 1
+            return True
+
+
+class PanelServer(ThreadingHTTPServer):
+    def __init__(self, *args):
+        self.slots = threading.BoundedSemaphore(16)
+        super().__init__(*args)
+
+    def process_request(self, request, client_address):
+        if not self.slots.acquire(blocking=False):
+            self.shutdown_request(request)
+            return
+        try:
+            super().process_request(request, client_address)
+        except BaseException:
+            self.slots.release()
+            raise
+
+    def process_request_thread(self, request, client_address):
+        try:
+            super().process_request_thread(request, client_address)
+        finally:
+            self.slots.release()
+
+
+def create_server(state_provider, host="127.0.0.1", port=48765, evidence_provider=None,
                   bars_provider=None, audit_provider=None, paper_provider=None,
                   chart_provider=None, chart_summary_provider=None,
                   research_provider=None, private_provider=None, private_auth=None,
                   error_log_path=None, quote_provider=None, public_host=None):
     if host not in {"127.0.0.1", "::1", "localhost"}:
         raise ValueError("QIE dashboard may bind only to loopback")
-    return ThreadingHTTPServer((host, port), handler(
+    return PanelServer((host, port), handler(
         state_provider, evidence_provider, bars_provider, audit_provider,
         paper_provider, chart_provider, chart_summary_provider,
         research_provider, private_provider, private_auth, error_log_path,
@@ -292,7 +346,7 @@ def create_server(state_provider, host="127.0.0.1", port=8765, evidence_provider
     ))
 
 
-def serve(state_provider, host="127.0.0.1", port=8765, evidence_provider=None,
+def serve(state_provider, host="127.0.0.1", port=48765, evidence_provider=None,
           bars_provider=None, audit_provider=None, paper_provider=None,
           chart_provider=None, chart_summary_provider=None,
           research_provider=None, private_provider=None, private_auth=None,

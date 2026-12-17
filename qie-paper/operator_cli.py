@@ -349,7 +349,7 @@ def main(argv=None):
     commands.add_parser("research-status")
     commands.add_parser("quote-quality")
     dashboard_command = commands.add_parser("dashboard")
-    dashboard_command.add_argument("--port", type=int, default=8765)
+    dashboard_command.add_argument("--port", type=int, default=48765)
     kill = commands.add_parser("kill-switch")
     kill.add_argument("--reason", required=True)
     permit_command = commands.add_parser("owner-permit-issue")

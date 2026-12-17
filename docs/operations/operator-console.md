@@ -93,7 +93,7 @@ Start the local read-only dashboard:
 py -3 qie-paper/operator_cli.py dashboard
 ```
 
-Open `http://127.0.0.1:8765` (or the explicit `--port`). The browser asks for
+Open `http://127.0.0.1:48765` (or the explicit `--port`). The browser asks for
 HTTP Basic credentials: user `qie`, password obtained locally with
 `py -3 qie-paper/operator_cli.py operator-access-show`. The server requires
 the same operator credential on every page and `/api/*` request, refuses

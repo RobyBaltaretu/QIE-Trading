@@ -7,6 +7,7 @@ import urllib.request
 import urllib.error
 import unittest
 from http.server import HTTPServer
+from unittest import mock
 
 from _load import load
 
@@ -22,6 +23,46 @@ def authed_urlopen(value, **kwargs):
 
 
 class DashboardTests(unittest.TestCase):
+    def test_panel_admission_limits_and_recovers(self):
+        server = dashboard.create_server(lambda: {}, port=0)
+        try:
+            for _ in range(16):
+                self.assertTrue(server.slots.acquire(blocking=False))
+            with mock.patch.object(server, "shutdown_request") as refused:
+                server.process_request("excess", ("127.0.0.1", 1))
+                refused.assert_called_once_with("excess")
+            with mock.patch.object(server, "finish_request"), mock.patch.object(server, "shutdown_request"):
+                server.process_request_thread("accepted", ("127.0.0.1", 2))
+            self.assertTrue(server.slots.acquire(blocking=False))
+        finally:
+            server.server_close()
+
+    def test_rate_limit_precedes_provider_and_refills(self):
+        clock = [0.0]
+        budget = dashboard.RequestBudget(1, 1, lambda: clock[0])
+        provider = mock.Mock(return_value={})
+        with mock.patch.object(dashboard, "RequestBudget", return_value=budget):
+            server = dashboard.create_server(provider, port=0, private_auth=lambda token: token == "valid-token")
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            url = "http://127.0.0.1:%d/api/status" % server.server_port
+            with authed_urlopen(url) as first:
+                self.assertEqual(first.status, 200)
+            with self.assertRaises(urllib.error.HTTPError) as limited:
+                authed_urlopen(url)
+            self.assertEqual(limited.exception.code, 429)
+            self.assertEqual(limited.exception.headers["Retry-After"], "1")
+            limited.exception.close()
+            self.assertEqual(provider.call_count, 1)
+            clock[0] = 1.0
+            with authed_urlopen(url) as recovered:
+                self.assertEqual(recovered.status, 200)
+        finally:
+            server.shutdown()
+            server.server_close()
+            thread.join()
+
     def test_unhandled_read_is_logged_without_error_details(self):
         with tempfile.TemporaryDirectory() as temporary:
             path = os.path.join(temporary, "errors.jsonl")

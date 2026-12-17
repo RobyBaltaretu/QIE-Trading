@@ -3,7 +3,7 @@
 $ErrorActionPreference = "Stop"
 $Root = Split-Path -Parent $PSScriptRoot
 $Python = Join-Path $env:LOCALAPPDATA "QIE\.venv\Scripts\python.exe"
-$Port = if ($env:QIE_PORT) { [int]$env:QIE_PORT } else { 8765 }
+$Port = if ($env:QIE_PORT) { [int]$env:QIE_PORT } else { 48765 }
 
 if (-not (Test-Path -LiteralPath $Python)) {
     throw "QIE Python environment not found at $Python"
@@ -17,7 +17,7 @@ New-Item -ItemType Directory -Force -Path $logDir | Out-Null
 $stdout = Join-Path $logDir "dashboard.stdout.log"
 $stderr = Join-Path $logDir "dashboard.stderr.log"
 $args = @("qie-paper/operator_cli.py", "dashboard", "--port", "$Port")
-$operatorToken = (& $Python "qie-paper/operator_cli.py" "operator-access-show").Trim()
+$operatorToken = (& $Python (Join-Path $PSScriptRoot "operator_cli.py") "operator-access-show").Trim()
 if (-not $operatorToken) { throw "QIE operator token is unavailable" }
 $basic = [Convert]::ToBase64String([Text.Encoding]::ASCII.GetBytes("qie:$operatorToken"))
 $proc = Start-Process -FilePath $Python -ArgumentList $args -WorkingDirectory $Root `

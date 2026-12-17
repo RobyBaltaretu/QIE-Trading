@@ -1,6 +1,6 @@
 # Stop only the QIE dashboard process recorded by its local port.
 $ErrorActionPreference = "Stop"
-$Port = if ($env:QIE_PORT) { [int]$env:QIE_PORT } else { 8765 }
+$Port = if ($env:QIE_PORT) { [int]$env:QIE_PORT } else { 48765 }
 $connections = Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction SilentlyContinue
 if (-not $connections) { Write-Host "QIE is not running on port $Port"; exit 0 }
 foreach ($connection in $connections) {
