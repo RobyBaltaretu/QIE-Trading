@@ -198,12 +198,13 @@ def create_owner_permit(recommendation_hash, reply, approved_at, permit_key,
     )
 
 
-def build_intent(release, permit, now, permit_key):
+def build_intent(release, permit, now, permit_key, *, preview_only=False):
     now = _utc(now)
     required_fields = set(RecommendationRelease._fields)
     if (not all(hasattr(release, field) for field in required_fields)
             or release.schema_version != "qie.recommendation-release.v1"
-            or release.status != "READY_FOR_OWNER_PAPER_APPROVAL"):
+            or (release.status != "READY_FOR_OWNER_PAPER_APPROVAL"
+                and not (preview_only is True and release.status == "PREVIEW_ONLY"))):
         raise OmsError("recommendation is not releasable to paper")
     if not isinstance(permit, OwnerPermit) or permit.recommendation_hash != release.recommendation_hash:
         raise OmsError("owner permit does not match recommendation")

@@ -90,7 +90,7 @@ class FirstPaperShadowTests(unittest.TestCase):
             }).encode("utf-8"), {})
 
         state = execution.submit_once(
-            release, permit, report, config.execution_config(True, True),
+            release, permit, report, config.DEFAULT_CONFIG._replace(mode="PAPER", network_enabled=True, owner_paper_authorized=True),
             config.Credentials("test-id", "test-secret"), oms, client, preflight,
             lambda actual_release, intent, at: reservations.validate_and_bind(
                 self.risk_db, actual_release, intent, at, permit,

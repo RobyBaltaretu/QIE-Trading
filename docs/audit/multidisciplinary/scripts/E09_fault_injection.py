@@ -96,7 +96,7 @@ def ready_report(item, at=NOW):
 
 
 CREDS = config.Credentials("PKFAKEFAKEFAKE", "fake-secret-value-never-real")
-EXEC_CONFIG = config.execution_config(True, True)
+EXEC_CONFIG = config.DEFAULT_CONFIG._replace(mode="PAPER", network_enabled=True, owner_paper_authorized=True)
 
 
 def submit_with(sender, name):

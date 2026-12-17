@@ -207,6 +207,8 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
 
 
 def urllib_sender(method, url, headers, body, timeout_seconds):
+    if method != "GET" or body is not None:
+        raise AlpacaClientError("research transport permits GET only")
     request = urllib.request.Request(url, data=body, headers=headers, method=method)
     opener = urllib.request.build_opener(_NoRedirect)
     try:

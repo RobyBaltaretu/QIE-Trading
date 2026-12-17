@@ -58,7 +58,7 @@ class ExecutionTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.connection = oms.connect(os.path.join(self.temp.name, "oms.sqlite3"))
-        self.config = config.execution_config(True, True)
+        self.config = config.DEFAULT_CONFIG._replace(mode="PAPER", network_enabled=True, owner_paper_authorized=True)
         self.credentials = config.Credentials("id", "secret")
         self.reservation_validator = lambda release, intent, now: True
         self.risk_validator = lambda now: True

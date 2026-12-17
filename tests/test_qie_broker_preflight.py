@@ -48,7 +48,7 @@ class BrokerPreflightTests(unittest.TestCase):
 
     def test_real_get_composition_is_ready_only_with_execution_authorized(self):
         report = broker.collect(
-            release(), self.credentials, config.execution_config(True, True),
+            release(), self.credentials, config.DEFAULT_CONFIG._replace(mode="PAPER", network_enabled=True, owner_paper_authorized=True),
             self.data_health, (), 0, False, NOW, self.sender,
             client, snapshots, preflight,
         )

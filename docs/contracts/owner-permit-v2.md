@@ -24,9 +24,9 @@ Estado: implementación parcial en `RESEARCH_ONLY`. No se emiten órdenes.
   El panel no convierte la aprobación general del programa en permiso de una
   orden: `owner_authorized` global permanece falso.
 
-Pendiente: la propuesta puede autodeclarar `paper_program_authorized`, hashes y
-frescura (E06 T10); `config.execution_config(True, True)` sigue siendo un
-constructor programático de configuración, aunque por sí solo ya no permite
-un intent sin HMAC. Se requiere conectar el permiso emitido a un flujo de
-recomendación y preflight con evidencia real, y unidad transaccional C4. No
-declarar A8 completo ni habilitar paper por este cambio.
+La propuesta ya no acepta autorización, hash de permiso, sesión ni frescura.
+El gateway comprueba la sesión y la edad. La preparación solo produce
+PREVIEW_ONLY. La configuración de ejecución se retiró y el transporte urllib
+rechaza mutaciones incluso con una configuración fabricada. Las pruebas
+usan transportes simulados. C5 requiere integrar la verificación por orden
+antes de habilitar una ruta de escritura.

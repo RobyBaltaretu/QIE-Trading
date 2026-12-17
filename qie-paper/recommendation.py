@@ -19,6 +19,7 @@ class RecommendationError(ValueError):
 
 class RecommendationStatus(str, Enum):
     NO_TRADE = "NO_TRADE"
+    PREVIEW_ONLY = "PREVIEW_ONLY"
     READY_FOR_OWNER_PAPER_APPROVAL = "READY_FOR_OWNER_PAPER_APPROVAL"
 
 
@@ -156,7 +157,7 @@ def _hash(value):
     ).encode("utf-8")).hexdigest()
 
 
-def build_card(item, now):
+def build_card(item, now, *, preview_only=False):
     if not isinstance(item, RecommendationInput):
         raise RecommendationError("recommendation input is invalid")
     now, decision, expires = map(_utc, (now, item.decision_at, item.expires_at))
@@ -202,7 +203,7 @@ def build_card(item, now):
         (item.risk_verdict == "PASS_RESEARCH", "RISK_GATE_NOT_PASSED"),
         (item.data_fresh, "DATA_STALE"),
         (item.session_open, "SESSION_CLOSED"),
-        (item.paper_program_authorized, "PAPER_PROGRAM_NOT_AUTHORIZED"),
+        (preview_only is True or item.paper_program_authorized, "PAPER_PROGRAM_NOT_AUTHORIZED"),
         ((not item.paper_program_authorized) or _is_hash(item.paper_authorization_hash),
          "PAPER_AUTHORIZATION_PROVENANCE_INVALID"),
         (item.risk_minor > 0 and item.risk_minor <= 100, "RISK_LIMIT_EXCEEDED"),
@@ -213,6 +214,8 @@ def build_card(item, now):
     reasons.extend(reason for passed, reason in gates if not passed)
     status = (RecommendationStatus.READY_FOR_OWNER_PAPER_APPROVAL
               if not reasons else RecommendationStatus.NO_TRADE)
+    if preview_only is True and not reasons:
+        status = RecommendationStatus.PREVIEW_ONLY
     projection = {
         "schema_version": CARD_SCHEMA,
         "recommendation_id": item.recommendation_id,
@@ -256,9 +259,11 @@ def validate_card(card):
     return True
 
 
-def release_for_paper(card):
+def release_for_paper(card, *, preview_only=False):
     validate_card(card)
-    if card.status != RecommendationStatus.READY_FOR_OWNER_PAPER_APPROVAL:
+    required = (RecommendationStatus.PREVIEW_ONLY if preview_only is True
+                else RecommendationStatus.READY_FOR_OWNER_PAPER_APPROVAL)
+    if card.status != required:
         raise RecommendationError("NO_TRADE card cannot be released")
     return RecommendationRelease(
         RELEASE_SCHEMA, card.recommendation_id, card.card_hash,
