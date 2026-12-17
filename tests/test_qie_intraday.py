@@ -6,6 +6,10 @@ import unittest
 from _load import load, PERMIT_KEY
 from test_qie_paper_execution import NOW, release, permit, oms
 
+from test_qie_sizing import fx, sizing
+
+settlement = load("qie-paper", "settlement")
+ledger = load("qie-paper", "risk_ledger")
 shadow = load("qie-paper", "intraday")
 OPEN = NOW.replace(hour=14, minute=30)
 CLOSE = NOW.replace(hour=21)
@@ -20,6 +24,7 @@ class IntradayTests(unittest.TestCase):
         self.addCleanup(lambda: self.db.close())
         self.intent = oms.build_intent(release(), permit(release()), NOW, PERMIT_KEY)
         self.key = self.intent.intent_id
+        self.accounting = settlement.ShadowAccounting(sizing, ledger, {}, {})
         oms.register_intent(self.db, self.intent, NOW)
         oms.mark_submit_started(self.db, self.key, NOW)
         oms.acknowledge(self.db, self.key, "entry-123", "new", NOW)
@@ -49,7 +54,7 @@ class IntradayTests(unittest.TestCase):
         timer = Clock()
         return shadow.run_session(
             self.db, oms, OPEN, close, observations, timer,
-            clock=lambda: start + dt.timedelta(seconds=timer.elapsed),
+            accounting=self.accounting, clock=lambda: start + dt.timedelta(seconds=timer.elapsed),
             monotonic=lambda: timer.elapsed)
 
     def test_continuous_expiry_and_stalled_restart(self):
@@ -80,6 +85,8 @@ class IntradayTests(unittest.TestCase):
                     role = data["id"]
                     oms.record_leg_update(self.db, self.key, "group", role, role, "canceled", now)
                 if action == "FLAT_BY":
+                    rate = fx(event_at=now, available_at=now, quote_per_base="1")
+                    self.accounting.proofs[self.key] = settlement.Evidence("exit", rate, 3, "0", now)
                     cache[self.key] = cache[self.key]._replace(
                         position="0", exit_client_id=data["client_order_id"],
                         exit_execution_id="exit", exit_fill_price="40", exit_fill_qty="1")
@@ -88,6 +95,51 @@ class IntradayTests(unittest.TestCase):
         self.assertEqual(self.loop(at, close, cache, simulate), "COMPLETE")
         self.assertEqual(seen, ["CANCEL_LEG", "CANCEL_LEG", "FLAT_BY", "FLAT"])
         self.assertEqual(cache[self.key].position, "0")
+
+        self.assertEqual(self.db.execute("SELECT net_eur_minor FROM shadow_settlements").fetchall(), [(-3,)])
+
+    def test_mark_partial_stale_then_split_settlement_restart(self):
+        self.fill()
+        rate = fx(event_at=NOW, available_at=NOW, quote_per_base="1")
+        self.accounting.rates[self.key] = rate
+        cache = {self.key: shadow.Observation("TEST", NOW, "0.6", "39.50", 0)}
+        def step(at):
+            return self.loop(at, CLOSE, cache, lambda _: None, 1)
+        def mark():
+            return self.db.execute("SELECT status,unrealized_eur_minor FROM shadow_marks").fetchone()
+        oms.record_leg_update(self.db, self.key, "group", "stop_loss", "stop_loss",
+                              "partially_filled", NOW, "first", "0.4", "39.10")
+        self.assertEqual(step(NOW), "STOPPED")
+        self.assertEqual(mark(), ("OPEN", -30))
+        step(NOW + dt.timedelta(seconds=4))
+        at = NOW + dt.timedelta(seconds=6)
+        step(at)
+        self.assertEqual(mark(), ("UNAVAILABLE", None))
+        oms.record_leg_update(self.db, self.key, "group", "stop_loss", "stop_loss",
+                              "filled", at, "last", "0.6", "39.15")
+        cache[self.key] = cache[self.key]._replace(position="0", observed_at=at)
+        step(at)
+        self.assertEqual(mark(), ("PENDING", None))
+        self.db.close()
+        self.db = oms.connect(self.path)
+        self.accounting.proofs[self.key] = (settlement.Evidence("first", rate, 2, "0", at),
+                                           settlement.Evidence("last", rate, 3, "0", at))
+        step(at)
+        self.assertEqual(mark(), ("SETTLED", None))
+        self.db.close()
+        self.db = oms.connect(self.path)
+        step(at)
+        self.assertEqual(self.db.execute("SELECT net_eur_minor FROM shadow_settlements").fetchall(), [(-92,)])
+        self.accounting.proofs[self.key] = self.accounting.proofs[self.key][1:]
+        self.assertEqual(step(at), "BLOCKED")
+
+    def test_flat_without_fees_does_not_complete_session(self):
+        self.fill()
+        oms.record_leg_update(self.db, self.key, "group", "take_profit", "take_profit",
+                              "filled", CLOSE - dt.timedelta(seconds=1), "exit", "1", "41")
+        cache = {self.key: shadow.Observation("TEST", CLOSE, "0", "41", 0)}
+        self.assertEqual(self.loop(CLOSE, CLOSE, cache, lambda _: None), "BLOCKED")
+        self.assertEqual(self.db.execute("SELECT status FROM shadow_marks").fetchone(), ("PENDING",))
 
     def test_no_observation_blocks_by_two_minutes_to_close(self):
         self.fill()
