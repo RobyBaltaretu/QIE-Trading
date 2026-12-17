@@ -3,6 +3,7 @@ import io
 import os
 import tempfile
 import unittest
+from unittest import mock
 
 from _load import load
 
@@ -15,7 +16,9 @@ ledger = load("qie-paper", "risk_ledger")
 class KillSwitchCliTests(unittest.TestCase):
     def test_owner_permit_command_is_blocked_before_checkpoints(self):
         with tempfile.TemporaryDirectory() as root:
-            with self.assertRaisesRegex(ValueError, "checkpoints"):
+            modules = cli._modules()
+            modules["runtime"].default_root = lambda: root
+            with mock.patch.object(cli, "_modules", return_value=modules), self.assertRaisesRegex(ValueError, "checkpoints"):
                 cli.main(["--runtime-root", root,
                           "--secret-path", os.path.join(root, "unused.dpapi"),
                           "owner-permit-issue", "--recommendation-hash", "a" * 64])
@@ -26,7 +29,9 @@ class KillSwitchCliTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as root:
             held = locks.ProcessLock(os.path.join(root, "qie-paper.lock")).acquire()
             try:
-                with contextlib.redirect_stdout(io.StringIO()):
+                modules = cli._modules()
+                modules["runtime"].default_root = lambda: root
+                with mock.patch.object(cli, "_modules", return_value=modules), contextlib.redirect_stdout(io.StringIO()):
                     result = cli.main(["--runtime-root", root,
                                        "--secret-path", os.path.join(root, "unused.dpapi"),
                                        "kill-switch",

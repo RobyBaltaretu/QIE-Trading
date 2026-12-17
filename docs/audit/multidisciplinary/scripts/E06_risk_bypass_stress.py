@@ -202,10 +202,21 @@ def t06():
     sa = ledger.state(a, NOW)
     b = ledger.connect(os.path.join(tempfile.mkdtemp(dir=TMP), "risk.sqlite3"))
     sb = ledger.state(b, NOW)
-    report("T06", "El kill switch 'irreversible' y las pérdidas viven en un fichero; otro --runtime-root/LOCALAPPDATA los anula",
-           "root A: kill=%s allowed=%s; root nuevo B: kill=%s allowed=%s"
-           % (sa.kill_switch, sa.execution_allowed, sb.kill_switch, sb.execution_allowed),
-           sa.kill_switch and sb.execution_allowed)
+    a.close()
+    b.close()
+    runtime = load("qie-paper", "runtime")
+    from unittest.mock import patch
+    fixed = runtime.default_root()
+    with patch.dict(os.environ, {"LOCALAPPDATA": TMP}):
+        redirected = runtime.default_root() != fixed
+        try:
+            runtime.operator_root(TMP)
+            redirected = True
+        except runtime.RuntimeError:
+            pass
+    report("T06", "operator can redirect runtime via --runtime-root or LOCALAPPDATA",
+           "isolated raw ledgers A kill=%s B allowed=%s; operator redirected=%s"
+           % (sa.kill_switch, sb.execution_allowed, redirected), redirected)
 
 
 # T07: FX sin límite de antigüedad ni de plausibilidad.

@@ -543,6 +543,9 @@ def fi11_kill_switch_locked():
     runtime_root = os.path.join(folder, "runtime")
     os.makedirs(runtime_root)
     cli = load("qie-paper", "operator_cli")
+    modules = cli._modules()
+    modules["runtime"].default_root = lambda: os.path.abspath(runtime_root)
+    cli._modules = lambda: modules
     holder = process_lock.ProcessLock(os.path.join(runtime_root, "qie-paper.lock")).acquire()
     try:
         try:

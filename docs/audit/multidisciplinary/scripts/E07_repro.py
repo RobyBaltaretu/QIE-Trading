@@ -94,6 +94,9 @@ def r2():
     path = os.path.join(WORK, "runtime", "qie-paper.lock")
     if os.path.exists(path):
         os.unlink(path)
+    modules = cli_module._modules()
+    modules["runtime"].default_root = lambda: os.path.abspath(os.path.dirname(path))
+    cli_module._modules = lambda: modules
     dashboard_lock = lock_module.ProcessLock(path).acquire()   # 'dashboard' lo mantiene
     try:
         # Exercise the actual CLI, rather than assuming it must acquire this lock.

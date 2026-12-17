@@ -26,12 +26,54 @@ EXTERNAL_FLAGS = (
 )
 
 
-def default_root(environment=None):
-    environment = os.environ if environment is None else environment
-    root = environment.get("LOCALAPPDATA")
-    if not root:
-        raise RuntimeError("LOCALAPPDATA is unavailable")
-    return os.path.join(root, "QIE", "runtime")
+def default_root():
+    """Resolve the OS account, never an inherited environment override."""
+    if os.name == "nt":
+        import ctypes
+        folder = ctypes.create_unicode_buffer(260)
+        if ctypes.windll.shell32.SHGetFolderPathW(None, 28, None, 0, folder) != 0 or not folder.value:
+            raise RuntimeError("local application data folder is unavailable")
+        base = Path(folder.value)
+    else:
+        import pwd
+        base = Path(pwd.getpwuid(os.getuid()).pw_dir) / ".local" / "share"
+    return str(base.resolve() / "QIE" / "runtime")
+
+
+def operator_root(requested):
+    fixed = Path(default_root())
+    if requested is not None and Path(requested).absolute() != fixed:
+        raise RuntimeError("alternate operator runtime root prohibited")
+    if fixed.resolve() != fixed:
+        raise RuntimeError("redirected operator runtime root prohibited")
+    return str(fixed)
+
+
+def _identity(connection):
+    if not connection.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='qie_runtime_identity'"
+    ).fetchone():
+        return None
+    row = connection.execute("SELECT identity FROM qie_runtime_identity WHERE id=1").fetchone()
+    if not row or not isinstance(row[0], str) or len(row[0]) != 64:
+        raise RuntimeError("invalid runtime identity")
+    return row[0]
+
+
+def _verify_pair(oms, risk, *, initialize=False):
+    left, right = _identity(oms), _identity(risk)
+    if left != right:
+        raise RuntimeError("risk ledger and OMS identity mismatch")
+    if left is not None:
+        return
+    if not initialize or oms.execute("SELECT 1 FROM paper_oms_events LIMIT 1").fetchone():
+        raise RuntimeError("unanchored runtime requires manual reconciliation")
+    # Interrupted initialization must block reopening, never generate a replacement pair.
+    identity = os.urandom(32).hex()
+    for connection in (risk, oms):
+        connection.execute("CREATE TABLE qie_runtime_identity (id INTEGER PRIMARY KEY CHECK(id=1), "
+                           "identity TEXT NOT NULL)")
+        connection.execute("INSERT INTO qie_runtime_identity VALUES (1, ?)", (identity,))
 
 
 def _legacy_paper_activity(root):
@@ -79,6 +121,7 @@ def open_runtime(root, oms_module, reservations_module, risk_module,
                              (risk_module, "risk"), (audit_module, "audit"),
                              (performance_module, "performance")):
             connections.append(module.connect(os.path.join(root, name + ".sqlite3")))
+        _verify_pair(connections[0], connections[2], initialize=True)
         return RuntimeConnections(root, *connections)
     except Exception:
         for connection in connections:
@@ -116,6 +159,7 @@ def open_read_runtime(root):
         for name in ("oms", "reservations", "risk", "audit", "performance"):
             path = os.path.join(root, name + ".sqlite3")
             connections.append(open_read_connection(path))
+        _verify_pair(connections[0], connections[2])
         return RuntimeConnections(root, *connections)
     except Exception:
         for connection in connections:

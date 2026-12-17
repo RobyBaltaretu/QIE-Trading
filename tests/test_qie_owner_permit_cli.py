@@ -49,6 +49,7 @@ class OwnerPermitCliTests(unittest.TestCase):
             finally:
                 connection.close()
             modules = cli._modules()
+            modules["runtime"].default_root = lambda: root
             modules["secret_store"] = FakeDpapi
             phrase = "AUTORIZO PAPER QIE %s" % recommendation_hash[:12]
             with (mock.patch.object(cli, "_modules", return_value=modules),
