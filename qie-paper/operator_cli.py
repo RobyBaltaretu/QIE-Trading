@@ -34,7 +34,7 @@ def _modules():
              "research_supervisor",
              "alpaca_client", "snapshots", "read_only_validation",
              "readiness_registry", "execution", "bracket_reconciliation",
-             "recovery", "process_lock", "gap_recovery", "stream_service", "stream_runtime",
+             "recovery", "settlement", "process_lock", "gap_recovery", "stream_service", "stream_runtime",
              "stream_health", "stream_supervisor", "alpaca_stream", "trade_updates",
              "paper_orchestrator", "recommendation", "broker_preflight", "preflight")
     modules = {name: _load(name) for name in names}
@@ -496,7 +496,7 @@ def main(argv=None):
                 results = modules["recovery"].reconcile_all(
                     item.oms, modules["config"].research_network_config(True),
                     credentials, modules["alpaca_client"].urllib_sender, now,
-                    modules,
+                    modules, runtime=item,
                 )
             print(json.dumps([result._asdict() for result in results],
                              sort_keys=True, indent=2))

@@ -15,7 +15,7 @@ class RecoveryItem(NamedTuple):
     bracket_status: str
 
 
-def reconcile_all(connection, config, credentials, sender, now, modules):
+def reconcile_all(connection, config, credentials, sender, now, modules, *, runtime=None, evidence=None):
     results = []
     terminal = {"PREPARED", "REJECTED"}
     for initial in modules["oms"].list_states(connection):
@@ -42,6 +42,9 @@ def reconcile_all(connection, config, credentials, sender, now, modules):
                 modules["alpaca_client"], modules["bracket_reconciliation"],
                 connection, sender, now,
             )
+        if runtime is not None and state.bracket_status == "CLOSED":
+            modules["settlement"].settle(runtime, modules, state.intent.intent_id,
+                                         evidence, now)
         results.append(RecoveryItem(
             state.intent.intent_id, initial.status.value, state.status.value,
             state.bracket_status,

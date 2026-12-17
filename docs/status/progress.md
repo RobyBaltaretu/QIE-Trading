@@ -19,8 +19,9 @@ Auditoría fusionada a `main`: `0073aefabb30a09a0d4f44a655576b3de8b42e5e`.
 | 1 | A9: kill switch independiente y lock del SO | Fusionado | [PR #10](https://github.com/RobyBaltaretu/QIE-Trading/pull/10) | QIE-AUD-702/703/903/908; E07 R2 CLI=0, R3 0/10; E09 FI-09/10/11 PASS; CI verde | Raíz de runtime alternativa y anclaje/HMAC de ledger siguen pendientes |
 | 1 | A7: Host allowlist y autenticación local del panel | Borrador, CI verde | [PR #11](https://github.com/RobyBaltaretu/QIE-Trading/pull/11) | QIE-AUD-900/1002 parcial; E09 FI-12 FAIL → PASS | Hostname QIE propio y Access externo por verificar; límites de hilos/requests pendientes |
 | 1 | A8: HMAC por orden y nonce durable | Fusionado | [PR #12](https://github.com/RobyBaltaretu/QIE-Trading/pull/12) | QIE-AUD-901 parcial; E09 FI-05 FAIL → PASS, 528 tests/196 subtests | Propuesta autodeclarada T10, config y flujo de autorización completo siguen pendientes |
-| 0 | E1a reloj HTTP 429 | Ver CI | [PR #13](https://github.com/RobyBaltaretu/QIE-Trading/pull/13) | 6 pruebas Network offline | Sin cambio operativo |
-| 1 | A4 cancelación y cierre intradía | Simulación | `fix/A-intraday-supervisor` | QIE-AUD-400 F12 recupera FILLED y dos patas. 201/402/602 parciales | Supervisor continuo, evidencia real y permiso de cierre pendientes |
+| 0 | E1a reloj HTTP 429 | Fusionado | [PR #13](https://github.com/RobyBaltaretu/QIE-Trading/pull/13) | 6 pruebas Network offline | Sin cambio operativo |
+| 1 | A4 cancelación y cierre intradía | Simulación fusionada | [PR #14](https://github.com/RobyBaltaretu/QIE-Trading/pull/14) | QIE-AUD-400 F12 recupera FILLED y dos patas. 201/402/602 parciales | Supervisor continuo, evidencia real y permiso de cierre pendientes |
+| 1 | A5 liquidación de bracket | Parcial | `fix/A5-settlement` | QIE-AUD-601/405/607, T03 REFUTA, pérdida sintética 92 céntimos | Alimentación de costes/posición/FX real, fills parciales y cierres propios |
 | 1 | A2–A10 y correcciones auxiliares | Pendiente | Pendiente | C01–C05, C07–C09, C14 y hallazgos indicados en el handoff | A1 y discrepancia de política |
 | 1 | CHECKPOINT 1 | Pendiente | — | Informe `stage-1-report.md` y decisión escrita del propietario | Fase A completa |
 | 2 | B1–B7, D1–D2, X1, X4 | Bloqueado | — | CHECKPOINT 2 y protocolo B3 | Aprobación escrita de CHECKPOINT 1 |

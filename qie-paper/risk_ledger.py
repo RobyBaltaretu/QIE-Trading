@@ -175,6 +175,24 @@ def _append(connection, event_type, entity_id, occurred_at, payload):
     connection.execute("BEGIN IMMEDIATE")
     try:
         previous, unused_count = verify(connection)
+        if event_type == "SETTLEMENT_PENDING" and connection.execute(
+                "SELECT 1 FROM paper_risk_events WHERE event_type='SETTLEMENT' "
+                "AND json_extract(payload_json,'$.recommendation_hash')=?", (entity_id,)).fetchone():
+            raise RiskLedgerError("concurrent settlement requires reconciliation")
+        if event_type in {"SETTLEMENT_PENDING", "SETTLEMENT"} and "execution_id" in payload:
+            prior = connection.execute(
+                "SELECT payload_json,event_hash,occurred_at FROM paper_risk_events "
+                "WHERE event_type=? AND entity_id=?", (event_type, entity_id)).fetchone()
+            if prior:
+                if prior[0] != payload_json or (event_type == "SETTLEMENT" and prior[2] != occurred_at.isoformat()):
+                    raise RiskLedgerError("conflicting execution evidence")
+                connection.execute("COMMIT")
+                return prior[1]
+            if event_type == "SETTLEMENT" and connection.execute(
+                    "SELECT 1 FROM paper_risk_events WHERE event_type='SETTLEMENT' "
+                    "AND json_extract(payload_json,'$.recommendation_hash')=?",
+                    (payload["recommendation_hash"],)).fetchone():
+                raise RiskLedgerError("recommendation already settled")
         if event_type == "KILL_SWITCH_ON":
             connection.execute(
                 "INSERT OR IGNORE INTO paper_kill_latch VALUES(1,?,?,?)",
@@ -201,7 +219,7 @@ def _append(connection, event_type, entity_id, occurred_at, payload):
 
 
 def record_settlement(connection, recommendation_hash, session_date,
-                      realized_pnl_minor, occurred_at):
+                      realized_pnl_minor, occurred_at, *, execution_id=None, details=None):
     if (not isinstance(realized_pnl_minor, int) or isinstance(realized_pnl_minor, bool)
             or not isinstance(session_date, str)):
         raise RiskLedgerError("paper settlement is invalid")
@@ -211,7 +229,14 @@ def record_settlement(connection, recommendation_hash, session_date,
         raise RiskLedgerError("paper settlement date is invalid") from exc
     if session_date != _new_york_date(occurred_at).isoformat():
         raise RiskLedgerError("paper settlement date does not match New York risk day")
-    return _append(connection, "SETTLEMENT", recommendation_hash, occurred_at, {
+    extra = {}
+    if execution_id is not None:
+        if not isinstance(execution_id, str) or not execution_id.strip() or not details:
+            raise RiskLedgerError("execution evidence missing")
+        extra = {"execution_id": execution_id, "recommendation_hash": recommendation_hash,
+                 "details": details}
+    return _append(connection, "SETTLEMENT", execution_id or recommendation_hash, occurred_at, {
+        **extra,
         "session_date": session_date, "realized_pnl_minor": realized_pnl_minor,
     })
 
@@ -231,6 +256,7 @@ def state(connection, as_of):
     _verify_policy(connection)
     head, count = verify(connection)
     settlements = []
+    pending = set()
     # The latch survives deletion of a terminal event and never depends on
     # a caller-supplied wall clock that could be moved backwards.
     kill_switch = connection.execute(
@@ -242,7 +268,10 @@ def state(connection, as_of):
         if event_at > as_of:
             continue
         payload = json.loads(payload_json)
+        if event_type == "SETTLEMENT_PENDING":
+            pending.add(payload["recommendation_hash"])
         if event_type == "SETTLEMENT":
+            pending.discard(payload.get("recommendation_hash"))
             settlements.append((datetime.date.fromisoformat(payload["session_date"]),
                                 payload["realized_pnl_minor"]))
         elif event_type == "KILL_SWITCH_ON":
@@ -261,6 +290,8 @@ def state(connection, as_of):
     drawdown = max(0, high_water - equity)
     daily_loss, weekly_loss = max(0, -daily), max(0, -weekly)
     reasons = []
+    if pending:
+        reasons.append("SETTLEMENT_PENDING")
     if kill_switch:
         reasons.append("KILL_SWITCH_ACTIVE")
     if daily_loss >= DAILY_STOP_MINOR:
