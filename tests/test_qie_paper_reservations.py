@@ -30,6 +30,58 @@ class PaperReservationTests(unittest.TestCase):
         self.connection.close()
         self.temp.cleanup()
 
+    def add_small(self, index):
+        return reservations.reserve(
+            self.connection, "paper-res-" + str(index) * 24, str(index) * 64,
+            "c" * 64, 10, 2000, NOW, NOW + datetime.timedelta(minutes=1))
+
+    def test_fifth_position_blocked_even_below_cash_and_risk_limits(self):
+        for i in range(1, 5):
+            self.add_small(i)
+        with self.assertRaisesRegex(reservations.PaperReservationError, "position limit"):
+            self.add_small(5)
+
+    def test_damaged_status_cannot_hide_exposure(self):
+        rid = self.add_small(1)
+        reservations.bind_intent(self.connection, rid, "e" * 64, NOW)
+        self.connection.execute("UPDATE paper_risk_reservations SET status='RELEASED'")
+        with self.assertRaisesRegex(reservations.PaperReservationError, "integrity"):
+            self.add_small(2)
+
+    def test_bind_is_half_open_and_intent_alone_cannot_release(self):
+        from types import SimpleNamespace
+        rid = self.add_small(1)
+        for t in (NOW - datetime.timedelta(seconds=1), NOW + datetime.timedelta(minutes=1)):
+            with self.assertRaisesRegex(reservations.PaperReservationError, "bindable"):
+                reservations.bind_intent(self.connection, rid, "e" * 64, t)
+        reservations.bind_intent(self.connection, rid, "e" * 64, NOW)
+        with self.assertRaisesRegex(reservations.PaperReservationError, "settlement"):
+            reservations.release(self.connection, rid, closed_intent=SimpleNamespace(
+                intent_hash="e" * 64, recommendation_hash="1" * 64))
+        self.assertEqual(self.connection.execute(
+            "SELECT status FROM paper_risk_reservations").fetchone(), ("BOUND",))
+
+    def test_f16_discriminates_acceptance_and_unrelated_failure(self):
+        from unittest.mock import patch
+        audit = load("docs/audit/multidisciplinary/scripts", "E04_fault_injection")
+        original = audit.reservations.reserve
+        for outcome in ("reject", "accept", "error"):
+            def reserve(connection, rid, *args):
+                if rid.endswith("3" * 24):
+                    if outcome == "accept":
+                        return rid
+                    if outcome == "error":
+                        raise audit.reservations.PaperReservationError("unexpected")
+                return original(connection, rid, *args)
+            with patch.object(audit, "TMP", self.temp.name), patch.object(audit.reservations, "reserve", reserve):
+                if outcome == "error":
+                    with self.assertRaisesRegex(audit.reservations.PaperReservationError, "unexpected"):
+                        audit.f16_reservation_expiry()
+                else:
+                    audit.f16_reservation_expiry()
+                    expected = "REFUTADO" if outcome == "reject" else "DEFECTO"
+                    self.assertTrue(audit.RESULTS[-1]["verdict"].startswith(expected))
+
     def test_reservation_binds_exact_release_and_intent(self):
         reservation_id = reservations.derive_reservation_id("rec", "c" * 64)
         reservation_id = reservations.reserve(

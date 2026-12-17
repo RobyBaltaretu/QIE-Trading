@@ -547,10 +547,15 @@ def f16_reservation_expiry():
     try:
         reservations.reserve(conn, rid3, "d" * 64, "b" * 64, 100, 4000, later, later + datetime.timedelta(minutes=5))
         obs = "tercera reserva ACEPTADA (riesgo comprometido 300 > 200 si la 1a sigue abierta)"
-    except Exception as exc:
+        verdict = "DEFECTO: riesgo comprometido 300 > 200"
+    except reservations.PaperReservationError as exc:
+        if str(exc) != "aggregate paper risk or gross exposure limit exceeded":
+            raise
         obs = "tercera rechazada: %s" % exc
-    report("F16", "reserva BOUND deja de contar al expirar la recomendacion",
-           obs, "DEFECTO: el limite agregado (2 EUR) no cubre posiciones/ordenes vivas tras expires_at; no hay liberacion ligada a fills/cierre")
+        verdict = "REFUTADO: la reserva BOUND sigue contando tras expirar la entrada"
+    finally:
+        conn.close()
+    report("F16", "riesgo BOUND despues de expirar la entrada", obs, verdict)
 
 
 def f17_subpenny():

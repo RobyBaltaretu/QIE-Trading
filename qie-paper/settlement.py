@@ -45,7 +45,7 @@ def settle(runtime, modules, intent_id, evidence, now):
         if json.loads(prior[1])["details"]["intent"] != state.intent.intent_hash:
             raise ValueError("settlement conflict")
         modules["reservations"].release(runtime.reservations, state.intent.reservation_id,
-                                        closed_intent=state.intent)
+                                        closed_intent=state.intent, runtime=runtime, modules=modules)
         return "ALREADY_SETTLED"
     if not prior:
         ledger._append(runtime.risk, "SETTLEMENT_PENDING", rec, now,
@@ -65,7 +65,7 @@ def settle(runtime, modules, intent_id, evidence, now):
             int(pnl.to_integral_value(rounding=ROUND_FLOOR)), last_at,
             execution_id=parts[-1].execution_id, details=details)
     modules["reservations"].release(runtime.reservations, state.intent.reservation_id,
-                                    closed_intent=state.intent)
+                                    closed_intent=state.intent, runtime=runtime, modules=modules)
     return "ALREADY_SETTLED" if prior else "SETTLED"
 
 

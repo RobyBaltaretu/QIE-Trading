@@ -48,3 +48,15 @@ decision recalculada. Se verifica al reservar, autorizar y reconstruir. El TTL
 de la autorizacion no supera el de la cotizacion. Un evento v1 sin evidencia
 requiere revision y no se migra automaticamente. Este hash no autentica al
 emisor. Estas reservas no autorizan ordenes ni sustituyen el sizing de cartera.
+
+## Vigencia de reserva y liquidación
+
+La entrada ACTIVE admite vinculación desde issued_at inclusive hasta expires_at
+exclusive. BOUND cuenta hasta liquidación, incluso después de caducar la entrada.
+Cada nueva reserva comprueba integridad antes de excluir liberadas y caducadas,
+riesgo abierto, nocional total y cuatro plazas de la política vigente dentro de
+BEGIN IMMEDIATE. Liberar una BOUND exige estado CLOSED del OMS, identificador
+de reserva coincidente y un único asiento verificado para esa recomendación
+con la intención y todas las ejecuciones de salida en orden. Una intención sola
+no basta. El riesgo permanece reservado si falla la comprobación. La integridad
+por fila no impide eliminar registros o recalcular hashes. Sigue pendiente C4.
