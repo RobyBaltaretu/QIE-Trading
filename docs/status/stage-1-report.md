@@ -144,3 +144,12 @@ y reescritura con ancla independiente. FI02 falla y FI04 degrada recuperación.
 E07 R1 y R4 siguen abiertos. R3 arroja cero dobles propietarios en diez ensayos.
 E04 F15 solo genera cierre simulado. F16 imprime un veredicto fijo que contradice
 la observación de rechazo de la tercera reserva. No usar esa etiqueta como evidencia.
+
+## Revisión A6 de reservas
+
+Antes se aceptaban una quinta plaza de bajo riesgo, una fila alterada a RELEASED,
+el vínculo al segundo exacto de vencimiento y la liberación con solo una intención.
+Las cuatro sondas se bloquean en el PR #35. El ensayo F16 se ha corregido para
+distinguir la aceptación indebida, el rechazo por presupuesto y errores ajenos.
+La regresión de liquidación comprueba que CLOSED tampoco libera sin asiento.
+La recuperación de huérfanas entre bases sigue en C4.

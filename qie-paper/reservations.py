@@ -94,13 +94,36 @@ def derive_reservation_id(recommendation_id, risk_decision_hash):
     })[:24]
 
 
+def _capacity(connection, at, risk, notional):
+    limits = policy.DEFAULT_POLICY.risk
+    count = 1
+    # Check status and expiry before filtering. A damaged RELEASED flag must
+    # not make exposure invisible to the next transaction.
+    for row in connection.execute("""SELECT recommendation_hash, risk_decision_hash,
+            risk_minor, notional_minor, issued_at, expires_at, status, intent_hash,
+            row_hash FROM paper_risk_reservations"""):
+        if (row[-1] != _hash(_projection(*row[:-1])) or row[6] not in
+                {"ACTIVE", "BOUND", "RELEASED"}):
+            raise PaperReservationError("paper reservation integrity check failed")
+        if row[6] == "RELEASED" or (row[6] == "ACTIVE" and
+                                    datetime.datetime.fromisoformat(row[5]) <= at):
+            continue
+        risk += row[2]
+        notional += row[3]
+        count += 1
+    if risk > limits.max_open_risk_minor or notional > policy.GROSS_MINOR:
+        raise PaperReservationError("aggregate paper risk or gross exposure limit exceeded")
+    if count > limits.max_open_positions:
+        raise PaperReservationError("aggregate paper position limit exceeded")
+
+
 def reserve(connection, reservation_id, recommendation_hash, risk_decision_hash, risk_minor,
             notional_minor, issued_at, expires_at):
     issued_at, expires_at = _utc(issued_at), _utc(expires_at)
     if (not _is_hash(recommendation_hash) or not _is_hash(risk_decision_hash)
             or issued_at is None or expires_at is None or issued_at >= expires_at
             or not isinstance(risk_minor, int) or isinstance(risk_minor, bool)
-            or not 1 <= risk_minor <= 100
+            or not 1 <= risk_minor <= policy.DEFAULT_POLICY.risk.max_trade_risk_minor
             or not isinstance(notional_minor, int) or isinstance(notional_minor, bool)
             or not 1 <= notional_minor <= policy.SYMBOL_MINOR):
         raise PaperReservationError("paper reservation request is invalid")
@@ -109,15 +132,7 @@ def reserve(connection, reservation_id, recommendation_hash, risk_decision_hash,
         raise PaperReservationError("paper reservation ID is invalid")
     connection.execute("BEGIN IMMEDIATE")
     try:
-        active = connection.execute(
-            """SELECT COALESCE(SUM(risk_minor), 0), COALESCE(SUM(notional_minor), 0)
-               FROM paper_risk_reservations
-               WHERE (status = 'ACTIVE' AND expires_at >= ?)
-                  OR status = 'BOUND'""",
-            (issued_at.isoformat(),),
-        ).fetchone()
-        if active[0] + risk_minor > 200 or active[1] + notional_minor > policy.GROSS_MINOR:
-            raise PaperReservationError("aggregate paper risk or gross exposure limit exceeded")
+        _capacity(connection, issued_at, risk_minor, notional_minor)
         projection = _projection(
             recommendation_hash, risk_decision_hash, risk_minor, notional_minor,
             issued_at.isoformat(), expires_at.isoformat(), "ACTIVE", None,
@@ -158,7 +173,7 @@ def validate_active(connection, release, intent, now):
             or row[2] != release.risk_minor or row[3] != release.notional_minor
             or row[6] not in {"ACTIVE", "BOUND"}
             or now < datetime.datetime.fromisoformat(row[4])
-            or now > datetime.datetime.fromisoformat(row[5])
+            or now >= datetime.datetime.fromisoformat(row[5])
             or (row[7] is not None and row[7] != intent.intent_hash)):
         raise PaperReservationError("paper reservation does not match release")
     return True
@@ -211,7 +226,8 @@ def bind_intent(connection, reservation_id, intent_hash, now,
         if row[6] == "BOUND" and row[7] == intent_hash and permit_nonce is None:
             connection.execute("COMMIT")
             return True
-        if row[6] != "ACTIVE" or now > datetime.datetime.fromisoformat(row[5]):
+        if row[6] != "ACTIVE" or not (datetime.datetime.fromisoformat(row[4]) <= now
+                                      < datetime.datetime.fromisoformat(row[5])):
             raise PaperReservationError("paper reservation is not bindable")
         if permit_nonce is not None:
             connection.execute(
@@ -237,7 +253,7 @@ def bind_intent(connection, reservation_id, intent_hash, now,
         raise
 
 
-def release(connection, reservation_id, *, closed_intent=None):
+def release(connection, reservation_id, *, closed_intent=None, runtime=None, modules=None):
     connection.execute("BEGIN IMMEDIATE")
     try:
         row = connection.execute(
@@ -252,6 +268,21 @@ def release(connection, reservation_id, *, closed_intent=None):
         if row[-1] != _hash(_projection(*row[:-1])):
             raise PaperReservationError("paper reservation integrity check failed")
         if closed_intent is not None:
+            if runtime is None or modules is None or runtime.reservations is not connection:
+                raise PaperReservationError("verified settlement required")
+            state = modules["oms"].get_state(runtime.oms, closed_intent.intent_id)
+            if (state.intent != closed_intent or state.bracket_status != "CLOSED"
+                    or state.intent.reservation_id != reservation_id):
+                raise PaperReservationError("confirmed OMS closure required")
+            modules["risk_ledger"].verify(runtime.risk)
+            events = runtime.risk.execute(
+                "SELECT payload_json FROM paper_risk_events WHERE event_type='SETTLEMENT' "
+                "AND json_extract(payload_json,'$.recommendation_hash')=?", (row[0],)).fetchall()
+            details = json.loads(events[0][0])["details"] if len(events) == 1 else {}
+            executions = tuple(e for leg in state.bracket_legs for e in leg.execution_ids)
+            if (not executions or details.get("intent") != state.intent.intent_hash
+                    or tuple(f["execution_id"] for f in details.get("fills", ())) != executions):
+                raise PaperReservationError("verified settlement required")
             if row[7] != closed_intent.intent_hash or row[0] != closed_intent.recommendation_hash:
                 raise PaperReservationError("closed intent mismatch")
             if row[6] == "RELEASED":

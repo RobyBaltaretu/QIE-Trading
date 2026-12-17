@@ -49,6 +49,9 @@ class SettlementTests(unittest.TestCase):
                                   "filled", NOW, "unexpected", "1", "41")
         oms.record_leg_update(db.oms, key, "group", "stop_loss", "stop_loss",
                               "filled", NOW, "last", "0.6", "39.15")
+        with self.assertRaisesRegex(reservations.PaperReservationError, "settlement"):
+            reservations.release(db.reservations, rid, closed_intent=oms.get_state(db.oms, key).intent,
+                                 runtime=db, modules=modules)
         first = settlement.Evidence("first", rate, 2, "0", NOW)
         last = settlement.Evidence("last", rate, 3, "0", NOW)
         for incomplete in (last, (last, first), (first, last._replace(position_qty="0.1"))):
