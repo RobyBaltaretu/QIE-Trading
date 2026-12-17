@@ -12,7 +12,7 @@ settlement = load("qie-paper", "settlement")
 
 
 class SettlementTests(unittest.TestCase):
-    def test_loss_pending_replay_and_release(self):
+    def prepared(self):
         db = SimpleNamespace(oms=oms.connect(":memory:"), risk=risk.connect(":memory:"),
                              reservations=reservations.connect(":memory:"))
         for conn in vars(db).values():
@@ -34,6 +34,38 @@ class SettlementTests(unittest.TestCase):
                 for role in ("take_profit", "stop_loss")]
         oms.sync_bracket(db.oms, key, "entry-123", "group", legs, NOW)
         rate = fx(event_at=NOW, available_at=NOW, quote_per_base="1")
+        return db, modules, rid, key, rate
+
+    def test_split_exit_requires_every_fill_and_books_once(self):
+        db, modules, rid, key, rate = self.prepared()
+        oms.record_leg_update(db.oms, key, "group", "stop_loss", "stop_loss",
+                              "partially_filled", NOW, "first", "0.4", "39.10")
+        self.assertEqual(settlement.mark_minor(oms.get_state(db.oms, key), "39.50",
+                                               NOW, NOW, rate, sizing), -30)
+        self.assertEqual(settlement.settle(db, modules, key, None, NOW), "PENDING")
+        self.assertFalse(risk.state(db.risk, NOW).execution_allowed)
+        with self.assertRaisesRegex(oms.OmsError, "combined exit"):
+            oms.record_leg_update(db.oms, key, "group", "take_profit", "take_profit",
+                                  "filled", NOW, "unexpected", "1", "41")
+        oms.record_leg_update(db.oms, key, "group", "stop_loss", "stop_loss",
+                              "filled", NOW, "last", "0.6", "39.15")
+        first = settlement.Evidence("first", rate, 2, "0", NOW)
+        last = settlement.Evidence("last", rate, 3, "0", NOW)
+        for incomplete in (last, (last, first), (first, last._replace(position_qty="0.1"))):
+            self.assertEqual(settlement.settle(db, modules, key, incomplete, NOW), "PENDING")
+            self.assertFalse(risk.state(db.risk, NOW).execution_allowed)
+        self.assertEqual(settlement.settle(db, modules, key, (first, last), NOW), "SETTLED")
+        self.assertEqual(settlement.settle(db, modules, key, (first, last), NOW), "ALREADY_SETTLED")
+        self.assertEqual(risk.state(db.risk, NOW).daily_loss_minor, 92)
+        with self.assertRaises(ValueError):
+            settlement.settle(db, modules, key, (first._replace(fees_eur_minor=1), last), NOW)
+        with self.assertRaisesRegex(risk.RiskLedgerError, "already settled"):
+            risk.record_settlement(db.risk, "b" * 64, "2026-12-01", -100, NOW,
+                                   execution_id="first", details={"intent": "other"})
+        self.assertEqual(risk.state(db.risk, NOW).daily_loss_minor, 92)
+
+    def test_loss_pending_replay_and_release(self):
+        db, modules, rid, key, rate = self.prepared()
         self.assertEqual(settlement.mark_minor(oms.get_state(db.oms, key), "39.50",
                                                NOW, NOW, rate, sizing), -50)
         oms.record_leg_update(db.oms, key, "group", "stop_loss", "stop_loss",
