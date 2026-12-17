@@ -1,5 +1,25 @@
 # QIE Alpaca paper OMS v1
 
+## Intraday supervision (A4, research only)
+
+Persist PENDING_CANCEL before DELETE. A transport failure requires reconciliation.
+Only an identity-matched GET with cumulative quantity or a broker event confirms
+cancellation. Recovery checks pending and same-session canceled entries. A late
+fill can reopen the position and records FILL_AFTER_CANCEL. Snapshot quantities
+and streamed fills overlap and must never be added together.
+
+The offline intraday supervisor stores unique actions in shadow_actions. Run on
+each simulated tick and restart. Cancel unfilled entries at TTL or close minus
+15 minutes, whichever comes first. Hold protected positions until stop, target
+or close minus five minutes. Confirm leg cancellations before proposing one
+DAY limit sale. Simulation assumes a five-second quote TTL and at most USD 0.02
+below bid rounded up to cents. These assumptions require validation. A flat
+position and matching execution must be observed. At close minus two minutes
+an unresolved position raises a simulated kill action. No network dispatcher
+or heartbeat is enabled. Paper needs a continuous scheduler, owner permission,
+verified broker observations and independent reconciliation before activation.
+
+
 The first paper release is deliberately narrower than Alpaca's full API. It
 permits one long, whole-share, regular-hours, day-limit bracket order. Whole
 shares avoid assuming that advanced bracket behavior works with fractions.

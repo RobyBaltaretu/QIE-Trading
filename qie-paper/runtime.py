@@ -138,6 +138,8 @@ def dashboard_state(runtime, external_flags, now, oms_module, risk_module,
     unknown = sum(state.status.value == "SUBMISSION_UNKNOWN" for state in oms_states)
     if unknown:
         blockers.append("SUBMISSION_UNKNOWN")
+    if any(state.status.value == "PENDING_CANCEL" for state in oms_states):
+        blockers.append("ENTRY_CANCEL_UNCONFIRMED")
     bracket_issues = sum(
         state.status.value != "PREPARED"
         and state.bracket_status in {"UNVERIFIED", "PROTECTION_ERROR"}

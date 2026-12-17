@@ -215,16 +215,54 @@ class ExecutionTests(unittest.TestCase):
             self.assertTrue(url.endswith("/v2/orders/broker-cancel-1"))
             self.assertIsNone(body)
             return client.HttpResponse(204, b"", {})
-        canceled = execution.cancel_unfilled_entry(
+        pending = execution.cancel_unfilled_entry(
             state.intent.intent_id, self.config, self.credentials, oms, client,
             self.connection, cancel, NOW,
         )
-        self.assertEqual(canceled.status, oms.IntentStatus.CANCELED)
+        self.assertEqual(pending.status, oms.IntentStatus.PENDING_CANCEL)
         with self.assertRaises(execution.ExecutionError):
             execution.cancel_unfilled_entry(
                 state.intent.intent_id, self.config, self.credentials, oms, client,
                 self.connection, cancel, NOW,
             )
+
+        def canceled_get(method, url, unused_headers, body, unused_timeout):
+            self.assertEqual(method, "GET")
+            self.assertTrue(url.startswith("https://paper-api.alpaca.markets/v2/orders/broker-cancel-1"))
+            return client.HttpResponse(200, json.dumps({
+                "id": "broker-cancel-1", "status": "canceled", "filled_qty": "0",
+                "client_order_id": state.intent.client_order_id,
+            }).encode(), {})
+        confirmed = execution.confirm_entry_cancel(
+            state.intent.intent_id, self.config, self.credentials, oms, client,
+            self.connection, canceled_get, NOW,
+        )
+        self.assertEqual(confirmed.status, oms.IntentStatus.CANCELED)
+
+    def test_fill_during_pending_cancel_remains_visible(self):
+        item = release()
+        def submit(method, url, headers, body, timeout):
+            payload = json.loads(body)
+            return client.HttpResponse(200, json.dumps({
+                "id": "broker-race-1", "status": "new",
+                "client_order_id": payload["client_order_id"],
+            }).encode(), {})
+        state = execution.submit_once(
+            item, permit(item), report(item), self.config, self.credentials,
+            oms, client, preflight, self.reservation_validator,
+            self.risk_validator, self.connection, submit, NOW, PERMIT_KEY,
+        )
+        pending = execution.cancel_unfilled_entry(
+            state.intent.intent_id, self.config, self.credentials, oms, client,
+            self.connection, lambda *args: client.HttpResponse(204, b"", {}), NOW,
+        )
+        self.assertEqual(pending.status, oms.IntentStatus.PENDING_CANCEL)
+        oms.record_fill(self.connection, state.intent.intent_id,
+                        "race-execution-1", "1", "40.01", NOW)
+        filled = oms.get_state(self.connection, state.intent.intent_id)
+        self.assertEqual(filled.status, oms.IntentStatus.FILLED)
+        self.assertEqual(filled.filled_quantity, "1")
+        self.assertEqual(filled.average_fill_price, "40.01")
 
 
 if __name__ == "__main__":

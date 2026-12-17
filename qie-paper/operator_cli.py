@@ -502,12 +502,14 @@ def main(argv=None):
                              sort_keys=True, indent=2))
             return 0
         if args.command == "cancel-unfilled":
+            if not PAPER_POLICY_APPROVED:
+                raise ValueError("paper cancellation disabled in research mode")
             credentials = modules["secret_store"].load(
                 secret_path, modules["config"].Credentials,
             )
             with modules["process_lock"].ProcessLock(lock_path):
                 state = modules["execution"].cancel_unfilled_entry(
-                    args.intent_id, modules["config"].execution_config(True, True),
+                    args.intent_id, modules["config"].execution_config(PAPER_POLICY_APPROVED, True),
                     credentials, modules["oms"], modules["alpaca_client"],
                     item.oms, modules["alpaca_client"].urllib_sender, now,
                 )
