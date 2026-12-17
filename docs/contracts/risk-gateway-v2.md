@@ -24,3 +24,19 @@ readiness and C5 broker-backed state. The gateway's research verdict is not a
 paper capability. No paper POST is permitted by this contract.
 
 Entries require LONG and quote age strictly below 10 seconds. Callers may shorten the TTL only.
+
+## QIE-AUD-907 y 610 / continuidad del libro financiero
+
+El operador usa una clave DPAPI exclusiva en QIE/secrets/risk-key.dpapi y una
+cabeza HMAC-SHA256 en QIE/evidence/anchors/risk.head, fuera de QIE/runtime.
+Se firman politica, capital, identidad de libro, cabeza y contador. Solo se permite
+alta con historial vacio. La escritura reemplaza la cabeza bajo BEGIN IMMEDIATE
+antes del COMMIT. Un fallo entre ambas operaciones bloquea la siguiente validacion.
+Los lectores verifican la misma evidencia dentro de su snapshot. La parada escribe
+primero el latch independiente, incluso si la verificacion posterior falla.
+
+Si falta evidencia, hay actividad previa sin ancla o las firmas difieren, detener el
+arranque. Conservar SQLite, WAL, claves y evidencia. Reconciliar ejecuciones,
+posiciones, perdidas y parada con los registros independientes antes de restaurar.
+No regenerar firmas de un historial no verificado ni levantar la parada. Sigue
+pendiente una copia independiente contra rollback simultaneo y la reanudacion firmada.

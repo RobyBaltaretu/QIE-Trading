@@ -5,6 +5,14 @@ La suite local del árbol 421465e suma 543 pruebas y 203 subpruebas correctas.
 Los ejercicios adversariales se ejecutan por separado y todavía encuentran defectos.
 Sin órdenes, datos de la reserva oficial ni cambios en el servicio desplegado.
 
+## Segunda repeticion de E09
+
+[Resultados de los PR #23 y #24](evidence/2026-12-17/E09-after-907.txt).
+FI06 y FI08 pasan. El colector firma cinco respuestas y los datos de la recomendacion.
+El libro de riesgo detecta truncado y reescritura coherente. FI08 solo prueba corrupcion
+binaria del OMS. FI02 falla y FI04 sigue degradado. Las pruebas usan dobles de broker.
+El anclaje local no protege contra restaurar simultaneamente datos y evidencia antiguos.
+
 ## Actualizacion posterior al corte inicial
 
 [Repeticion E09 tras QIE-AUD-913](evidence/2026-12-17/E09-after-913.txt).
@@ -53,7 +61,7 @@ independientes. Los POST y DELETE de los ejercicios usan dobles de prueba.
 1. A2, A4 y A5. Probar paridad de salidas, supervisión continua, reinicio y cierre propio
    con evidencia de posición. Completar liquidación de parciales, costes, FX y valoración
    en tiempo real sin habilitar transporte de órdenes.
-2. A7 a A9. Cerrar T12 y FI06, verificar el aislamiento del panel, proteger la
+2. A7 a A9. Cerrar T12, verificar el aislamiento del panel, proteger la
    cabeza del historial contra reescritura y documentar recuperación. Probar permisos
    vinculados a la operación completa. El marcador de identidad del PR #20 no cubre FI08.
 3. A10. Revisar la procedencia de todos los caminos de certificación tras el recálculo
