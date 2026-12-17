@@ -111,3 +111,12 @@ y filled_avg_price de la orden. El acumulado mas alto prevalece sin sumar ambas
 fuentes. A igualdad de cantidad se exige el mismo precio medio. Un estado filled
 con cantidad parcial sin datos acumulados bloquea readiness hasta reconciliar.
 La primera identidad del broker y su fill se registran en la misma transaccion.
+
+## Cierre propio de investigacion
+
+La observacion de salida debe incluir cantidad de una accion, precio compatible
+con el limite y client_order_id del cierre. Se exige confirmacion anterior al
+cierre de mercado, posicion cero y ninguna orden restante. Si una pata se
+ejecuta despues de emitir la salida, se exige reconciliacion con parada.
+settle_shadow_close persiste solo en shadow_settlements con identificadores
+unicos de ejecucion e intent. No modifica saldos, reservas ni permisos paper.

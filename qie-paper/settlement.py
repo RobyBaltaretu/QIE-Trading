@@ -103,3 +103,53 @@ def settle(runtime, modules, intent_id, evidence, now):
     modules["reservations"].release(runtime.reservations, state.intent.reservation_id,
                                     closed_intent=state.intent)
     return "ALREADY_SETTLED" if prior else "SETTLED"
+
+
+def settle_shadow_close(db, oms, intent_id, evidence, sizing, now):
+    """Account for simulated flat-by fills only. Never mutate paper risk or reservations."""
+    db.execute("BEGIN IMMEDIATE")
+    try:
+        db.execute("""CREATE TABLE IF NOT EXISTS shadow_settlements(
+            execution_id TEXT PRIMARY KEY, intent_id TEXT UNIQUE NOT NULL,
+            evidence_json TEXT NOT NULL, net_eur_minor INTEGER NOT NULL)""")
+        state = oms.get_state(db, intent_id)
+        rows = dict(db.execute(
+            "SELECT action_key,payload FROM shadow_actions WHERE intent_id=? "
+            "AND action_key IN ('exit','confirmed','overdue')", (intent_id,)))
+        if (set(rows) != {"exit", "confirmed"} or state.status.value != "FILLED"
+                or Decimal(state.filled_quantity) != 1 or len(state.bracket_legs) != 2
+                or any(Decimal(leg.filled_quantity) or leg.broker_status not in
+                       {"expired", "canceled", "rejected"} for leg in state.bracket_legs)):
+            raise ValueError("unresolved or competing shadow exit")
+        order, fill = json.loads(rows["exit"]), json.loads(rows["confirmed"])
+        at = dt.datetime.fromisoformat(fill["observed_at"])
+        price = Decimal(fill["exit_fill_price"])
+        if (not isinstance(evidence, Evidence) or not evidence.execution_id
+                or evidence.execution_id != fill["exit_execution_id"]
+                or fill["exit_client_id"] != order["client_order_id"]
+                or fill["symbol"] != state.intent.symbol or order["symbol"] != state.intent.symbol
+                or fill.get("exit_fill_qty") != "1" or order["qty"] != "1" or order["side"] != "sell"
+                or not price.is_finite() or price < Decimal(order["limit_price"])
+                or Decimal(fill["position"]) != 0 or fill["other_open_orders"] != 0
+                or type(evidence.fees_eur_minor) is not int or evidence.fees_eur_minor < 0
+                or Decimal(evidence.position_qty) != 0 or not at <= evidence.observed_at <= now
+                or now - evidence.observed_at > dt.timedelta(seconds=5)):
+            raise ValueError("invalid shadow settlement evidence")
+        fx = sizing._validate_fx(evidence.fx_rate, at)
+        net = int(((price - Decimal(state.average_fill_price)) * fx * 100).to_integral_value(
+            rounding=ROUND_FLOOR)) - evidence.fees_eur_minor
+        detail = json.dumps({"intent": state.intent.intent_hash, "order": order, "fill": fill,
+                             "entry": state.average_fill_price, "fees": evidence.fees_eur_minor,
+                             "fx": str(fx), "fx_hash": evidence.fx_rate.source_hash}, sort_keys=True)
+        record = (evidence.execution_id, intent_id, detail, net)
+        existing = db.execute("SELECT * FROM shadow_settlements WHERE execution_id=? OR intent_id=?",
+                              record[:2]).fetchall()
+        if existing and existing != [record]:
+            raise ValueError("conflicting simulated settlement")
+        if not existing:
+            db.execute("INSERT INTO shadow_settlements VALUES(?,?,?,?)", record)
+        db.execute("COMMIT")
+        return net
+    except Exception:
+        db.execute("ROLLBACK")
+        raise
