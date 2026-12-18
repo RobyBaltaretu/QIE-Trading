@@ -2,7 +2,14 @@
 
 Estado: `RESEARCH_ONLY`. Trading real prohibido. Ninguna orden paper autorizada.
 
-## Etapa 2. B1 en revisión | fix/B1-limit-execution
+## Etapa 2. B2 registro | fix/B2-period-registry
+
+QIE-AUD-303 (registro) y 300 (índice). E03_registry sintético: antes se
+aceptaban 1, 2 y 21. Ahora el alta 2 se rechaza por solapamiento y la 21
+por multiplicidad. El operador solo registra desarrollo. Falta integrar
+el test agregado y la corrección estadística. B3 sigue cerrado.
+
+## Etapa 2. B1 | PR #39
 
 QIE-AUD-306, 101 y 103. E03 manual: toque NO_ENTRY -> 20, apertura favorable
 19,80 -> 20, gap PLAN_INVALID -> STOP 19,30. E01 runaway original queda

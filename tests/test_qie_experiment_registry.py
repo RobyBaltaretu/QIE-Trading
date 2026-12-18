@@ -15,7 +15,7 @@ def spec(experiment_id="exp-1", hypothesis_index=1):
     return registry.ExperimentSpec(
         registry.REGISTRY_SCHEMA, experiment_id, "ORB", "1.0.0",
         hypothesis_index, "0.0025", "a" * 64, "b" * 64,
-        "c" * 64, "d" * 64,
+        "c" * 64, "d" * 64, "2020-01-01", "2020-01-31",
     )
 
 
@@ -54,6 +54,31 @@ class ExperimentRegistryTests(unittest.TestCase):
         registry.evaluate_holdout(self.connection, "exp-1", "e" * 64, NOW)
         with self.assertRaises(registry.RegistryError):
             registry.evaluate_holdout(self.connection, "exp-1", "1" * 64, NOW)
+
+    def test_period_exclusion_across_datasets_and_experiments(self):
+        self.register()
+        with sqlite3.connect(self.path, isolation_level=None) as other:
+            for start, end in (("2020-01-01", "2020-01-31"), ("2020-01-31", "2020-02-20"),
+                               ("2019-12-01", "2020-02-20"), ("2020-01-03", "2020-01-04")):
+                with self.subTest(start=start), self.assertRaisesRegex(registry.RegistryError, "reserved"):
+                    registry.register_experiment(other, spec("alt", 2)._replace(
+                        strategy_id="OTHER", data_hash="f"*64, holdout_start=start, holdout_end=end), NOW)
+            registry.register_experiment(other, spec("alt", 2)._replace(
+                holdout_start="2020-02-01", holdout_end="2020-02-20"), NOW)
+        other.close()
+
+    def test_invalid_period_or_excess_hypotheses(self):
+        for invalid in (spec(hypothesis_index=21), spec()._replace(holdout_start=None),
+                        spec()._replace(holdout_end="2019-01-01"), spec()._replace(holdout_end="20200131")):
+            with self.assertRaises(registry.RegistryError):
+                registry.register_experiment(self.connection, invalid, NOW)
+
+    def test_development_only_cannot_consume_period(self):
+        registry.register_experiment(self.connection, spec()._replace(
+            holdout_start=None, holdout_end=None), NOW)
+        registry.record_fold(self.connection, "exp-1", "f1", "b"*64, NOW)
+        with self.assertRaisesRegex(registry.RegistryError, "no reserved"):
+            registry.evaluate_holdout(self.connection, "exp-1", "e"*64, NOW)
 
     def test_pass_requires_holdout_but_rejection_is_always_recordable(self):
         self.register()

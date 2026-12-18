@@ -42,6 +42,8 @@ class ExperimentSpec(NamedTuple):
     data_hash: str
     code_hash: str
     config_hash: str
+    holdout_start: object = None
+    holdout_end: object = None
 
 
 class ExperimentState(NamedTuple):
@@ -144,8 +146,16 @@ def _validate_spec(spec):
             spec.experiment_id, spec.strategy_id, spec.strategy_version)):
         raise RegistryError("experiment identity is incomplete")
     if (not isinstance(spec.hypothesis_index, int)
-            or isinstance(spec.hypothesis_index, bool) or spec.hypothesis_index < 1):
+            or isinstance(spec.hypothesis_index, bool) or not 1 <= spec.hypothesis_index <= 20):
         raise RegistryError("hypothesis index is invalid")
+    if spec.holdout_start is not None or spec.holdout_end is not None:
+        try:
+            start = datetime.date.fromisoformat(spec.holdout_start)
+            end = datetime.date.fromisoformat(spec.holdout_end)
+        except (ValueError, TypeError) as exc:
+            raise RegistryError("holdout requires two ISO dates") from exc
+        if start > end or start.isoformat() != spec.holdout_start or end.isoformat() != spec.holdout_end:
+            raise RegistryError("invalid holdout period")
     try:
         alpha = Decimal(spec.adjusted_alpha)
     except (InvalidOperation, TypeError) as exc:
@@ -181,11 +191,37 @@ def verify_chain(connection, experiment_id):
     return previous, len(rows)
 
 
+def _check_period(connection, spec):
+    # Caller holds the SQLite write lock. Registration spends the period even
+    # if evaluation crashes or the experiment is subsequently rejected.
+    if spec.holdout_start is None:
+        return
+    ids = connection.execute(
+        "SELECT DISTINCT experiment_id FROM experiment_events").fetchall()
+    for (other_id,) in ids:
+        other = read_state(connection, other_id)
+        if other.spec.holdout_start is None:
+            if other.holdout_metrics_hash is not None:
+                raise RegistryError("legacy holdout has no verifiable period")
+            continue
+        if (spec.holdout_start <= other.spec.holdout_end
+                and other.spec.holdout_start <= spec.holdout_end):
+            raise RegistryError("holdout period already reserved")
+
+
 def _append(connection, experiment_id, event_type, payload, recorded_at):
     recorded_at = _timestamp(recorded_at)
     payload_json = _canonical(payload)
     connection.execute("BEGIN IMMEDIATE")
     try:
+        if event_type == EventType.REGISTERED:
+            _check_period(connection, ExperimentSpec(**payload))
+        else:
+            current = read_state(connection, experiment_id)
+            if current.final_outcome is not None:
+                raise RegistryError("finalized experiment is immutable")
+            if event_type == EventType.FOLD_RECORDED and current.holdout_metrics_hash is not None:
+                raise RegistryError("cannot add folds after holdout")
         previous, unused_count = verify_chain(connection, experiment_id)
         event_hash = _event_hash(
             experiment_id, event_type.value, payload_json, recorded_at, previous,
@@ -277,6 +313,8 @@ def evaluate_holdout(connection, experiment_id, metrics_hash, recorded_at):
     state = read_state(connection, experiment_id)
     if state.final_outcome is not None:
         raise RegistryError("finalized experiment is immutable")
+    if state.spec.holdout_start is None:
+        raise RegistryError("development experiment has no reserved holdout")
     if state.holdout_metrics_hash is not None:
         raise RegistryError("holdout may be evaluated only once")
     if not state.folds:
@@ -298,7 +336,8 @@ def finalize_experiment(connection, experiment_id, outcome, metrics_hash, record
         raise RegistryError("experiment is already finalized")
     if not state.folds or not _is_hash(metrics_hash):
         raise RegistryError("final evidence is incomplete")
-    if outcome == FinalOutcome.QUANT_GATE_PASS and state.holdout_metrics_hash is None:
+    if outcome == FinalOutcome.QUANT_GATE_PASS and (
+            state.holdout_metrics_hash is None or state.spec.holdout_start is None):
         raise RegistryError("quantitative gate pass requires the one-time holdout")
     return _append(connection, experiment_id, EventType.FINALIZED, {
         "outcome": outcome.value, "metrics_hash": metrics_hash,
