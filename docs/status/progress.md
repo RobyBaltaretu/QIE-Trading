@@ -2,7 +2,16 @@
 
 Estado: `RESEARCH_ONLY`. Trading real prohibido. Ninguna orden paper autorizada.
 
-## Etapa 2. D1 acciones corporativas | feat/D1-corporate-actions
+## Etapa 2. E3 | perf/E3-replay-context
+
+QIE-AUD-712. E07_perf.py . 1 --research-only, 25 símbolos, 1.950 barras.
+Antes 43,377 s. Con --reference 62,939 s frente a 1,454 s con reutilización
+en la segunda medición, con otras pruebas concurrentes. Mismo run_hash
+2a5365c76cc0d51fa093f3e4d4b8c720975ba55d4738221e2f5792c9a0c1a066.
+Sin fills en E07. La regresión con fill compara las nueve configuraciones.
+La mejora no se extrapola a ORB v2 ni a datos reales.
+
+## Etapa 2. D1 acciones corporativas | PR #44
 
 Captura de evidencia con paginación y relectura. Verificada con dobles de
 transporte, sin descargas reales. No se aplica ningún ajuste. QIE-AUD-507

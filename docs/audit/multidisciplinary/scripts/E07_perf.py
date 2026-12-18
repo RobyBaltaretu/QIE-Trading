@@ -18,7 +18,10 @@ import importlib.util
 import json
 import os
 import random
-import resource
+try:
+    import resource
+except ImportError:
+    resource = None
 import shutil
 import sys
 import time
@@ -47,6 +50,8 @@ P = {n: load("qie-paper", n) for n in (
 
 
 def rss_mb():
+    if resource is None:
+        return None
     return round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024.0, 1)
 
 
@@ -115,9 +120,11 @@ def bench_research(days):
     modules = {k: R[k] for k in ("alpaca_dataset", "features", "point_in_time", "regime",
                                  "strategies", "backtest", "bootstrap", "quant_metrics")}
     t0 = time.perf_counter()
-    result = R["replay_pipeline"].generate(dataset, metrics, catalysts, "SPY", modules, sessions)
+    result = R["replay_pipeline"].generate(
+        dataset, metrics, catalysts, "SPY", modules, sessions, reuse="--reference" not in sys.argv)
     elapsed = time.perf_counter() - t0
     out["replay_generate_s"] = round(elapsed, 3)
+    out["run_hash"] = result.run_hash
     out["replay_ms_per_symbol_session"] = round(1000 * elapsed / ((len(SYMBOLS) - 1) * days), 2)
     out["outcomes_per_strategy"] = {s.strategy_id: len(s.outcomes) for s in result.base_series}
     out["no_trade_counts"] = dict(result.no_trade_counts)
@@ -206,6 +213,8 @@ if __name__ == "__main__":
         item, dataset, _sessions = bench_research(days)
         print(json.dumps(item))
         report["research"].append(item)
+    if "--research-only" in sys.argv:
+        sys.exit(0)
     report["units"] = bench_units(dataset)
     print(json.dumps(report["units"]))
     report["paper"] = bench_paper()

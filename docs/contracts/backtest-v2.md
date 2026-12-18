@@ -67,3 +67,15 @@ sin prioridad. NO_FILL suma cero solo a la media por señal admitida. COMPLETED
 aporta a ambas medias. execution_metrics reconcilia los tres recuentos, la tasa
 de ejecución y ambas medias (null sin denominador). Un cierre desconocido aborta
 el lote. Regenerar artefactos anteriores. Nada de esto habilita envíos.
+
+## E3. Paridad de replay
+
+generate valida la integridad del dataset una vez antes de recorrer los símbolos.
+La comprobación estructural de sesión descarta su snapshot y no alimenta
+la decisión. Cada observación usa solo el prefijo disponible en ese instante.
+El benchmark tiene una caché local de 256 claves por ejecución, con fecha,
+instante y longitud. Las variantes comparten observaciones de la misma ventana
+y conservan su compatibilidad, especificación y primer candidato por separado.
+Los filtros previos solo descartan condiciones necesarias de las estrategias v1.
+Antes de cambiar esas reglas, comprobar la paridad con generate(reuse=False).
+El hash y todas las filas de ejecución deben coincidir.

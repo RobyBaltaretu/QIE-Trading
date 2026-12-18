@@ -129,10 +129,8 @@ def _benchmark_return(groups, benchmark_symbol, session_date, decision_at, count
                   * Decimal(10_000), "f")
 
 
-def _context(strategy_id, rows, dataset, metric, catalyst, benchmark_symbol,
-             groups, session_close, features_module, point_module, regime_module,
-             strategies_module):
-    count = 4 if strategy_id == "ORB_LONG_V1" else 21
+def _observation(rows, dataset, metric, catalyst, count, benchmark, features_module,
+                 point_module, regime_module):
     if len(rows) < count:
         return None
     window = rows[-count:]
@@ -150,18 +148,31 @@ def _context(strategy_id, rows, dataset, metric, catalyst, benchmark_symbol,
     )
     result = regime_module.classify_regime(regime_module.RegimeObservation(
         window[-1].symbol, decision_at, vector.vector_hash, symbol_return,
-        _benchmark_return(groups, benchmark_symbol, window[-1].event_start.date().isoformat(),
-                          decision_at, count),
+        benchmark(window[-1].event_start.date().isoformat(), decision_at, count),
         values["distance_sma20_bps"], values["realized_vol20_bps"],
         values["relative_volume20"], metric.median_dollar_volume_usd,
         metric.median_spread_bps, catalyst_state, catalyst_at,
     ))
+    return snapshot.bars_hash, vector.vector_hash, result, values["relative_volume20"]
+
+
+def _context(strategy_id, rows, dataset, metric, catalyst, benchmark_symbol,
+             groups, session_close, features_module, point_module, regime_module,
+             strategies_module, observation=None):
+    if observation is None:
+        count = 4 if strategy_id == "ORB_LONG_V1" else 21
+        observation = _observation(
+            rows, dataset, metric, catalyst, count,
+            lambda day, at, n: _benchmark_return(groups, benchmark_symbol, day, at, n),
+            features_module, point_module, regime_module)
+    if observation is None:
+        return None
+    bars_hash, vector_hash, result, volume = observation
     compatibility = regime_module.strategy_compatibility(result, strategy_id)
     return strategies_module.StrategyContext(
-        window[-1].symbol, decision_at, rows[0].event_start,
-        session_close, rows, snapshot.bars_hash, vector.vector_hash, result.result_hash,
-        result.primary.value, compatibility.value, result.catalyst.value,
-        values["relative_volume20"],
+        rows[-1].symbol, rows[-1].available_at, rows[0].event_start,
+        session_close, rows, bars_hash, vector_hash, result.result_hash,
+        result.primary.value, compatibility.value, result.catalyst.value, volume,
     )
 
 
@@ -173,8 +184,87 @@ def _strategy_function(strategy_id, strategies_module):
     }[strategy_id]
 
 
+def _prepare_candidates(dataset, groups, sessions, specs, metrics, catalysts, benchmark_symbol, modules):
+    """Reuse observations only at the same symbol, decision and feature window."""
+    from functools import lru_cache
+
+    @lru_cache(maxsize=256)
+    def benchmark(day, at, count):
+        return _benchmark_return(groups, benchmark_symbol, day, at, count)
+
+    found = {}
+    strategies = modules["strategies"]
+    for (symbol, day), bars in sorted(groups.items(), key=lambda item: item[0][::-1]):
+        metric = metrics.get(symbol)
+        if symbol == benchmark_symbol or metric is None or metric.available_at > bars[0].event_start:
+            continue
+        close = sessions[day][1]
+        cutoff = session_window.from_close(close).entry_cutoff
+        catalyst = catalysts.get((symbol, day))
+        # Validate even bars that cannot produce an entry. The full-session
+        # snapshot is discarded; only the rolling prefix feeds the strategy.
+        _snapshot(symbol, bars, bars[-1].available_at, dataset, modules["point_in_time"])
+        if any(a.available_at > b.available_at for a, b in zip(bars, bars[1:])):
+            raise ReplayPipelineError("non-monotone availability")
+        pending = {key: list(values) for key, values in specs.items()}
+        high = max(Decimal(b.high) for b in bars[:3])
+        weighted = volume = Decimal(0)
+        for index, bar in enumerate(bars):
+            if bars[index].available_at >= cutoff or not any(pending.values()):
+                break
+            current = Decimal(bar.close)
+            amount = Decimal(bar.volume)
+            typical = (Decimal(bar.high) + Decimal(bar.low) + current) / 3
+            weighted += typical * amount
+            volume += amount
+            if index < 3:
+                continue
+            rows = bars[:index + 1]
+            observations = {}
+            vwap = weighted / volume if volume else None
+            for strategy_id, remaining in pending.items():
+                count = 4 if strategy_id == "ORB_LONG_V1" else 21
+                if not remaining or len(rows) < count:
+                    continue
+                # Necessary conditions only, never sufficient for a trade.
+                # Preserve the benchmark availability check even on a miss.
+                benchmark(day, bar.available_at, count)
+                if count == 4 and not any(Decimal(b.volume) for b in rows[-4:]):
+                    raise ReplayPipelineError("zero opening volume")
+                if (index > 3 and strategy_id == "ORB_LONG_V1"
+                        and all(v.opening_minutes == 15 for v in remaining)):
+                    if not (Decimal(rows[-2].close) <= high < current):
+                        continue
+                if count == 21 and not any(Decimal(b.volume) for b in rows[-20:]):
+                    raise ReplayPipelineError("zero rolling volume")
+                if strategy_id == "VWAP_PULLBACK_LONG_V1" and vwap is not None:
+                    if not Decimal(bar.low) <= vwap < current:
+                        continue
+                if strategy_id == "MEAN_REVERSION_LONG_V1" and vwap is not None:
+                    if not Decimal(bar.open) < current < vwap:
+                        continue
+                if count not in observations:
+                    observations[count] = _observation(
+                        rows, dataset, metric, catalyst, count, benchmark, modules["features"],
+                        modules["point_in_time"], modules["regime"])
+                context = _context(
+                    strategy_id, rows, dataset, metric, catalyst, benchmark_symbol, groups,
+                    close, modules["features"], modules["point_in_time"], modules["regime"],
+                    strategies, observations[count])
+                # All variants require compatibility. No incompatible signal
+                # is executable, regardless of its target or deviation.
+                if context.regime_compatibility != "COMPATIBLE":
+                    continue
+                for spec in tuple(remaining):
+                    signal = _strategy_function(strategy_id, strategies)(context, spec)
+                    if signal.status.value == "CANDIDATE" and signal.expires_at <= cutoff:
+                        found[strategy_id, spec, symbol, day] = (signal, bars, day)
+                        remaining.remove(spec)
+    return found
+
+
 def _one_series(dataset, groups, sessions, strategy_id, spec, metrics, catalysts,
-                benchmark_symbol, modules):
+                benchmark_symbol, modules, prepared=None):
     candidates = {}
     records = {}
     config_hash = _hash(spec)
@@ -187,26 +277,29 @@ def _one_series(dataset, groups, sessions, strategy_id, spec, metrics, catalysts
         metric = metrics.get(symbol)
         if metric is None or metric.available_at > session_bars[0].event_start:
             continue
-        candidate = None
-        minimum = 4 if strategy_id == "ORB_LONG_V1" else 21
-        indices = (range(3, len(session_bars)) if minimum == 4
-                   else range(20, len(session_bars)))
-        for index in indices:
-            rows = session_bars[:index + 1]
-            close = sessions[session_date][1]
-            cutoff = session_window.from_close(close).entry_cutoff
-            if rows[-1].available_at >= cutoff:
-                break
-            context = _context(
-                strategy_id, rows, dataset, metric,
-                catalysts.get((symbol, session_date)), benchmark_symbol, groups,
-                close, modules["features"], modules["point_in_time"], modules["regime"],
-                modules["strategies"],
-            )
-            signal = _strategy_function(strategy_id, modules["strategies"])(context, spec)
-            if signal.status.value == "CANDIDATE" and signal.expires_at <= cutoff:
-                candidate = (signal, session_bars, session_date)
-                break
+        if prepared is not None:
+            candidate = prepared.get((strategy_id, spec, symbol, session_date))
+        else:
+            candidate = None
+            minimum = 4 if strategy_id == "ORB_LONG_V1" else 21
+            indices = (range(3, len(session_bars)) if minimum == 4
+                       else range(20, len(session_bars)))
+            for index in indices:
+                rows = session_bars[:index + 1]
+                close = sessions[session_date][1]
+                cutoff = session_window.from_close(close).entry_cutoff
+                if rows[-1].available_at >= cutoff:
+                    break
+                context = _context(
+                    strategy_id, rows, dataset, metric,
+                    catalysts.get((symbol, session_date)), benchmark_symbol, groups,
+                    close, modules["features"], modules["point_in_time"], modules["regime"],
+                    modules["strategies"],
+                )
+                signal = _strategy_function(strategy_id, modules["strategies"])(context, spec)
+                if signal.status.value == "CANDIDATE" and signal.expires_at <= cutoff:
+                    candidate = (signal, session_bars, session_date)
+                    break
         if candidate is None:
             record.update(reason="NO_CANDIDATE")
         else:
@@ -268,7 +361,7 @@ def _one_series(dataset, groups, sessions, strategy_id, spec, metrics, catalysts
 
 
 def generate(dataset, universe_metrics, catalyst_evidence, benchmark_symbol, modules,
-             sessions):
+             sessions, *, reuse=True):
     try:
         modules["alpaca_dataset"].validate_dataset(dataset)
     except Exception as exc:
@@ -315,6 +408,11 @@ def generate(dataset, universe_metrics, catalyst_evidence, benchmark_symbol, mod
             modules["strategies"].MeanReversionSpec(minimum_deviation_bps="18"),
             modules["strategies"].MeanReversionSpec(minimum_deviation_bps="22")),
     }
+    prepared = None
+    if reuse:
+        specs = {key: (base,) + neighbor_specs[key] for key, base in base_specs.items()}
+        prepared = _prepare_candidates(dataset, groups, sessions, specs, metrics, catalysts,
+                                       benchmark_symbol, modules)
     series = []
     counts = []
     executions = []
@@ -322,7 +420,7 @@ def generate(dataset, universe_metrics, catalyst_evidence, benchmark_symbol, mod
     for strategy_id, base_spec in base_specs.items():
         outcomes, rows = _one_series(
             dataset, groups, sessions, strategy_id, base_spec, metrics, catalysts,
-            benchmark_symbol, modules,
+            benchmark_symbol, modules, prepared,
         )
         executions.extend(rows)
         summary = _execution_metrics(rows, strategy_id, "base")
@@ -331,7 +429,7 @@ def generate(dataset, universe_metrics, catalyst_evidence, benchmark_symbol, mod
         for index, variant_spec in enumerate(neighbor_specs[strategy_id], 1):
             variant_outcomes, rows = _one_series(
                 dataset, groups, sessions, strategy_id, variant_spec, metrics, catalysts,
-                benchmark_symbol, modules,
+                benchmark_symbol, modules, prepared,
             )
             executions.extend(rows)
             summaries.append(_execution_metrics(rows, strategy_id, "neighbor-%d" % index))

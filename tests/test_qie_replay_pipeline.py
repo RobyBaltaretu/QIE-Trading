@@ -85,6 +85,44 @@ class ReplayPipelineTests(unittest.TestCase):
             self.assertEqual(row["evaluated"], row["fills"] + row["no_trade"] + row["no_fill"])
         self.assertEqual(result.execution_metrics[0]["fill_rate"], "1")
 
+    def test_optimized_and_reference_full_output_match_with_fill_and_neighbors(self):
+        from unittest.mock import patch
+        day = "2026-11-30"
+        opened = self.sessions[day][0]
+        args = (self.dataset, (pipeline.UniverseMetric("TEST", "50000000", "5", "d"*64, opened),),
+                (pipeline.CatalystEvidence("TEST", day, "NONE", opened, "e"*64),),
+                "SPY", self.modules, self.sessions)
+        reference = pipeline.generate(*args, reuse=False)
+        with patch.object(alpaca_dataset, "validate_dataset", wraps=alpaca_dataset.validate_dataset) as check:
+            optimized = pipeline.generate(*args)
+            check.assert_called_once_with(self.dataset)
+        self.assertEqual(optimized, reference)
+        self.assertEqual(optimized.execution_metrics[0]["fills"], 1)
+        self.assertEqual(len(optimized.executions), 9)
+
+    def test_core_window_and_opening_window_are_isolated(self):
+        import random
+        rng = random.Random(123)
+        day = "2026-11-30"
+        start = self.sessions[day][0]
+        rows = []
+        for symbol in ("SPY", "TEST"):
+            price = 30
+            for i in range(36):
+                o = price
+                price += rng.uniform(-0.15, 0.15)
+                rows.append(adapter.RawAlpacaBar(
+                    symbol, start + datetime.timedelta(minutes=i*5), str(o),
+                    str(max(price, o)+0.05), str(min(price, o)-0.05), str(price),
+                    str(rng.randint(10000, 30000)), 100, str(price)))
+        at = self.dataset.created_at
+        page = adapter.ParsedBarsPage(adapter.ADAPTER_VERSION, "a"*64, at, "b"*64, tuple(rows), None)
+        frozen = alpaca_dataset.build_dataset((page,), self.dataset.availability_model, (), at)
+        args = (frozen, (pipeline.UniverseMetric("TEST", "50000000", "5", "d"*64, start),),
+                (pipeline.CatalystEvidence("TEST", day, "NONE", start, "e"*64),),
+                "SPY", self.modules, {day: (start, start + datetime.timedelta(hours=3))})
+        self.assertEqual(pipeline.generate(*args), pipeline.generate(*args, reuse=False))
+
     def test_runaway_is_recorded_but_never_counted_as_a_fill(self):
         from unittest.mock import patch
         original = strategies.orb_long
