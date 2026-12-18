@@ -42,7 +42,7 @@ def _modules():
     modules.update({name: _load(name, research) for name in (
         "alpaca_minute", "alpaca_fetch", "artifact_io", "sizing", "policy", "ecb_fx",
         "availability_collector", "availability_probe", "availability_store",
-        "alpaca_adapter", "market_clock", "alpaca_calendar",
+        "alpaca_adapter", "market_clock", "alpaca_calendar", "listing_history",
     )})
     modules["risk_gateway"] = _load(
         "gateway", os.path.join(os.path.dirname(HERE), "trader-risk"))
@@ -578,6 +578,14 @@ def main(argv=None):
                       secret_path, modules),
                 daemon=True, name="qie-research-supervisor",
             )
+            directory_observer = threading.Thread(
+                target=modules["research_supervisor"].observe_listings,
+                args=(observer_stop, runtime_root,
+                      os.path.join(os.path.dirname(runtime_root), "evidence"),
+                      secret_path, modules),
+                daemon=True, name="qie-listings",
+            )
+            directory_observer.start()
             observer.start()
             chart_observer.start()
             quote_observer.start()
@@ -613,6 +621,7 @@ def main(argv=None):
                 chart_observer.join(timeout=10)
                 quote_observer.join(timeout=10)
                 research_observer.join(timeout=10)
+                directory_observer.join(timeout=10)
         return 0
     finally:
         modules["runtime"].close_runtime(item)

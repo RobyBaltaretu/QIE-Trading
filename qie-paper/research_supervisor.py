@@ -41,7 +41,8 @@ def _valid_symbol_failures(value):
 
 
 def _write(path, state, now, error_class=None, symbol_failures=None):
-    allowed = {"WAITING_FOR_CALENDAR", "WAITING_FOR_SESSION",
+    allowed = {"LISTINGS_CAPTURED", "LISTINGS_RETRY", "LISTINGS_FAILED",
+               "WAITING_FOR_CALENDAR", "WAITING_FOR_SESSION",
                "WAITING_FOR_CREDENTIALS", "STREAM_ACTIVE", "STREAM_RETRY",
                "AVAILABILITY_ACTIVE", "AVAILABILITY_RETRY", "AVAILABILITY_PAUSED"}
     if (state not in allowed or (symbol_failures is not None and
@@ -377,6 +378,35 @@ def _collect_availability(stop, runtime_root, evidence_root, credentials, module
         except Exception as exc:
             _write(path, "AVAILABILITY_RETRY", datetime.datetime.now(UTC),
                    exc.__class__.__name__, diagnostics())
+
+
+def observe_listings(stop, runtime_root, evidence_root, secret_path, modules, clock=None):
+    """Independent pre-open worker. Never delays streams or sends orders."""
+    clock = clock or (lambda: datetime.datetime.now(UTC))
+    path = os.path.join(runtime_root, "listing-observer.json")
+    history = modules["listing_history"]
+    completed = day = retry_at = None
+    attempts = 0
+    while not stop.is_set():
+        now = _utc(clock())
+        if day != now.date():
+            day, attempts, retry_at = now.date(), 0, now
+        if completed != day and attempts < 3 and now >= retry_at:
+            try:
+                current, upcoming = calendar_window(runtime_root, modules, now)
+                if (current is None and upcoming and upcoming[0].date() == day
+                        and 600 <= (upcoming[0] - now).total_seconds() <= 7200):
+                    attempts += 1
+                    retry_at = now + datetime.timedelta(minutes=15)
+                    if not history.has_day(evidence_root, day):
+                        history.collect(evidence_root, secret_path, modules, clock)
+                    history.as_of(evidence_root, clock(), modules["artifact_io"])
+                    completed = day
+                    _write(path, "LISTINGS_CAPTURED", clock())
+            except Exception as exc:
+                _write(path, "LISTINGS_FAILED" if attempts >= 3 else "LISTINGS_RETRY",
+                       clock(), exc.__class__.__name__)
+        stop.wait(60)
 
 
 def observe_forever(stop, runtime_root, evidence_root, secret_path, modules):
