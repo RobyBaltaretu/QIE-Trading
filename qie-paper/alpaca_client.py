@@ -90,6 +90,13 @@ def calendar_request(start, end):
     )
 
 
+def directory_request(status):
+    if status not in ("active", "inactive"):
+        raise AlpacaClientError("explicit listing status required")
+    return PaperRequest("GET", "/v2/assets", (("asset_class", "us_equity"),
+                                              ("status", status)), None, "GET_DIRECTORY")
+
+
 def asset_request(symbol):
     symbol = str(symbol).strip().upper()
     if not symbol or not symbol.replace(".", "").isalnum():
@@ -120,6 +127,7 @@ def _validate_request(request):
         ("GET", "/v2/account", "GET_ACCOUNT"),
         ("GET", "/v2/clock", "GET_CLOCK"),
         ("GET", "/v2/calendar", "GET_CALENDAR"),
+        ("GET", "/v2/assets", "GET_DIRECTORY"),
         ("GET", "/v2/orders", "GET_ORDERS"),
         ("GET", "/v2/positions", "GET_POSITIONS"),
     }
@@ -137,6 +145,7 @@ def _validate_request(request):
     if request.method != "POST" and request.body is not None:
         raise AlpacaClientError("non-POST request contains a body")
     expected_queries = {
+        "GET_DIRECTORY": {"asset_class", "status"},
         "GET_ORDER_BY_CLIENT_ID": {"client_order_id"},
         "GET_ORDERS": {"status", "nested"},
         "GET_ORDER_BY_ID": {"nested"},
@@ -145,6 +154,8 @@ def _validate_request(request):
     query_keys = {key for key, unused_value in request.query}
     if query_keys != expected_queries.get(request.operation, set()):
         raise AlpacaClientError("paper request query is not allowlisted")
+    if request.operation == "GET_DIRECTORY" and request != directory_request(dict(request.query)["status"]):
+        raise AlpacaClientError("invalid listing query")
     return True
 
 

@@ -225,6 +225,9 @@ def fetch_certification_dataset(symbols, start, end, evidence, dataset_root,
 def main(argv=None):
     parser = argparse.ArgumentParser(description="QIE local research data operator")
     commands = parser.add_subparsers(dest="command", required=True)
+    listings = commands.add_parser("freeze-listings")
+    listings.add_argument("--evidence-root")
+    listings.add_argument("--secret-path")
     actions = commands.add_parser("fetch-corporate-actions")
     actions.add_argument("--symbol", action="append", required=True)
     actions.add_argument("--start", type=datetime.date.fromisoformat, required=True)
@@ -290,7 +293,7 @@ def main(argv=None):
             "bootstrap", "certification", "validation", "experiment_registry",
             "quant_metrics", "quant_orchestrator", "code_provenance", "policy",
             "replay_pipeline", "features", "point_in_time", "regime",
-            "strategies", "backtest",
+            "strategies", "backtest", "listing_history",
         )
     }
     modules.update({
@@ -320,6 +323,19 @@ def main(argv=None):
             connection.close()
         result = {"status": "VERIFIED", "provider": "ECB",
                   "rate": selected.quote_per_base, **artifact}
+    elif args.command == "freeze-listings":
+        client = modules["alpaca_client"]
+        credentials = modules["secret_store"].load(secret_path, modules["config"].Credentials)
+
+        def public_get(url):
+            return modules["alpaca_fetch"].urllib_sender("GET", url, {}, None, 20)
+
+        def assets(status):
+            return client.execute(modules["config"].research_network_config(True), credentials,
+                                  client.directory_request(status), client.urllib_sender, timeout_seconds=30)
+
+        result = modules["listing_history"].freeze(
+            evidence_root, public_get, assets, now_fn, modules["artifact_io"])
     elif args.command == "fetch-corporate-actions":
         channel = modules["corporate_actions"]
         symbols = tuple(s.strip().upper() for s in args.symbol)
