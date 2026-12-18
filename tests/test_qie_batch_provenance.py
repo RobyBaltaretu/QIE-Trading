@@ -27,7 +27,7 @@ class BatchProvenanceTests(unittest.TestCase):
             series = NS(strategy_id="TEST", regime="TEST", outcomes=(trade,),
                         neighboring_variants=())
             pipeline = Mock(return_value=NS(base_series=(series,), run_hash="b"*64,
-                                           no_trade_counts=(), skipped_session_groups=()))
+                                           executions=(), execution_metrics=(), no_trade_counts=(), skipped_session_groups=()))
             modules = dict(code_provenance=NS(snapshot=lambda root: NS(code_hash="c"*64)),
                            dataset_store=NS(verify_bundle=lambda path: {"manifest_hash": "d"*64},
                                             load_bundle=lambda *args: dataset),

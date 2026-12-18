@@ -19,7 +19,9 @@ UTC = datetime.timezone.utc
 
 def raw(symbol, start, index, close):
     opened = start + datetime.timedelta(minutes=5 * index)
-    if symbol == "TEST" and index == 3:
+    if symbol == "TEST" and index == 0:
+        high, low, opened_price = "10.001", "9.20", close
+    elif symbol == "TEST" and index == 3:
         high, low, opened_price = "10.013", "10.001", "10.002"
     elif symbol == "TEST" and index == 5:
         high, low, opened_price = "10.040", "10.010", "10.012"
@@ -78,6 +80,32 @@ class ReplayPipelineTests(unittest.TestCase):
         self.assertEqual(by_strategy["ORB_LONG_V1"].outcomes[0].session_id,
                          "2026-11-30")
         self.assertEqual(len(result.run_hash), 64)
+        self.assertEqual(len(result.executions), 9)
+        for row in result.execution_metrics:
+            self.assertEqual(row["evaluated"], row["fills"] + row["no_trade"] + row["no_fill"])
+        self.assertEqual(result.execution_metrics[0]["fill_rate"], "1")
+
+    def test_runaway_is_recorded_but_never_counted_as_a_fill(self):
+        from unittest.mock import patch
+        original = strategies.orb_long
+
+        def runaway(context, spec):
+            signal = original(context, spec)
+            if signal.status.value == "CANDIDATE":
+                return signal._replace(entry_price="9.99")
+            return signal
+
+        with patch.object(strategies, "orb_long", runaway):
+            result = pipeline.generate(
+                self.dataset, (pipeline.UniverseMetric("TEST", "50000000", "5", "d" * 64,
+                                                       self.sessions["2026-11-30"][0]),),
+                (pipeline.CatalystEvidence("TEST", "2026-11-30", "NONE",
+                                           self.sessions["2026-11-30"][0], "e" * 64),),
+                "SPY", self.modules, self.sessions)
+        self.assertEqual(result.executions[0]["status"], "NO_FILL")
+        self.assertEqual(result.execution_metrics[0]["mean_r_per_signal"], "0")
+        self.assertIsNone(result.execution_metrics[0]["mean_r_per_trade"])
+        self.assertEqual(result.base_series[0].outcomes, ())
 
     def test_late_candidate_is_ineligible_under_same_paper_window(self):
         day = "2026-11-30"

@@ -56,6 +56,8 @@ def scenario(kind):
         h, l = max(o, c) + 0.005, min(o, c) - 0.005
         rows.append(("%.3f" % o, "%.3f" % h, "%.3f" % l, "%.3f" % c, "12000"))
         price = c
+    if kind.endswith("_wide"):
+        rows[0] = ("10.00", "10.05", "9.20", "10.00", "10000")
     return rows
 
 
@@ -103,6 +105,7 @@ def run(kind):
         print("  %-24s outcomes=%d" % (series.strategy_id, len(series.outcomes)),
               [o.net_r for o in series.outcomes])
     print("  no_trade_counts:", out.no_trade_counts)
+    print("  ORB:", out.execution_metrics[0], out.executions[0]["reason"])
     for plan, res, held in calls:
         if plan.signal_id and res is not None:
             hm = lambda t: t.astimezone(UTC).strftime("%H:%M:%S") if t else None
@@ -120,3 +123,4 @@ def run(kind):
 if __name__ == "__main__":
     run("pullback_then_trend")
     run("runaway")
+    run("runaway_wide")

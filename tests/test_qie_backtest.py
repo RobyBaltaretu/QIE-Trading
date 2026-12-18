@@ -108,6 +108,34 @@ class ReplayValidation(unittest.TestCase):
 
 
 class DeterministicExecution(unittest.TestCase):
+    def test_limit_touch_and_ambiguous_high(self):
+        for opening, low, close, reason in (
+                (101, 100, 101, "FLAT_BY"), (101, 100, 102, "TARGET"),
+                (101, 99, 102, "STOP"), (98, 97, 101, "STOP"),
+                (99.9, 99.8, 101, "TARGET"), (101, 100.01, 101, "NO_ENTRY")):
+            with self.subTest(opening=opening, low=low):
+                bars = tuple(bar(i, open=opening, high=103, low=low, close=close)
+                             if i == 2 else bar(i) for i in range(6))
+                p = plan(entry_limit="100", entry_valid_until=bars[2].event_end)
+                result = backtest.simulate_trade(p, dataset(bars), COSTS, ASSUMPTIONS)
+                self.assertEqual(result.reason.value, reason)
+                if reason != "NO_ENTRY":
+                    self.assertEqual(result.entry_reference, 100)
+                if opening == 98:
+                    self.assertEqual(result.exit_reference, 98)
+
+    def test_one_share_tick_spread_and_fees(self):
+        def cost(spread):
+            return backtest._cost_breakdown(Decimal("8.76"), Decimal("8.64"),
+                                            Decimal(1), backtest.measured_costs(spread))
+        cheap = cost("1")
+        self.assertEqual(cheap.spread, Decimal("0.01"))
+        self.assertEqual(cheap.regulatory, Decimal("0.01"))
+        self.assertGreaterEqual(cheap.total / Decimal("0.12"), Decimal("0.25"))
+        self.assertGreater(cost("30").total, cheap.total)
+        with self.assertRaises(backtest.BacktestError):
+            cost("NaN")
+
     def test_cheap_stock_does_not_scale_to_multiple_shares(self):
         bars = tuple(bar(i, open=10, low=9.99, high=10.05, close=10) for i in range(6))
         signal = plan(stop_price="9.90", target_price="10.20", entry_limit="10", max_notional_quote="60")
