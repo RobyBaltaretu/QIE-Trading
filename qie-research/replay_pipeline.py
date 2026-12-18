@@ -195,7 +195,7 @@ def _prepare_candidates(dataset, groups, sessions, specs, metrics, catalysts, be
     found = {}
     strategies = modules["strategies"]
     for (symbol, day), bars in sorted(groups.items(), key=lambda item: item[0][::-1]):
-        metric = metrics.get(symbol)
+        metric = metrics.get((symbol, day))
         if symbol == benchmark_symbol or metric is None or metric.available_at > bars[0].event_start:
             continue
         close = sessions[day][1]
@@ -274,7 +274,13 @@ def _one_series(dataset, groups, sessions, strategy_id, spec, metrics, catalysts
         record = dict(strategy_id=strategy_id, config_hash=config_hash, symbol=symbol,
                       session=session_date, status="NO_TRADE", reason="METRIC_UNAVAILABLE")
         records[symbol, session_date] = record
-        metric = metrics.get(symbol)
+        metric = metrics.get((symbol, session_date))
+        screen = metrics.get((None, session_date))
+        if screen is not None:
+            record["selection_hash"] = screen.snapshot_hash
+            if metric is None:
+                record.update(reason="UNIVERSE_EXCLUDED",
+                              exclusions=dict(screen.exclusions)[symbol])
         if metric is None or metric.available_at > session_bars[0].event_start:
             continue
         if prepared is not None:
@@ -313,7 +319,13 @@ def _one_series(dataset, groups, sessions, strategy_id, spec, metrics, catalysts
     for signal, session_bars, session_date in candidates.values():
         record = records[signal.symbol, session_date]
         bt = modules["backtest"]
-        metric = metrics[signal.symbol]
+        metric = metrics[signal.symbol, session_date]
+        screen = metrics.get((None, session_date))
+        if screen is not None and not (
+                Decimal(str(modules["policy"].DEFAULT_POLICY.universe.min_price_usd))
+                <= Decimal(signal.entry_price) <= Decimal(screen.ceiling_usd)):
+            record.update(reason="ENTRY_PRICE_OUTSIDE_UNIVERSE")
+            continue
         costs = bt.measured_costs(metric.median_spread_bps)
         entry, stop = Decimal(signal.entry_price), Decimal(signal.stop_price)
         if entry <= stop:
@@ -361,7 +373,7 @@ def _one_series(dataset, groups, sessions, strategy_id, spec, metrics, catalysts
 
 
 def generate(dataset, universe_metrics, catalyst_evidence, benchmark_symbol, modules,
-             sessions, *, reuse=True):
+             sessions, *, reuse=True, daily=None):
     try:
         modules["alpaca_dataset"].validate_dataset(dataset)
     except Exception as exc:
@@ -369,10 +381,13 @@ def generate(dataset, universe_metrics, catalyst_evidence, benchmark_symbol, mod
     if not dataset.certification_eligible:
         raise ReplayPipelineError("pipeline requires a certification-eligible dataset")
     universe_metrics, catalyst_evidence = tuple(universe_metrics), tuple(catalyst_evidence)
+    # Static metrics are retained only for isolated audit fixtures.
+    if daily is not None and (universe_metrics or not daily):
+        raise ReplayPipelineError("ambiguous or missing daily universe")
     metrics = {item.symbol: item for item in universe_metrics}
     catalysts = {(item.symbol, item.session_date): item for item in catalyst_evidence}
     if (len(metrics) != len(universe_metrics) or len(catalysts) != len(catalyst_evidence)
-            or not metrics or not sessions or benchmark_symbol not in dataset.symbols
+            or (daily is None and not metrics) or not sessions or benchmark_symbol not in dataset.symbols
             or any(not _is_hash(item.source_hash) for item in metrics.values())
             or any(not _is_hash(item.source_hash) for item in catalysts.values())
             or any(not isinstance(item.available_at, datetime.datetime)
@@ -393,6 +408,24 @@ def generate(dataset, universe_metrics, catalyst_evidence, benchmark_symbol, mod
     skipped_session_groups = len(source_groups) - len(groups)
     if not any(symbol != benchmark_symbol for symbol, unused_date in groups):
         raise ReplayPipelineError("no complete regular sessions for the benchmark and candidates")
+    if daily is None:
+        metrics = {key: metrics[key[0]] for key in groups if key[0] in metrics}
+    else:
+        metrics = {}
+        if set(daily) != {day for _, day in source_groups}:
+            raise ReplayPipelineError("daily universe coverage mismatch")
+        for day, screen in daily.items():
+            if screen.created_at != sessions[day][0] or not _is_hash(screen.fx_source_hash):
+                raise ReplayPipelineError("daily universe provenance mismatch")
+            expected = set(dataset.symbols) - {benchmark_symbol}
+            if ({s for s, d in groups if d == day} != set(dataset.symbols)
+                    or set(screen.symbols) | set(dict(screen.exclusions)) != expected):
+                raise ReplayPipelineError("incomplete daily candidate or benchmark data")
+            metrics[None, day] = screen
+            for asset, row in screen.included:
+                metrics[asset.symbol, day] = UniverseMetric(
+                    asset.symbol, row.median_dollar_volume_usd, row.median_spread_bps,
+                    row.dataset_hash, screen.created_at)
     base_specs = {
         "ORB_LONG_V1": modules["strategies"].OrbSpec(),
         "VWAP_PULLBACK_LONG_V1": modules["strategies"].VwapPullbackSpec(),

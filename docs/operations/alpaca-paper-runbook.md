@@ -67,11 +67,13 @@ sharing any market data beyond the owner.
    threshold is diagnostic and never opens a trading gate.
 4. Freeze the eligible bundle with `fetch-historical-certified`. Generate the
    batch with `pipeline-generate-batch` using the bundle, registered calendar,
-   universe metrics and catalyst evidence. Include a UTC `available_at` and a
+   daily liquidity and catalyst evidence. Include a UTC `available_at` and a
    source hash for each universe and catalyst row, including a reported absence
    of a catalyst. An unobserved catalyst is unknown. Run `quant-evaluate-batch`
    with --input pointing to the v2 output and the same --dataset-dir,
-   --calendar-evidence, --universe-evidence, --catalyst-evidence and --benchmark.
+   --calendar-evidence, --universe-evidence, --fx-evidence, --evidence-root,
+   --catalyst-evidence and --benchmark. Use the same listing index for both runs.
+   See [daily evidence](../contracts/daily-universe-v1.md) for the required history.
    Use only development bundles. The CLI regenerates all series. Automatic
    holdout evaluation is disabled pending approval of the B3 protocol.
 
