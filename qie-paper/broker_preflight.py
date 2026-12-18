@@ -65,6 +65,7 @@ def collect(release, credentials, config, data_health, local_positions,
             len(local_positions), inventory.broker_position_count,
             inventory.positions_match, kill_switch,
         ),
+        quantity=release.quantity,
     )
     if signing_key is None:
         return preflight_module.evaluate_preflight(item, clock(), preview_only)

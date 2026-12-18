@@ -92,7 +92,7 @@ def ready_report(item, at=NOW):
         preflight.AssetSnapshot("TEST", True, True, True, "us_equity", at, "2" * 64),
         preflight.ClockSnapshot(True, at, at + datetime.timedelta(hours=1), "3" * 64),
         preflight.DataHealth("IEX", True, 0, at, 5, "4" * 64),
-        preflight.LocalBrokerState(0, 0, 0, 0, True, False),
+        preflight.LocalBrokerState(0, 0, 0, 0, True, False), quantity=item.quantity,
     ), at, False, item, tuple(ch * 64 for ch in "12345"), PERMIT_KEY)
 
 
@@ -713,7 +713,7 @@ def fi14_preflight_negative():
         b = dict(base); b.update(over)
         return preflight.evaluate_preflight(preflight.PreflightInput(
             item.recommendation_hash, "READY_FOR_OWNER_PAPER_APPROVAL", "TEST", item.expires_at, "40",
-            True, True, b["account"], b["asset"], b["clock"], b["data"], b["broker"]), NOW)
+            True, True, b["account"], b["asset"], b["clock"], b["data"], b["broker"], quantity="1"), NOW)
     inv = snapshots.parse_inventory([], [{"symbol": "TEST", "qty": "1"}], ())
     cases = {
         "ws_disconnected": run(data=base["data"]._replace(stream_connected=False)),

@@ -14,9 +14,14 @@ Status: implemented locally; empirical evidence remains pending.
   at around 16:00 CET. See
   <https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html>.
 - Universe selection is deterministic. A symbol must pass the approved active,
-  tradable, fractionable, exchange, history, price, dollar-volume and spread
+  tradable, exchange, history, price, dollar-volume and spread
   gates. Leveraged and inverse products are excluded. Ranking is median dollar
   volume descending, median spread ascending, then symbol.
+- ADR-0007 retains the mandatory boolean fractionable in broker evidence.
+  False is eligible for the sole supported quantity of one whole share.
+  Rebuild selection under the new policy hash. Paper preflight v3 requires
+  explicit quantity, binds it to the release and rejects v2 attestations.
+  All other quantities return ONE_SHARE_LIMIT or fail input validation.
 - Bar availability is not inferred from documentation. The collector must start
   no later than the end of the target five-minute bar, observe at least one
   absence, then the first presence with a polling gap no greater than ten

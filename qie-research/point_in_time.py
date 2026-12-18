@@ -279,6 +279,10 @@ def select_universe(candidates, decision_at, universe_policy):
     for candidate in candidates:
         if not isinstance(candidate, UniverseCandidate):
             raise PointInTimeError(DataReason.SCHEMA_INVALID, "universe candidate type is invalid")
+        if not all(type(flag) is bool for flag in (
+                candidate.active, candidate.tradable, candidate.fractionable,
+                candidate.leveraged_or_inverse, candidate.corporate_action_clear)):
+            raise PointInTimeError(DataReason.SCHEMA_INVALID, "invalid asset flags")
         symbol = str(candidate.symbol).strip().upper()
         if not symbol or symbol in symbols:
             raise PointInTimeError(DataReason.DUPLICATE_DATA, "candidate symbol is missing or duplicate")

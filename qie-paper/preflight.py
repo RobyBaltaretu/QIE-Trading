@@ -18,7 +18,7 @@ session_window = importlib.util.module_from_spec(_window_spec)
 _window_spec.loader.exec_module(session_window)
 
 
-PREFLIGHT_SCHEMA = "qie.paper-preflight.v2"
+PREFLIGHT_SCHEMA = "qie.paper-preflight.v3"
 
 
 class PreflightError(ValueError):
@@ -89,6 +89,7 @@ class PreflightInput(NamedTuple):
     clock: ClockSnapshot
     data_health: DataHealth
     broker_state: LocalBrokerState
+    quantity: str
 
 
 class PreflightReport(NamedTuple):
@@ -195,7 +196,8 @@ def evaluate_preflight(item, now, preview_only=False):
         (0 <= (now - account_at).total_seconds() <= 30, "ACCOUNT_SNAPSHOT_STALE"),
         (buying_power >= expected_notional > 0, "BUYING_POWER_INSUFFICIENT"),
         (item.asset.symbol.strip().upper() == item.symbol.strip().upper(), "ASSET_SYMBOL_MISMATCH"),
-        (item.asset.active and item.asset.tradable and item.asset.fractionable
+        (_decimal(item.quantity, "quantity") == 1, "ONE_SHARE_LIMIT"),
+        (item.asset.active and item.asset.tradable
          and item.asset.asset_class == "us_equity", "ASSET_NOT_ELIGIBLE"),
         (0 <= (now - asset_at).total_seconds() <= 300, "ASSET_SNAPSHOT_STALE"),
         (item.clock.is_open and next_close > expires, "MARKET_NOT_OPEN_THROUGH_EXPIRY"),
@@ -229,7 +231,7 @@ def evaluate_preflight(item, now, preview_only=False):
 def _mac(report, key):
     if not isinstance(key, bytes) or len(key) < 32:
         raise PreflightError("preflight authentication key required")
-    derived = hmac.digest(key, b"QIE/preflight/v2", "sha256")
+    derived = hmac.digest(key, b"QIE/preflight/v3", "sha256")
     return hmac.digest(derived, _hash(report._replace(signature="")).encode("ascii"),
                        "sha256").hex()
 
@@ -242,6 +244,7 @@ def attest(item, now, preview_only, release, response_hashes, key):
             or item.recommendation_hash != release.recommendation_hash
             or item.symbol != release.symbol or item.expires_at != release.expires_at
             or item.recommendation_status != release.status
+            or item.quantity != release.quantity
             or _decimal(item.expected_notional_usd, "notional") !=
             _decimal(release.entry_price, "entry") * _decimal(release.quantity, "quantity")):
         raise PreflightError("preflight evidence does not match release")

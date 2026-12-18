@@ -68,6 +68,31 @@ class BrokerPreflightTests(unittest.TestCase):
             with self.assertRaises(preflight.PreflightError):
                 preflight.validate_report(changed, candidate, key)
 
+    def test_non_fractionable_evidence_and_signed_one_share_limit(self):
+        def sender(*args):
+            result = self.sender(*args)
+            if args[1].endswith("/v2/assets/TEST"):
+                return client.HttpResponse(200, json.dumps(dict(
+                    symbol="TEST", status="active", tradable=True, fractionable=False,
+                    **{"class": "us_equity"})).encode(), {})
+            return result
+        for qty, price in (("1", "40"), ("2", "20"), ("0.5", "80")):
+            item = release()._replace(quantity=qty, entry_price=price)
+            report = broker.collect(
+                item, self.credentials, config.DEFAULT_CONFIG._replace(
+                    mode="PAPER", network_enabled=True, owner_paper_authorized=True),
+                self.data_health, (), 0, False, NOW, sender, client, snapshots,
+                preflight, signing_key=PERMIT_KEY)
+            self.assertTrue(preflight.validate_report(report, item, PERMIT_KEY))
+            self.assertEqual(report.status == preflight.PreflightStatus.READY, qty == "1")
+            if qty != "1":
+                self.assertEqual(report.reasons, ("ONE_SHARE_LIMIT",))
+                with self.assertRaises(preflight.PreflightError):
+                    preflight.validate_report(report, release(), PERMIT_KEY)
+            with self.assertRaises(preflight.PreflightError):
+                preflight.validate_report(report._replace(schema_version="qie.paper-preflight.v2"),
+                                          item, PERMIT_KEY)
+
     def test_real_get_composition_is_ready_only_with_execution_authorized(self):
         report = broker.collect(
             release(), self.credentials, config.DEFAULT_CONFIG._replace(mode="PAPER", network_enabled=True, owner_paper_authorized=True),

@@ -118,7 +118,7 @@ def _select(assets, liquidity, policy, created_at, ceiling, fx_source, observed_
             reasons.append("ASSET_CLASS")
         if asset.exchange not in {"NYSE", "NASDAQ", "ARCA", "AMEX", "BATS"}:
             reasons.append("EXCHANGE")
-        if not asset.active or not asset.tradable or not asset.fractionable:
+        if not asset.active or not asset.tradable or (policy.require_fractionable and not asset.fractionable):
             reasons.append("BROKER_FLAGS")
         if asset.leveraged_or_inverse:
             reasons.append("LEVERAGED_OR_INVERSE")

@@ -34,6 +34,14 @@ class SnapshotTests(unittest.TestCase):
         inventory = snapshots.parse_inventory([], [{"symbol": "TEST", "qty": "1"}], (("TEST", "1"),))
         self.assertTrue(inventory.positions_match)
 
+    def test_fractionable_is_required_evidence_even_for_whole_shares(self):
+        payload = {"symbol": "TEST", "status": "active", "class": "us_equity", "tradable": True}
+        for row in (payload, dict(payload, fractionable="false"), dict(payload, fractionable=0)):
+            with self.assertRaises(snapshots.SnapshotError):
+                snapshots.parse_asset(row, NOW, "b" * 64)
+        self.assertIs(snapshots.parse_asset(dict(payload, fractionable=False),
+                                            NOW, "b" * 64).fractionable, False)
+
     def test_inventory_mismatch_and_invalid_payloads_fail_or_flag(self):
         inventory = snapshots.parse_inventory([], [{"symbol": "TEST", "qty": "1"}], ())
         self.assertFalse(inventory.positions_match)

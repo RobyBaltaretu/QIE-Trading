@@ -2,13 +2,23 @@
 
 Estado: `RESEARCH_ONLY`. Trading real prohibido. Ninguna orden paper autorizada.
 
-## Etapa 2. B4 paridad de filtros | fix/B4-point-in-time-parity
+## Etapa 2. B4 ADR-0007 | fix/B4-adr0007-whole-share
+
+Aprobación escrita 18/12/2026. QIE-AUD-215 y QIE-AUD-1009 corregidos.
+Selección sintética regenerada. Antes TEST excluido y ASSET_NOT_ELIGIBLE,
+después TEST incluido y preflight válido para una acción con evidencia
+sintética. Sin modificación del universo operativo. El preflight v3 exige
+cantidad explícita. E02 I permanece en 0 de 8 sobre el tope. E04 mantiene
+ocho etiquetas DEFECTO y E09 conserva FI-02 FAIL y FI-14 PASS. Pendiente
+la integración con liquidez diaria y replay. Sin órdenes ni holdout.
+
+## Etapa 2. B4 paridad de filtros | PR #50
 
 QIE-AUD-106 y 202 parciales. El selector auxiliar point_in_time aceptaba
 60,01 USD y spread cero. Caso sintético HIGH, ZERO, EDGE antes, solo EDGE
 después. E02 I sigue en 0 de 8 por encima del tope porque llama a universe.
 Este selector auxiliar solo aparece en pruebas. La conexión diaria con
-replay y FX sigue pendiente. ADR-0007 permanece en propuesta.
+replay y FX sigue pendiente. ADR-0007 estaba entonces en propuesta.
 
 ## Etapa 2. D2 observación diaria | PR #49
 
@@ -26,7 +36,7 @@ QIE-AUD-106 y 202 parciales. E02 caso I actualizado a ADR-0006, antes 22
 de 25 por encima de 60 USD, después 0 de 8. El filtro por sesión valida FX
 y hora de observación. Pendiente integrarlo con liquidez diaria y replay.
 [ADR-0007](../adr/0007-whole-share-eligibility.md) propuesto para 215 y
-1009. El requisito de fraccionabilidad del ADR-0003 sigue activo.
+1009. Requisito de ADR-0003 modificado después por ADR-0007.
 
 ## Etapa 2. D2 directorios | PR #47
 

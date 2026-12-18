@@ -24,13 +24,24 @@ def input_value(**overrides):
         "symbol": "TEST", "expires_at": NOW + datetime.timedelta(minutes=5),
         "expected_notional_usd": "40", "credentials_present": True,
         "execution_config_valid": True, "account": account, "asset": asset,
-        "clock": clock, "data_health": data, "broker_state": state,
+        "clock": clock, "data_health": data, "broker_state": state, "quantity": "1",
     }
     values.update(overrides)
     return preflight.PreflightInput(**values)
 
 
 class PreflightTests(unittest.TestCase):
+    def test_whole_share_only_regardless_of_fractionability(self):
+        for flag in (True, False):
+            asset = input_value().asset._replace(fractionable=flag)
+            check = preflight.evaluate_preflight
+            self.assertEqual(check(input_value(asset=asset), NOW).status, preflight.PreflightStatus.READY)
+            for qty in ("0", "0.5", "2", "1.0000000000000001"):
+                self.assertIn("ONE_SHARE_LIMIT", check(input_value(asset=asset, quantity=qty), NOW).reasons)
+            for field in ("active", "tradable"):
+                bad = asset._replace(**{field: False})
+                self.assertIn("ASSET_NOT_ELIGIBLE", check(input_value(asset=bad), NOW).reasons)
+
     def test_entry_cannot_outlive_calendar_cutoff(self):
         for close in (NOW.replace(hour=21), NOW.replace(hour=18)):
             at = close - datetime.timedelta(minutes=16)

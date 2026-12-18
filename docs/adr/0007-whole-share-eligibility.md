@@ -1,16 +1,20 @@
 # ADR-0007 | Elegibilidad con una acción entera
 
-Estado propuesto. Pendiente de aprobación escrita. No modifica la política vigente.
+Aprobado por escrito por el propietario el 18 de diciembre de 2026.
+Respuesta «Si, apruebo» a la propuesta explícita ADR-0007. Corresponde
+a la propuesta ADR-022 de Central Brain. Modifica únicamente la exigencia
+de fraccionabilidad del ADR-0003.
 
-ADR-0003 exige fractionable y el mandato B4 solicita retirar ese requisito.
-ADR-0004 y ADR-0006 limitan cada orden a una acción entera. Se propone que
-fractionable=false deje de excluir un activo solo cuando la cantidad sea
-exactamente una acción entera. Conservar el campo en la evidencia del broker.
+QIE evalúa una sola acción entera según ADR-0004 y ADR-0006. Un activo
+activo y negociable con fractionable=false puede superar este filtro.
+El indicador booleano del broker sigue siendo obligatorio en la selección
+y el preflight. Una cantidad distinta de uno bloquea incluso si el activo
+es fraccionable. Cualquier otro modo requiere una nueva decisión.
 
-Aplicar conjuntamente en policy, universe, preflight y validación de snapshots.
-Antes de activar, verificar que una acción de activo activo y negociable con
-fractionable=false pasa exclusivamente este filtro, que cantidades distintas
-de uno y activos no negociables siguen bloqueados y que no cambian riesgo,
-capital, precio máximo, universo autorizado ni permisos. Regenerar evidencia
-de selección tras aprobar. Revertir al filtro anterior ante discrepancias.
-Sin autorización de ampliación del universo, paper ni live.
+Regenerar la selección con la política actual. El hash de política cambia.
+Los informes firmados v2 no son válidos en el preflight v3, que vincula la
+cantidad a la recomendación. Ante discrepancias, bloquear y volver a
+seleccionar con el requisito anterior. No sustituir evidencias históricas.
+
+Se mantienen 500 EUR simulados, 60 USD por acción y los demás límites.
+No autoriza ampliar el universo, evaluar el holdout ni enviar órdenes.
