@@ -215,6 +215,12 @@ def fetch_certification_dataset(symbols, start, end, evidence, dataset_root,
 def main(argv=None):
     parser = argparse.ArgumentParser(description="QIE local research data operator")
     commands = parser.add_subparsers(dest="command", required=True)
+    actions = commands.add_parser("fetch-corporate-actions")
+    actions.add_argument("--symbol", action="append", required=True)
+    actions.add_argument("--start", type=datetime.date.fromisoformat, required=True)
+    actions.add_argument("--end", type=datetime.date.fromisoformat, required=True)
+    actions.add_argument("--evidence-root")
+    actions.add_argument("--secret-path")
     fetch = commands.add_parser("fetch-historical-unverified")
     fetch.add_argument("--symbol", action="append", required=True)
     fetch.add_argument("--start", required=True)
@@ -269,7 +275,7 @@ def main(argv=None):
         name: _load("qie-research", name) for name in (
             "alpaca_adapter", "alpaca_fetch", "alpaca_dataset", "dataset_store",
             "availability_probe", "availability_collector", "availability_store",
-            "artifact_io", "ecb_fx", "alpaca_calendar", "market_clock",
+            "artifact_io", "ecb_fx", "alpaca_calendar", "market_clock", "corporate_actions",
             "bootstrap", "certification", "validation", "experiment_registry",
             "quant_metrics", "quant_orchestrator", "code_provenance", "policy",
             "replay_pipeline", "features", "point_in_time", "regime",
@@ -303,6 +309,19 @@ def main(argv=None):
             connection.close()
         result = {"status": "VERIFIED", "provider": "ECB",
                   "rate": selected.quote_per_base, **artifact}
+    elif args.command == "fetch-corporate-actions":
+        channel = modules["corporate_actions"]
+        symbols = tuple(s.strip().upper() for s in args.symbol)
+        channel.query(symbols, args.start, args.end)
+        credentials = modules["secret_store"].load(secret_path, modules["config"].Credentials)
+
+        def get_actions(url):
+            return modules["alpaca_fetch"].urllib_sender(
+                "GET", url, credentials.headers(), None, 15)
+
+        saved = channel.capture(evidence_root, symbols, args.start, args.end, get_actions,
+                                now_fn, modules["artifact_io"])
+        result = {"status": "RESEARCH_ONLY", "certification_eligible": False, **saved}
     elif args.command == "fetch-calendar":
         credentials = modules["secret_store"].load(
             secret_path, modules["config"].Credentials,
