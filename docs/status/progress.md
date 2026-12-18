@@ -2,7 +2,14 @@
 
 Estado: `RESEARCH_ONLY`. Trading real prohibido. Ninguna orden paper autorizada.
 
-## Etapa 2. E3 | perf/E3-replay-context
+## Etapa 2. D1 particiones de minuto | feat/D1-columnar-minutes
+
+D1 añade --minute-feed a fetch-historical-unverified. Archivos por símbolo y
+día UTC con columnas independientes, digest y reconstrucción desde páginas.
+Dos símbolos por dos días sintéticos, lectura selectiva y rechazo de alteración.
+No se ha medido aún el rendimiento multianual. QIE-AUD-507 sigue abierto.
+
+## Etapa 2. E3 | PR #45
 
 QIE-AUD-712. E07_perf.py . 1 --research-only, 25 símbolos, 1.950 barras.
 Antes 43,377 s. Con --reference 62,939 s frente a 1,454 s con reutilización
@@ -22,8 +29,7 @@ sigue abierto. Falta contrastar disponibilidad histórica y unir por entidad.
 QIE-AUD-502. E05 incomplete_bar_vs_retrieved_at pasa de FAIL a PASS.
 Los datos descargados a las 14:32 no acreditan el cierre de las 14:35.
 [Contrato de histórico de minuto](../contracts/alpaca-minute-history-v2.md).
-QIE-AUD-507 parcial. Pendientes particiones columnares,
-E3, evidencia de disponibilidad y conexión a ORB v2. La comprobación de FX de
+QIE-AUD-507 parcial. Pendientes evidencia de disponibilidad y conexión a ORB v2. La comprobación de FX de
 E05 encuentra la excepción de antigüedad y los huecos de stream siguen en C2.
 
 ## Etapa 2. X1 | PR #42
