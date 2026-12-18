@@ -2,7 +2,15 @@
 
 Estado: `RESEARCH_ONLY`. Trading real prohibido. Ninguna orden paper autorizada.
 
-## Etapa 2. D1 particiones de minuto | feat/D1-columnar-minutes
+## Etapa 2. D2 directorios | feat/D2-directory-snapshots
+
+[Contrato de listados](../contracts/listing-history-v1.md). freeze-listings
+conserva los directorios oficiales y cohortes activa e inactiva, una versión
+inmutable por día UTC. Verificación local con datos sintéticos. Pendientes
+primera captura, automatización, cobertura histórica y conexión B4. No
+amplía símbolos operables ni presupone que inactivo equivalga a delistado.
+
+## Etapa 2. D1 particiones de minuto | PR #46
 
 D1 añade --minute-feed a fetch-historical-unverified. Archivos por símbolo y
 día UTC con columnas independientes, digest y reconstrucción desde páginas.
