@@ -2,7 +2,15 @@
 
 Estado: `RESEARCH_ONLY`. Trading real prohibido. Ninguna orden paper autorizada.
 
-## Etapa 2. B4 selección por sesión | feat/B4-session-replay
+## Etapa 2. B2 diagnóstico de potencia | research/B2-power-bound
+
+QIE-AUD-305 sigue bloqueado. [Cálculo y controles](../research/e03-capacity.md).
+En el control binario de +0,15R solo 8/100 pasan desarrollo con 766 sesiones.
+La barrera de drawdown estresado limita la probabilidad de aceptación a
+15,413 % como máximo desde 300 operaciones en ese modelo. A 640 sesiones
+la muestra es insuficiente por construcción. Sin cambios de política.
+
+## Etapa 2. B4 selección por sesión | PR #52
 
 QIE-AUD-106 y 202 parciales. [Contrato diario](../contracts/daily-universe-v1.md).
 Antes la CLI reutilizaba una métrica por símbolo. Ahora reconstruye la

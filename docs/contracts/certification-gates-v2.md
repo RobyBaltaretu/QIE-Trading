@@ -70,3 +70,9 @@ riesgo inicial fijo. Se exige media positiva, PF >= 1,3 y drawdown <= 10R
 también bajo estrés. Se conservan 300 operaciones mínimas y los otros filtros.
 La réplica sintética E03_aggregate usa 0,04R de coste base declarado. El replay
 usa el coste específico de cada fill dividido por su riesgo inicial con costes.
+
+## Control de capacidad de desarrollo
+
+El [diagnóstico E03](../research/e03-capacity.md) usa el plan real y una
+cota de supervivencia al drawdown para el control binario sintético. No
+sustituye el ensayo sobre barras, no reduce umbrales y no habilita B3.
