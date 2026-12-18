@@ -104,7 +104,7 @@ DEFAULT_POLICY = ResearchPolicy(
         max_median_spread_bps=20.0,
         require_active=True,
         require_tradable=True,
-        require_fractionable=True,
+        require_fractionable=False,
         regular_hours_only=True,
         allow_otc=False,
         allow_penny_stocks=False,
@@ -180,7 +180,7 @@ def validate_policy(policy):
     if universe.min_median_dollar_volume_usd < 20_000_000:
         raise PolicyError("liquidity floor is below policy")
     if not all((universe.require_active, universe.require_tradable,
-                universe.require_fractionable, universe.regular_hours_only)):
+                universe.regular_hours_only)) or universe.require_fractionable is not False:
         raise PolicyError("required universe safety flags are disabled")
     if universe.allow_otc or universe.allow_penny_stocks or universe.allow_leveraged_or_inverse:
         raise PolicyError("excluded asset class was enabled")

@@ -80,7 +80,7 @@ def ready_report(item):
         preflight.AssetSnapshot("TEST", True, True, True, "us_equity", NOW, "2" * 64),
         preflight.ClockSnapshot(True, NOW, NOW + datetime.timedelta(hours=1), "3" * 64),
         preflight.DataHealth("IEX", True, 0, NOW, 5, "4" * 64),
-        preflight.LocalBrokerState(0, 0, 0, 0, True, False),
+        preflight.LocalBrokerState(0, 0, 0, 0, True, False), quantity=item.quantity,
     ), NOW, False, item, tuple(ch * 64 for ch in "12345"), PERMIT_KEY)
 
 

@@ -116,7 +116,7 @@ class UniverseSelection(unittest.TestCase):
         ))
         snapshot = pit.select_universe(candidates, DECISION, policy.DEFAULT_POLICY.universe)
         self.assertEqual(len(snapshot.selected_symbols), 25)
-        self.assertEqual(snapshot.selected_symbols[0], "S00")
+        self.assertEqual(snapshot.selected_symbols[:2], ("NOFRAC", "S00"))
         self.assertNotIn("PENNY", snapshot.selected_symbols)
         self.assertNotIn("LEV", snapshot.selected_symbols)
         self.assertEqual(snapshot.candidate_hash, pit.canonical_hash(tuple(candidates)))

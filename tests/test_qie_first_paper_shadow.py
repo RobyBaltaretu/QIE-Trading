@@ -70,7 +70,7 @@ class FirstPaperShadowTests(unittest.TestCase):
                 True, NOW, NOW + datetime.timedelta(hours=1), "5" * 64,
             ),
             preflight.DataHealth("IEX", True, 0, NOW, 5, "6" * 64),
-            preflight.LocalBrokerState(0, 0, 0, 0, True, False),
+            preflight.LocalBrokerState(0, 0, 0, 0, True, False), quantity=card.quantity,
         ), NOW, False, release, tuple(ch * 64 for ch in "34567"), PERMIT_KEY)
         permit = oms.create_owner_permit(
             release,

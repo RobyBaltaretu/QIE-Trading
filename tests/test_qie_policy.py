@@ -59,7 +59,7 @@ class OwnerApprovedPolicy(unittest.TestCase):
         universe = policy.DEFAULT_POLICY.universe
         provider = policy.DEFAULT_POLICY.provider
         self.assertLessEqual(universe.max_symbols, provider.max_stream_symbols)
-        self.assertTrue(universe.require_fractionable)
+        self.assertFalse(universe.require_fractionable)
         self.assertFalse(universe.allow_otc)
         with self.assertRaises(policy.PolicyError):
             policy.validate_policy(policy.DEFAULT_POLICY._replace(

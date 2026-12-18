@@ -63,6 +63,24 @@ class UniverseTests(unittest.TestCase):
         self.assertIn("LEVERAGED_OR_INVERSE", result.exclusions[0][1])
         self.assertEqual(len(result.snapshot_hash), 64)
 
+    def test_whole_share_selection_rebuilds_evidence_and_keeps_flags(self):
+        default = policy.DEFAULT_POLICY.universe
+        row = asset("AAA")._replace(fractionable=False)
+        def select(item, rules=default):
+            return universe.select((item,), (metric("AAA"),), rules,
+                                   datetime.datetime(2026, 12, 2, tzinfo=UTC))
+        prior = select(row, default._replace(require_fractionable=True))
+        current = select(row)
+        self.assertEqual(prior.symbols, ())
+        self.assertEqual(current.symbols, ("AAA",))
+        self.assertFalse(current.included[0][0].fractionable)
+        self.assertNotEqual(prior.policy_hash, current.policy_hash)
+        self.assertNotEqual(current.snapshot_hash, select(asset("AAA")).snapshot_hash)
+        for flag in ("active", "tradable"):
+            self.assertEqual(select(row._replace(**{flag: False})).symbols, ())
+        with self.assertRaises(universe.UniverseError):
+            select(row._replace(fractionable=None))
+
     def test_missing_liquidity_is_excluded(self):
         result = universe.select(
             (asset("AAA"),), (), policy.DEFAULT_POLICY.universe,

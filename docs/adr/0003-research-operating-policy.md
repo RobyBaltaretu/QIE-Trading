@@ -31,7 +31,7 @@ authorized. USD instruments require a point-in-time EUR/USD conversion with
 source provenance; no constant exchange rate may be assumed.
 
 The initial universe is selected before each session from at most 25 active,
-tradable and fractionable US-listed stocks or ETFs. It is long-only and regular
+tradable US-listed stocks or ETFs (fractionability amended by ADR-0007). It is long-only and regular
 hours only. Candidates require price at least USD 5, at least 60 sessions of
 history, 20-day median dollar volume of at least USD 20 million and median
 spread no greater than 20 basis points. OTC, penny, leveraged/inverse and
