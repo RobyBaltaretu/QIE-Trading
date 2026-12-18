@@ -2,7 +2,12 @@
 
 Estado: `RESEARCH_ONLY`. Trading real prohibido. Ninguna orden paper autorizada.
 
-## Etapa 2. B2 agregado | fix/B2-aggregate-oos
+## Etapa 2. X1 | research/X1-preregister
+
+[Protocolo previo](../research/x1-protocol.md) y regla de decisión sintética.
+QIE-AUD-507 abierto. Sin medición hasta D1, B6 y B7. No autoriza datos en vivo.
+
+## Etapa 2. B2 agregado | PR #41
 
 QIE-AUD-300 y 302 implementados. QIE-AUD-305 bloqueado por potencia, 102
 parcial por vecinas. E03_aggregate.py --seeds 100, 640 sesiones sintéticas.
@@ -71,8 +76,8 @@ Auditoría fusionada a `main`: `0073aefabb30a09a0d4f44a655576b3de8b42e5e`.
 | 1 | A2 ventana de sesion compartida | [CI](https://github.com/RobyBaltaretu/QIE-Trading/pull/31/checks) | [PR #31](https://github.com/RobyBaltaretu/QIE-Trading/pull/31) | QIE-AUD-100/200/308 parciales. Replay y preflight excluyen caducidad posterior a T-15 | Paridad de fills pendiente |
 | 1 | ADR-0006 aprobado, capital paper 500 EUR | [CI](https://github.com/RobyBaltaretu/QIE-Trading/pull/32/checks) | [PR #32](https://github.com/RobyBaltaretu/QIE-Trading/pull/32) | Politica v4, limites 125/250/400 EUR y 60 USD por accion. Perdidas 3 y 6 EUR | Sin envio ni certificacion |
 | 1 | A10 rechazo de PASS sin experimento final | [CI](https://github.com/RobyBaltaretu/QIE-Trading/pull/33/checks) | [PR #33](https://github.com/RobyBaltaretu/QIE-Trading/pull/33) | QIE-AUD-709/303 parciales. Un JSON vacio ya no certifica por etiqueta | B3 requiere aprobacion y un verificador independiente |
-| 1 | CHECKPOINT 1 | Informe para decisión | [Informe](stage-1-report.md) | Alcance de investigación local y simulación. No autoriza operativa | Aceptación de la fase A y del alcance residual |
-| 2 | B1–B7, D1–D2, X1, X4 | Bloqueado | — | CHECKPOINT 2 y protocolo B3 | Aprobación escrita de CHECKPOINT 1 |
+| 1 | CHECKPOINT 1 | Continuación autorizada | [Informe](stage-1-report.md) | Alcance de investigación local y simulación. No autoriza operativa | Riesgos residuales en C3/C4 |
+| 2 | B1–B7, D1–D2, X1, X4 | En curso | #39, #40, #41 | CHECKPOINT 2 y protocolo B3 | Potencia insuficiente. X4 sin autorización |
 | 3 | B3 | Bloqueado | — | Experimento preregistrado, holdout una sola vez | Aprobación escrita de CHECKPOINT 2 |
 | 4 | C1–C4, X2, X5 | Bloqueado | — | Cadena en vivo y CHECKPOINT 4 | B3 positivo y decisión del propietario |
 | 5 | C5 | Bloqueado | — | Paper supervisado y CHECKPOINT 5 | CHECKPOINT 4 y permiso por orden |
