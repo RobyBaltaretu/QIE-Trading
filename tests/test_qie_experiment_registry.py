@@ -67,6 +67,13 @@ class ExperimentRegistryTests(unittest.TestCase):
                 holdout_start="2020-02-01", holdout_end="2020-02-20"), NOW)
         other.close()
 
+    def test_variant_budget_survives_strategy_rename(self):
+        variants = ",".join("%064x" % i for i in range(19))
+        registry.register_experiment(self.connection, spec()._replace(
+            variant_hashes=variants, holdout_start=None, holdout_end=None), NOW)
+        with self.assertRaisesRegex(registry.RegistryError, "budget"):
+            registry.register_experiment(self.connection, spec("alt", 2)._replace(strategy_id="S2"), NOW)
+
     def test_invalid_period_or_excess_hypotheses(self):
         for invalid in (spec(hypothesis_index=21), spec()._replace(holdout_start=None),
                         spec()._replace(holdout_end="2019-01-01"), spec()._replace(holdout_end="20200131")):

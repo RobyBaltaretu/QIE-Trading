@@ -109,7 +109,7 @@ def _regenerate(args, modules):
         def rows(items):
             return [{"session_id": item.session_id,
                      "available_at": item.available_at.isoformat(),
-                     "net_r": item.net_r,
+                     "net_r": item.net_r, "realized_cost_r": item.realized_cost_r,
                      "evidence_hash": item.evidence_hash} for item in items]
         experiments.append({
             "experiment_id": "%s-%s" % (
@@ -529,6 +529,7 @@ def main(argv=None):
                         "reasons": [reason.value for reason in run.decision.reasons],
                         "holdout_evaluated": run.holdout_evaluated,
                         "metrics_hash": run.final_metrics_hash,
+                        "aggregate": run.aggregate,
                     })
             finally:
                 experiments.close()

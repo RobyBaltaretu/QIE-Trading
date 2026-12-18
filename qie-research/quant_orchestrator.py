@@ -29,6 +29,7 @@ class QuantRunResult(NamedTuple):
     decision: object
     final_metrics_hash: str
     holdout_evaluated: bool
+    aggregate: dict
 
 
 def _hash(value):
@@ -69,7 +70,7 @@ def run(spec, series, connection, now, modules):
         modules["experiment_registry"].REGISTRY_SCHEMA, spec.experiment_id,
         spec.strategy_id, spec.strategy_version, spec.hypothesis_index,
         plan.adjusted_alpha, plan.plan_id, spec.data_hash, spec.code_hash,
-        spec.config_hash,
+        spec.config_hash, variant_hashes=",".join(v.config_hash for v in series.neighboring_variants),
     )
     modules["experiment_registry"].register_experiment(
         connection, experiment_spec, now,
@@ -78,34 +79,32 @@ def run(spec, series, connection, now, modules):
     folds = []
     missing_folds = []
     for fold in plan.folds:
-        built = modules["quant_metrics"].build_fold_evidence(
-            series, fold.test, fold.fold_id, now,
-            modules["bootstrap"], modules["certification"],
-        )
-        if built is None:
+        diagnostic = modules["quant_metrics"].fold_diagnostic(series, fold.test, fold.fold_id)
+        if not diagnostic["fills"]:
             missing_folds.append(fold.fold_id)
-            metrics_hash = _hash({"fold_id": fold.fold_id, "status": "INSUFFICIENT_EVIDENCE"})
-        else:
-            metric, metrics_hash = built
-            folds.append(metric)
+        folds.append(diagnostic)
+        metrics_hash = _hash(diagnostic)
         modules["experiment_registry"].record_fold(
             connection, spec.experiment_id, fold.fold_id, metrics_hash, now,
         )
         recorded.append((fold.fold_id, metrics_hash))
+    oos = tuple(day for fold in plan.folds for day in fold.test)
+    aggregate, report = modules["quant_metrics"].aggregate_development(
+        series, oos, now, plan.adjusted_alpha, modules["bootstrap"], modules["certification"])
     stored = modules["experiment_registry"].read_state(connection, spec.experiment_id)
     results_hash = modules["experiment_registry"].record_development(
         connection, spec.experiment_id, {
-            "folds": recorded, "missing": missing_folds,
-            "metrics": [dict((k, str(v)) for k, v in fold._asdict().items()) for fold in folds],
+            "aggregate": report, "folds": recorded, "missing": missing_folds,
+            "metrics": folds,
         })
     all_recorded = bool(results_hash) and bool(recorded) and stored.spec == experiment_spec and stored.folds == tuple(recorded)
     development = modules["certification"].StrategyEvidence(
         modules["certification"].EVIDENCE_SCHEMA, spec.strategy_id,
         spec.strategy_version, spec.experiment_id, plan.plan_id,
         spec.data_hash, spec.code_hash, spec.config_hash, spec.hypothesis_index,
-        plan.adjusted_alpha, tuple(folds), None, 0, all_recorded,
+        plan.adjusted_alpha, (aggregate,) if aggregate else (), None, 0, all_recorded,
     )
-    # Stage A only. No path to an official holdout before preregistered B3.
+    # Development only. No path to an official holdout before preregistered B3.
     evidence = development
     holdout_evaluated = False
     decision = modules["certification"].evaluate_strategy(evidence)
@@ -122,5 +121,5 @@ def run(spec, series, connection, now, modules):
         connection, spec.experiment_id, outcome, final_metrics_hash, now,
     )
     return QuantRunResult(
-        plan, evidence, decision, final_metrics_hash, holdout_evaluated,
+        plan, evidence, decision, final_metrics_hash, holdout_evaluated, report,
     )

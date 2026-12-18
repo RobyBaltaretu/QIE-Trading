@@ -262,6 +262,7 @@ def _one_series(dataset, groups, sessions, strategy_id, spec, metrics, catalysts
             outcomes.append(modules["bootstrap"].TradeOutcome(
                 session_date, session_bars[-1].available_at, strategy_id, "ALL",
                 format(result.net_r_multiple, "f"), _hash((signal, result)),
+                format(result.costs.total / result.initial_risk, "f"),
             ))
     return tuple(outcomes), tuple(records.values())
 

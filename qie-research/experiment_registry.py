@@ -44,6 +44,7 @@ class ExperimentSpec(NamedTuple):
     config_hash: str
     holdout_start: object = None
     holdout_end: object = None
+    variant_hashes: str = ""
 
 
 class ExperimentState(NamedTuple):
@@ -148,6 +149,13 @@ def _validate_spec(spec):
     if (not isinstance(spec.hypothesis_index, int)
             or isinstance(spec.hypothesis_index, bool) or not 1 <= spec.hypothesis_index <= 20):
         raise RegistryError("hypothesis index is invalid")
+    if not isinstance(spec.variant_hashes, str):
+        raise RegistryError("variant hashes must be canonical")
+    variants = spec.variant_hashes.split(",") if spec.variant_hashes else []
+    if len(set(variants)) != len(variants) or any(not _is_hash(v) for v in variants):
+        raise RegistryError("invalid or duplicate variant provenance")
+    if len(variants) + 1 > 20:
+        raise RegistryError("variant family exceeds hypothesis budget")
     if spec.holdout_start is not None or spec.holdout_end is not None:
         try:
             start = datetime.date.fromisoformat(spec.holdout_start)
@@ -215,7 +223,15 @@ def _append(connection, experiment_id, event_type, payload, recorded_at):
     connection.execute("BEGIN IMMEDIATE")
     try:
         if event_type == EventType.REGISTERED:
-            _check_period(connection, ExperimentSpec(**payload))
+            spec = ExperimentSpec(**payload)
+            _check_period(connection, spec)
+            used = 1 + (len(spec.variant_hashes.split(",")) if spec.variant_hashes else 0)
+            for (other_id,) in connection.execute(
+                    "SELECT experiment_id FROM experiment_events WHERE event_type='REGISTERED'"):
+                other = read_state(connection, other_id).spec
+                used += 1 + (len(other.variant_hashes.split(",")) if other.variant_hashes else 0)
+            if used > 20:
+                raise RegistryError("variant family exceeds hypothesis budget")
         else:
             current = read_state(connection, experiment_id)
             if current.final_outcome is not None:
