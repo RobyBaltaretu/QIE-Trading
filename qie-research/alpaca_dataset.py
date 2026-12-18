@@ -123,15 +123,26 @@ def build_dataset(pages, model, exclusions, created_at, license_label="ALPACA_MA
             or (not model.empirically_verified and model.evidence_hash is not None)
             or not str(license_label).strip() or not pages):
         raise DatasetError("dataset model or provenance is invalid")
+    version = getattr(pages[0], "adapter_version", None)
+    profiles = {"qie.alpaca-iex-history.v1": ("IEX", 300),
+                "qie.alpaca-iex-minute.v2": ("IEX", 60),
+                "qie.alpaca-sip-minute.v2": ("SIP", 60)}
+    if version not in profiles:
+        raise DatasetError("unknown history profile")
+    feed, duration = profiles[version]
+    eligible = model.empirically_verified and duration == 300
     frozen = []
     page_hashes = []
     identities = set()
     last_input = {}
     for page in pages:
-        if (getattr(page, "adapter_version", None) != "qie.alpaca-iex-history.v1"
+        if (getattr(page, "adapter_version", None) != version
                 or not _is_hash(getattr(page, "response_hash", None))
                 or not _is_hash(getattr(page, "request_hash", None))):
             raise DatasetError("parsed Alpaca page provenance is invalid")
+        captured = _utc(page.retrieved_at)
+        if captured is None or captured > created_at:
+            raise DatasetError("invalid page retrieval time")
         if page.response_hash in page_hashes:
             raise DatasetError("source page is duplicated")
         page_hashes.append(page.response_hash)
@@ -139,8 +150,15 @@ def build_dataset(pages, model, exclusions, created_at, license_label="ALPACA_MA
             start = _utc(bar.timestamp)
             if start is None:
                 raise DatasetError("bar timestamp is invalid")
-            end = start + datetime.timedelta(minutes=5)
+            end = start + datetime.timedelta(seconds=duration)
             available = end + datetime.timedelta(seconds=model.delay_seconds)
+            if captured < max(available, end + datetime.timedelta(seconds=30)):
+                raise DatasetError("bar incomplete or unavailable at retrieval")
+            if duration == 60:
+                if captured < start + datetime.timedelta(minutes=16) or start.second or start.microsecond:
+                    raise DatasetError("invalid delayed minute")
+                # Historical downloads prove observation at retrieval only.
+                available = captured
             if available > created_at:
                 raise DatasetError("dataset contains a bar unavailable at creation")
             identity = (bar.symbol, start)
@@ -157,7 +175,7 @@ def build_dataset(pages, model, exclusions, created_at, license_label="ALPACA_MA
                     or values[1] < max(values[:4]) or values[2] > min(values[:4])):
                 raise DatasetError("dataset bar values are invalid")
             frozen.append(FrozenBar(
-                bar.symbol, "IEX", 300, start, end, available,
+                bar.symbol, feed, duration, start, end, available,
                 *(format(value, "f") for value in values[:4]),
                 format(values[4], "f"), bar.trade_count, format(values[5], "f"),
                 "RAW", page.response_hash,
@@ -182,7 +200,7 @@ def build_dataset(pages, model, exclusions, created_at, license_label="ALPACA_MA
     projection = {
         "schema_version": DATASET_SCHEMA,
         "provider": "ALPACA",
-        "feed": "IEX",
+        "feed": feed,
         "created_at": created_at,
         "symbols": symbols,
         "bars_hash": bars_hash,
@@ -190,13 +208,13 @@ def build_dataset(pages, model, exclusions, created_at, license_label="ALPACA_MA
         "availability_model": model,
         "exclusions_hash": exclusions_hash,
         "license_label": license_label,
-        "certification_eligible": model.empirically_verified,
+        "certification_eligible": eligible,
     }
     manifest_hash = _hash(projection)
     return FrozenDataset(
-        DATASET_SCHEMA, "dataset-" + manifest_hash[:24], "ALPACA", "IEX",
+        DATASET_SCHEMA, "dataset-" + manifest_hash[:24], "ALPACA", feed,
         created_at, symbols, tuple(frozen), bars_hash, tuple(page_hashes), model,
-        exclusions, exclusions_hash, license_label, model.empirically_verified,
+        exclusions, exclusions_hash, license_label, eligible,
         manifest_hash,
     )
 

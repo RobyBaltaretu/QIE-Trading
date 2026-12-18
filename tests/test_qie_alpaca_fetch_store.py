@@ -26,6 +26,58 @@ def body(timestamp, token):
 
 
 class AlpacaFetchStoreTests(unittest.TestCase):
+    def test_delayed_minute_pagination_provenance_and_reload(self):
+        for feed in ("iex", "sip"):
+            with self.subTest(feed=feed), tempfile.TemporaryDirectory() as temporary:
+                req = adapter.minute_history(("SPY",), START, END, feed, RETRIEVED)
+                responses = [body("2026-11-01T14:30:00Z", "next"),
+                             body("2026-11-01T14:31:00Z", None)]
+
+                def sender(method, url, headers, request_body, timeout):
+                    self.assertEqual(method, "GET")
+                    self.assertIn("feed=" + feed, url)
+                    self.assertIn("timeframe=1Min", url)
+                    self.assertIn("asof=-", url)
+                    return fetch.HttpResponse(200, responses.pop(0))
+
+                pages = fetch.fetch_all(req, config.Credentials("id", "secret"), sender,
+                                        lambda: RETRIEVED, adapter)
+                model = dataset.AvailabilityModel("qie.bar-end-delay.v1", 1,
+                    "EVENT_START_PLUS_TIMEFRAME_PLUS_DELAY", True, "e"*64)
+                frozen = dataset.build_dataset([p.parsed_page for p in pages], model, (), RETRIEVED)
+                self.assertFalse(frozen.certification_eligible)
+                self.assertEqual(frozen.feed, feed.upper())
+                self.assertEqual(frozen.bars[1].timeframe_seconds, 60)
+                self.assertEqual(frozen.bars[1].available_at, RETRIEVED)
+                self.assertEqual(frozen.bars[1].source_response_hash, pages[1].response_hash)
+                result = store.persist_bundle(temporary, frozen, pages, dataset)
+                self.assertEqual(store.load_bundle(result["directory"], adapter, dataset), frozen)
+                manifest_path = os.path.join(result["directory"], "manifest.json")
+                with open(manifest_path, encoding="utf8") as source:
+                    manifest = json.load(source)
+                manifest["pages"][1]["request_hash"] = "0"*64
+                with open(manifest_path, "w", encoding="utf8") as dest:
+                    json.dump(manifest, dest)
+                with self.assertRaises(store.DatasetStoreError):
+                    store.load_bundle(result["directory"], adapter, dataset)
+                with self.assertRaises(dataset.DatasetError):
+                    dataset.build_dataset([pages[0].parsed_page, pages[1].parsed_page._replace(
+                        adapter_version=adapter.ADAPTER_VERSION)], model, (), RETRIEVED)
+
+    def test_minute_cutoff_is_rechecked_before_network(self):
+        now = END + datetime.timedelta(minutes=16)
+        req = adapter.minute_history(("SPY",), START, END, "sip", now)
+        with self.assertRaises(adapter.AlpacaAdapterError):
+            fetch.fetch_all(req, config.Credentials("id", "secret"),
+                            lambda *args: self.fail("unexpected network"),
+                            lambda: now - datetime.timedelta(microseconds=1), adapter)
+        for t in ("2026-11-01T14:29:00Z", "2026-11-01T14:30:01Z", "2026-11-01T15:31:00Z"):
+            with self.assertRaises(adapter.AlpacaAdapterError):
+                adapter.parse_bars_page(body(t, None), req, now)
+        with self.assertRaises(adapter.AlpacaAdapterError):
+            adapter.parse_request_url(adapter.request_url(req, now=now).replace("asof=-", "asof=2020-01-01"),
+                                      now=now)
+
     def test_paginated_pages_are_frozen_persisted_and_verified(self):
         responses = [body("2026-11-01T14:30:00Z", "next"),
                      body("2026-11-01T14:35:00Z", None)]

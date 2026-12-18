@@ -129,18 +129,33 @@ def load_bundle(directory, adapter_module, dataset_module):
                 "exclusions", "availability_model"}
     if not required.issubset(manifest):
         raise DatasetStoreError("dataset bundle lacks reconstructable provenance")
-    if manifest["provider"] != "ALPACA" or manifest["feed"] != "IEX":
+    if manifest["provider"] != "ALPACA" or manifest["feed"] not in ("IEX", "SIP"):
         raise DatasetStoreError("dataset provider or feed is invalid")
     parsed_pages = []
+    first_request = None
+    seen_tokens = set()
     for page in manifest["pages"]:
         try:
             retrieved_at = datetime.datetime.fromisoformat(page["retrieved_at"])
             with open(os.path.join(directory, page["file"]), "rb") as source:
                 raw = source.read()
-            request = adapter_module.parse_request_url(page["request_url"])
-            parsed_pages.append(adapter_module.parse_bars_page(raw, request, retrieved_at))
+            request = adapter_module.parse_request_url(page["request_url"], now=retrieved_at)
+            parsed = adapter_module.parse_bars_page(raw, request, retrieved_at)
+            if parsed.request_hash != page["request_hash"] or parsed.response_hash != page["response_hash"]:
+                raise DatasetStoreError("source page hash mismatch")
+            if first_request is None:
+                first_request = request._replace(page_token=None)
+            if first_request.timeframe == "1Min" or request.timeframe == "1Min":
+                expected = parsed_pages[-1].next_page_token if parsed_pages else None
+                if (request != first_request._replace(page_token=expected)
+                        or request.page_token in seen_tokens):
+                    raise DatasetStoreError("minute pagination chain mismatch")
+                seen_tokens.add(request.page_token)
+            parsed_pages.append(parsed)
         except (OSError, ValueError) as exc:
             raise DatasetStoreError("dataset page cannot be reconstructed") from exc
+    if first_request.timeframe == "1Min" and parsed_pages[-1].next_page_token is not None:
+        raise DatasetStoreError("minute pagination is incomplete")
     model_raw = manifest["availability_model"]
     try:
         model = dataset_module.AvailabilityModel(
@@ -155,7 +170,7 @@ def load_bundle(directory, adapter_module, dataset_module):
     rebuilt = dataset_module.build_dataset(
         tuple(parsed_pages), model, exclusions, created_at, manifest["license_label"],
     )
-    if (rebuilt.dataset_id != manifest["dataset_id"]
+    if (rebuilt.feed != manifest["feed"] or rebuilt.dataset_id != manifest["dataset_id"]
             or rebuilt.manifest_hash != manifest["dataset_manifest_hash"]
             or rebuilt.bars_hash != manifest["bars_hash"]
             or list(rebuilt.symbols) != manifest["symbols"]):

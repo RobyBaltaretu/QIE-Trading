@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Pure Alpaca IEX historical request and response contracts for QIE."""
+"""Pure Alpaca historical request and response contracts for QIE."""
 
 import datetime
 import hashlib
@@ -93,12 +93,26 @@ def build_historical_request(symbols, start, end, page_token=None, limit=10000):
     )
 
 
-def request_url(request):
+def minute_history(symbols, start, end, feed, now, page_token=None, limit=10000):
+    """Inclusive raw minute starts. No automatic ticker remapping."""
+    request = build_historical_request(symbols, start, end, page_token, limit)
+    clock = _utc(now)
+    if (feed not in ("iex", "sip") or clock is None
+            or request.end > clock - datetime.timedelta(minutes=16)
+            or any(t.second or t.microsecond for t in (request.start, request.end))):
+        raise AlpacaAdapterError("minute history requires delayed aligned endpoints")
+    return request._replace(timeframe="1Min", feed=feed)
+
+
+def request_url(request, *, now=None):
     if not isinstance(request, HistoricalBarsRequest):
         raise AlpacaAdapterError("unsupported historical request")
     validated = build_historical_request(
         request.symbols, request.start, request.end, request.page_token, request.limit,
     )
+    if request.timeframe == "1Min":
+        validated = minute_history(request.symbols, request.start, request.end,
+                                   request.feed, now, request.page_token, request.limit)
     if validated != request:
         raise AlpacaAdapterError("historical request policy was altered")
     query = {
@@ -111,12 +125,14 @@ def request_url(request):
         "feed": request.feed,
         "sort": request.sort,
     }
+    if request.timeframe == "1Min":
+        query["asof"] = "-"
     if request.page_token is not None:
         query["page_token"] = request.page_token
     return DATA_BASE_URL + HISTORICAL_PATH + "?" + urllib.parse.urlencode(query)
 
 
-def parse_request_url(url):
+def parse_request_url(url, *, now=None):
     try:
         parsed = urllib.parse.urlparse(url)
         query = urllib.parse.parse_qs(parsed.query, strict_parsing=True)
@@ -124,6 +140,9 @@ def parse_request_url(url):
         raise AlpacaAdapterError("historical request URL is invalid") from exc
     allowed = {"symbols", "timeframe", "start", "end", "limit",
                "adjustment", "feed", "sort", "page_token"}
+    minute = query.get("timeframe") == ["1Min"]
+    if minute:
+        allowed.add("asof")
     if (parsed.scheme != "https" or parsed.hostname != "data.alpaca.markets"
             or parsed.port is not None or parsed.path != HISTORICAL_PATH
             or set(query) - allowed or any(len(values) != 1 for values in query.values())):
@@ -131,7 +150,7 @@ def parse_request_url(url):
     required = allowed - {"page_token"}
     if set(query) - {"page_token"} != required:
         raise AlpacaAdapterError("historical request URL fields are incomplete")
-    if (query["timeframe"][0] != "5Min" or query["feed"][0] != "iex"
+    if ((not minute and (query["timeframe"][0] != "5Min" or query["feed"][0] != "iex"))
             or query["adjustment"][0] != "raw" or query["sort"][0] != "asc"):
         raise AlpacaAdapterError("historical request URL policy was altered")
     try:
@@ -144,13 +163,16 @@ def parse_request_url(url):
         tuple(query["symbols"][0].split(",")), start, end,
         query.get("page_token", [None])[0], limit,
     )
-    if request_url(request) != url:
+    if minute:
+        request = minute_history(request.symbols, start, end, query["feed"][0], now,
+                                 request.page_token, limit)
+    if request_url(request, now=now) != url:
         raise AlpacaAdapterError("historical request URL is not canonical")
     return request
 
 
-def request_fingerprint(request):
-    return hashlib.sha256(request_url(request).encode("utf-8")).hexdigest()
+def request_fingerprint(request, *, now=None):
+    return hashlib.sha256(request_url(request, now=now).encode("utf-8")).hexdigest()
 
 
 def _parse_timestamp(value):
@@ -172,7 +194,7 @@ def parse_bars_page(raw_body, request, retrieved_at):
     retrieved_at = _utc(retrieved_at)
     if retrieved_at is None:
         raise AlpacaAdapterError("retrieval timestamp is invalid")
-    request_url(request)
+    request_url(request, now=retrieved_at)
     try:
         payload = json.loads(bytes(raw_body).decode("utf-8"))
     except (UnicodeDecodeError, json.JSONDecodeError) as exc:
@@ -192,6 +214,9 @@ def parse_bars_page(raw_body, request, retrieved_at):
             if not isinstance(item, dict):
                 raise AlpacaAdapterError("Alpaca bar is invalid")
             timestamp = _parse_timestamp(item.get("t"))
+            if request.timeframe == "1Min" and (
+                    not request.start <= timestamp <= request.end or timestamp.second or timestamp.microsecond):
+                raise AlpacaAdapterError("minute outside requested window")
             if timestamp >= retrieved_at or (previous is not None and timestamp <= previous):
                 raise AlpacaAdapterError("Alpaca bars are future, duplicate or reordered")
             prices = tuple(_decimal(item.get(key), key) for key in ("o", "h", "l", "c"))
@@ -208,9 +233,10 @@ def parse_bars_page(raw_body, request, retrieved_at):
             ))
             previous = timestamp
     token = payload.get("next_page_token")
-    if token is not None and not isinstance(token, str):
+    if token is not None and (not isinstance(token, str) or not token.strip()):
         raise AlpacaAdapterError("next page token is invalid")
     return ParsedBarsPage(
-        ADAPTER_VERSION, request_fingerprint(request), retrieved_at,
+        ("qie.alpaca-%s-minute.v2" % request.feed if request.timeframe == "1Min" else ADAPTER_VERSION),
+        request_fingerprint(request, now=retrieved_at), retrieved_at,
         hashlib.sha256(bytes(raw_body)).hexdigest(), tuple(rows), token,
     )

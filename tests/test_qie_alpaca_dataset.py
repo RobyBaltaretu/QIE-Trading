@@ -45,6 +45,16 @@ class AlpacaDatasetTests(unittest.TestCase):
         with self.assertRaises(dataset.DatasetError):
             dataset.validate_dataset(result._replace(exclusions=()))
 
+    def test_creation_never_rehabilitates_an_incomplete_download(self):
+        model = dataset.AvailabilityModel("qie.bar-end-delay.v1", 1,
+            "EVENT_START_PLUS_TIMEFRAME_PLUS_DELAY", True, "e"*64)
+        for seconds in (120, 300, 329):
+            early = page()._replace(retrieved_at=START + datetime.timedelta(seconds=seconds))
+            with self.assertRaises(dataset.DatasetError):
+                dataset.build_dataset((early,), model, (), CREATED)
+        ready = page()._replace(retrieved_at=START + datetime.timedelta(seconds=330))
+        dataset.build_dataset((ready,), model, (), CREATED)
+
     def test_duplicate_page_and_invalid_exclusion_fail(self):
         model = dataset.AvailabilityModel(
             "qie.bar-end-delay.v1", 1,
