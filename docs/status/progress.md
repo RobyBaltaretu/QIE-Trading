@@ -2,12 +2,18 @@
 
 Estado: `RESEARCH_ONLY`. Trading real prohibido. Ninguna orden paper autorizada.
 
-## Etapa 2. D1 histórico | fix/D1-minute-history
+## Etapa 2. D1 acciones corporativas | feat/D1-corporate-actions
+
+Captura de evidencia con paginación y relectura. Verificada con dobles de
+transporte, sin descargas reales. No se aplica ningún ajuste. QIE-AUD-507
+sigue abierto. Falta contrastar disponibilidad histórica y unir por entidad.
+
+## Etapa 2. D1 histórico | PR #43
 
 QIE-AUD-502. E05 incomplete_bar_vs_retrieved_at pasa de FAIL a PASS.
 Los datos descargados a las 14:32 no acreditan el cierre de las 14:35.
 [Contrato de histórico de minuto](../contracts/alpaca-minute-history-v2.md).
-QIE-AUD-507 parcial. Pendientes acciones corporativas, particiones columnares,
+QIE-AUD-507 parcial. Pendientes particiones columnares,
 E3, evidencia de disponibilidad y conexión a ORB v2. La comprobación de FX de
 E05 encuentra la excepción de antigüedad y los huecos de stream siguen en C2.
 

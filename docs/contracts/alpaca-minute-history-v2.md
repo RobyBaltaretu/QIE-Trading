@@ -20,6 +20,17 @@ La descarga histórica por sí sola no acredita disponibilidad en vivo.
 certification_eligible es falso para los dos perfiles de minuto. No hay acceso
 a órdenes ni se emplean datos del holdout.
 
-Pendiente un canal separado de [acciones corporativas](https://docs.alpaca.markets/us/reference/corporateactions-1).
+## Canal de acciones corporativas
+
+El comando de investigación fetch-corporate-actions requiere --symbol por
+instrumento y --start y --end como fechas ISO inclusivas de proceso. Solo GET,
+sin redirecciones. data_quality=all incluye registros incompletos. El lote
+conserva URL, bytes UTF-8 y hash por página, y la hora de la última captura
+como disponibilidad del lote. Un cursor repetido, un error HTTP o una cadena
+incompleta impiden publicar el artefacto. Se relee y verifica tras persistir.
+
+NO_RECORDS_OBSERVED no acredita ausencia. REVIEW_REQUIRED obliga a revisar
+registros antes de interpretar cambios de precio. Ambos estados son ajenos
+a la certificación. Referencia de [acciones corporativas](https://docs.alpaca.markets/us/reference/corporateactions-1).
 La fecha de proceso no prueba cuándo se publicó una acción. Hasta verificar
 su procedencia y reloj, no aplicar ajustes ni habilitar certificación.
