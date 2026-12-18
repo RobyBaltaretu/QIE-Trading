@@ -24,6 +24,7 @@ class TradeOutcome(NamedTuple):
     regime: str
     net_r: str
     evidence_hash: str
+    realized_cost_r: object = None
 
 
 class BootstrapSpec(NamedTuple):
@@ -219,3 +220,52 @@ def validate_bootstrap_result(result):
     if probability < 0 or probability > 1:
         raise BootstrapError("bootstrap probability is invalid")
     return True
+
+
+def session_interval(outcomes, sessions, as_of, alpha):
+    """Circular session blocks, ratio of net R to fills, equal-tail quantiles."""
+    spec = DEFAULT_SPEC
+    alpha = _decimal(alpha, "tail probability")
+    if not 0 < alpha < Decimal("0.5") or alpha * spec.resamples < 10:
+        raise BootstrapError("insufficient bootstrap resolution for alpha")
+    days = [d.isoformat() for d in sessions]
+    if days != sorted(set(days)) or len(outcomes) < spec.minimum_cases or _utc(as_of) is None:
+        raise BootstrapError("invalid OOS calendar or sample")
+    by_day = {}
+    for item in outcomes:
+        if (not isinstance(item, TradeOutcome) or not _is_hash(item.evidence_hash)
+                or _utc(item.available_at) is None or item.available_at > as_of
+                or item.session_id in by_day):
+            raise BootstrapError("invalid OOS observation")
+        by_day[item.session_id] = _decimal(item.net_r, "net R")
+    if not set(by_day).issubset(days) or list(by_day) != sorted(by_day):
+        raise BootstrapError("unexpected or reordered OOS session")
+    n, size = len(days), spec.block_length
+    blocks, remainder = divmod(n, size)
+    rng = random.Random(spec.seed)
+    # Precompute each circular block. Arithmetic remains decimal throughout.
+    circular = days + days
+
+    def table(length):
+        rows = []
+        for i in range(n):
+            sample = [by_day[d] for d in circular[i:i + length] if d in by_day]
+            rows.append((sum(sample, Decimal(0)), len(sample)))
+        return rows
+    full = table(size)
+    tail = table(remainder) if remainder else None
+    means = []
+    for _ in range(spec.resamples):
+        sample = rng.choices(full, k=blocks)
+        if tail:
+            sample.append(rng.choice(tail))
+        totals, counts = zip(*sample)
+        count = sum(counts)
+        if not count:
+            raise BootstrapError("resample has no executed trades")
+        means.append(sum(totals) / count)
+    means.sort()
+    return dict(lower=str(_quantile(means, float(alpha))),
+                upper=str(_quantile(means, float(1 - alpha))),
+                resamples=spec.resamples, block_length=size, seed=spec.seed,
+                alpha=str(alpha), method="circular-session-ratio-v1")

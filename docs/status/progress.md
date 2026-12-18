@@ -2,12 +2,24 @@
 
 Estado: `RESEARCH_ONLY`. Trading real prohibido. Ninguna orden paper autorizada.
 
-## Etapa 2. B2 registro | fix/B2-period-registry
+## Etapa 2. B2 agregado | fix/B2-aggregate-oos
+
+QIE-AUD-300 y 302 implementados. QIE-AUD-305 bloqueado por potencia, 102
+parcial por vecinas. E03_aggregate.py --seeds 100, 640 sesiones sintéticas.
+Binaria y mixta sin ventaja: 0/100 intervalos positivos cada una. Con +0,15R:
+16/100 y 31/100. En las cuatro celdas, 0/100 pasan desarrollo. Los 325 días
+iniciales y los 126 reservados dejan 189 días de test, menos de 300 operaciones
+incluso con un fill diario. Con cinco folds completos hacen falta al menos
+766 sesiones totales y 300 fills sobre 315 días de test. Es un mínimo teórico,
+sin garantía de potencia. No relajar controles. Estos son controles de retornos,
+no la réplica de 20 variantes sobre barras del E03 original (NumPy ausente).
+Faltan el control de barras, D1/E3, D2, B4-B7, X1 y protocolo B3.
+
+## Etapa 2. B2 registro | PR #40
 
 QIE-AUD-303 (registro) y 300 (índice). E03_registry sintético: antes se
 aceptaban 1, 2 y 21. Ahora el alta 2 se rechaza por solapamiento y la 21
-por multiplicidad. El operador solo registra desarrollo. Falta integrar
-el test agregado y la corrección estadística. B3 sigue cerrado.
+por multiplicidad. El operador solo registra desarrollo. B3 sigue cerrado.
 
 ## Etapa 2. B1 | PR #39
 

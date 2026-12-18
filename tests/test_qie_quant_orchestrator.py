@@ -18,7 +18,7 @@ UTC = datetime.timezone.utc
 def build_series(sessions, value):
     outcomes = tuple(bootstrap.TradeOutcome(
         day.isoformat(), datetime.datetime.combine(day, datetime.time(21), UTC),
-        "TEST_STRATEGY", "ALL", value, "%064x" % (index + 1),
+        "TEST_STRATEGY", "ALL", value, "%064x" % (index + 1), "0.04",
     ) for index, day in enumerate(sessions))
     variants = tuple(metrics.VariantSeries(
         "neighbor-%d" % neighbor, "%064x" % (900 + neighbor),
@@ -61,6 +61,42 @@ class QuantOrchestratorTests(unittest.TestCase):
                 connection, "positive",
             ).final_outcome, registry.FinalOutcome.INSUFFICIENT_EVIDENCE)
             connection.close()
+
+    def test_cost_stress_can_fail_despite_positive_interval(self):
+        calendar = self.sessions[:80]
+        series = build_series(calendar, "0.01")
+        metric, report = metrics.aggregate_development(
+            series, calendar, self.now, "0.0025", bootstrap, certification)
+        self.assertGreater(float(metric.ci_lower_r), 0)
+        self.assertFalse(metric.cost_stress_pass)
+        self.assertAlmostEqual(float(report["stress_mean"]), -0.01)
+        self.assertEqual(float(report["stress_pf"]), 0)
+        self.assertAlmostEqual(float(report["stress_dd"]), 0.8)
+
+    def test_noninformative_neighbors_and_missing_costs(self):
+        calendar = self.sessions[:80]
+        series = build_series(calendar, "0.20")
+        clones = tuple(v._replace(outcomes=series.outcomes) for v in series.neighboring_variants)
+        metric, _ = metrics.aggregate_development(
+            series._replace(neighboring_variants=clones), calendar, self.now, "0.0025",
+            bootstrap, certification)
+        self.assertFalse(metric.parameter_stability_pass)
+        invalid = series._replace(outcomes=tuple(o._replace(realized_cost_r=None) for o in series.outcomes))
+        with self.assertRaises(metrics.QuantMetricsError):
+            metrics.aggregate_development(invalid, calendar, self.now, "0.0025", bootstrap, certification)
+
+    def test_640_sessions_produce_189_oos_observations(self):
+        calendar = self.sessions[:640]
+        conn = registry.connect(":memory:")
+        self.addCleanup(conn.close)
+        result = orchestrator.run(self.spec("short")._replace(sessions=calendar),
+                                  build_series(calendar, "0.20"), conn, self.now, self.modules)
+        self.assertEqual(result.aggregate["sessions"], 189)
+        self.assertEqual(result.aggregate["interval"]["alpha"], "0.0025")
+        self.assertEqual(len(result.evidence.folds), 1)
+        self.assertEqual(len(registry.read_state(conn, "short").folds), 3)
+        self.assertIn(certification.GateReason.EFFECTIVE_SAMPLE_TOO_SMALL, result.decision.reasons)
+        self.assertFalse(result.holdout_evaluated)
 
     def test_negative_development_never_consumes_holdout(self):
         with tempfile.TemporaryDirectory() as temporary:

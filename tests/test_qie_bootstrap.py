@@ -30,6 +30,17 @@ class BootstrapTests(unittest.TestCase):
         self.assertEqual(result.stressed_mean_net_r, "0.150000")
         self.assertTrue(bootstrap.validate_bootstrap_result(result))
 
+    def test_corrected_tail_and_empty_sessions(self):
+        from decimal import Decimal
+        days = tuple(datetime.date(2026, 1, 1) + datetime.timedelta(days=i) for i in range(80))
+        cases = tuple(o._replace(session_id=days[i*2].isoformat(), net_r=str(i % 7 - 2))
+                      for i, o in enumerate(outcomes()))
+        strict = bootstrap.session_interval(cases, days, AS_OF, Decimal("0.0025"))
+        loose = bootstrap.session_interval(cases, days, AS_OF, Decimal("0.025"))
+        self.assertLess(float(strict["lower"]), float(loose["lower"]))
+        with self.assertRaises(bootstrap.BootstrapError):
+            bootstrap.session_interval(cases, days[:-2], AS_OF, Decimal("0.0025"))
+
     def test_similar_cases_filter_is_explicit(self):
         mixed = outcomes() + outcomes(10, net="-1", regime="SIDEWAYS", offset=40)
         result = bootstrap.block_bootstrap(

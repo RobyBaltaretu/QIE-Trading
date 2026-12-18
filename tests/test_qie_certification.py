@@ -83,7 +83,8 @@ class CertificationGates(unittest.TestCase):
     def test_untouched_holdout_is_required_and_reuse_rejects(self):
         not_run = cert.evaluate_strategy(evidence(holdout=None, holdout_evaluations=0))
         self.assertEqual(not_run.outcome, cert.GateOutcome.INSUFFICIENT_EVIDENCE)
-        self.assertEqual(not_run.reasons, (cert.GateReason.HOLDOUT_NOT_EVALUATED,))
+        self.assertEqual(not_run.reasons, (cert.GateReason.HOLDOUT_NOT_EVALUATED,
+                                           cert.GateReason.EFFECTIVE_SAMPLE_TOO_SMALL))
         reused = cert.evaluate_strategy(evidence(holdout_evaluations=2))
         self.assertEqual(reused.outcome, cert.GateOutcome.REJECT)
         self.assertEqual(reused.reasons, (cert.GateReason.HOLDOUT_REUSED,))

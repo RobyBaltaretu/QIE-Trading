@@ -184,7 +184,7 @@ def evaluate_strategy(evidence, spec=DEFAULT_SPEC):
         raise CertificationError(GateReason.PROVENANCE_INVALID.value)
     if (not isinstance(evidence.hypothesis_index, int)
             or isinstance(evidence.hypothesis_index, bool)
-            or evidence.hypothesis_index < 1):
+            or not 1 <= evidence.hypothesis_index <= 20):
         raise CertificationError("hypothesis index is invalid")
     adjusted = _decimal(evidence.adjusted_alpha, "adjusted alpha")
     if adjusted <= 0 or adjusted > required_alpha:
@@ -217,8 +217,13 @@ def evaluate_strategy(evidence, spec=DEFAULT_SPEC):
             max(values[4] for values in parsed_folds), False, False, False,
         )
     if evidence.holdout is None:
+        reasons = [GateReason.HOLDOUT_NOT_EVALUATED]
+        if sum(m.effective_trades for m in evidence.folds) < spec.minimum_effective_trades:
+            reasons.append(GateReason.EFFECTIVE_SAMPLE_TOO_SMALL)
+        if not evidence.negative_results_recorded:
+            reasons.append(GateReason.NEGATIVE_RESULTS_MISSING)
         return GateDecision(
-            GateOutcome.INSUFFICIENT_EVIDENCE, (GateReason.HOLDOUT_NOT_EVALUATED,),
+            GateOutcome.INSUFFICIENT_EVIDENCE, tuple(reasons),
             evidence.strategy_id,
             sum(metric.effective_trades for metric in evidence.folds),
             None, None, None, False, False, False,

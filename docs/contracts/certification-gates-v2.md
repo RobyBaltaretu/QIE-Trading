@@ -12,8 +12,7 @@ The experiment registry stores all fold hashes, missing folds and development
 metrics before assessing the gate. The evidence flag requires registry readback
 and the result digest participates in finalization. A positive development
 sample remains insufficient. The operator cannot consume the official holdout.
-Use only development inputs. Aggregate bootstrap, multiplicity
-correction and a preregistered final evaluator remain B2/B3 work.
+Use only development inputs. The final evaluator remains blocked pending B3 approval.
 
 ## Informe de desarrollo y autorizacion
 
@@ -48,3 +47,26 @@ La garantía se limita a un único registro persistente. El futuro ejecutor B3
 debe fijar su ubicación y vincular las fechas al protocolo aprobado y al
 dataset verificado antes de leer datos. El operador de desarrollo sigue sin
 ruta de evaluación final. Los ensayos emplean exclusivamente fechas ficticias.
+
+## B2. Desarrollo agregado
+
+El operador evalúa únicamente la unión cronológica disjunta de los tramos
+test. Cada fold aporta hash, n, media, PF y drawdown descriptivos. El único
+FoldEvidence que decide en desarrollo es aggregate-oos. Un intervalo positivo
+no autoriza una operación. La evaluación final sigue inaccesible por el CLI.
+
+Se remuestrean 5.000 veces bloques circulares de cinco sesiones con semilla 19.
+En cada réplica se divide la suma de R netos por el número de operaciones.
+Se conservan los días vacíos en el calendario y se bloquea una réplica sin
+operaciones. Bonferroni conservador para 20 hipótesis, incluidas las vecinas,
+alpha unilateral 0,05/20 = 0,0025. No se reciclan huecos por cambiar de estrategia.
+La cota inferior es el cuantil 0,0025. Se informan también el cuantil 0,9975,
+la semilla, los hashes y el recuento por variante. Vecinas con trayectoria
+idéntica no acreditan estabilidad. La familia abarca el registro persistente.
+Los registros previos sin desglose de variantes requieren revisión antes de B3.
+
+Estrés separado con costes realizados simulados multiplicados por 1,5 y
+riesgo inicial fijo. Se exige media positiva, PF >= 1,3 y drawdown <= 10R
+también bajo estrés. Se conservan 300 operaciones mínimas y los otros filtros.
+La réplica sintética E03_aggregate usa 0,04R de coste base declarado. El replay
+usa el coste específico de cada fill dividido por su riesgo inicial con costes.

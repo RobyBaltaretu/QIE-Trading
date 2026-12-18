@@ -23,7 +23,7 @@ class BatchProvenanceTests(unittest.TestCase):
             args = NS(dataset_dir=root, universe_evidence=data, catalyst_evidence=data,
                       benchmark="SPY", calendar_evidence=calendar["path"])
             dataset = NS(dataset_id="synthetic", bars=[NS(event_start=at)])
-            trade = NS(session_id="test", available_at=at, net_r="-0.5", evidence_hash="a"*64)
+            trade = NS(session_id="test", available_at=at, net_r="-0.5", realized_cost_r="0.03", evidence_hash="a"*64)
             series = NS(strategy_id="TEST", regime="TEST", outcomes=(trade,),
                         neighboring_variants=())
             pipeline = Mock(return_value=NS(base_series=(series,), run_hash="b"*64,

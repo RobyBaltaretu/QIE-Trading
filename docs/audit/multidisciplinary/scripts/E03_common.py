@@ -14,8 +14,10 @@ import random
 import sqlite3
 import sys
 
-if "--hand-only" not in sys.argv:
+try:
     import numpy as np
+except ImportError:
+    np = None
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "..", ".."))
 UTC = datetime.timezone.utc
@@ -45,7 +47,7 @@ def trading_sessions(count, start=datetime.date(2022, 1, 3)):
     return tuple(days)
 
 
-def outcomes_from(values_by_session, strategy_id="S"):
+def outcomes_from(values_by_session, strategy_id="S", cost_r=None):
     """values_by_session: list of (date, net_r float or None)."""
     out = []
     for day, value in values_by_session:
@@ -55,18 +57,19 @@ def outcomes_from(values_by_session, strategy_id="S"):
             day.isoformat(),
             datetime.datetime(day.year, day.month, day.day, 21, tzinfo=UTC),
             strategy_id, "ALL", "%.6f" % value,
-            hashlib.sha256(("%s%s" % (day, value)).encode()).hexdigest()))
+            hashlib.sha256(("%s%s" % (day, value)).encode()).hexdigest(),
+            **({"realized_cost_r": cost_r} if "realized_cost_r" in M["bootstrap"].TradeOutcome._fields else {})))
     return tuple(out)
 
 
-def run_real(sessions, base, neighbors, strategy_id="S", hypothesis_index=1):
+def run_real(sessions, base, neighbors, strategy_id="S", hypothesis_index=1, cost_r=None):
     """base/neighbors: arrays (len(sessions)) of net R with NaN = no trade."""
     series = M["quant_metrics"].EvaluationSeries(
         strategy_id, "ALL",
-        outcomes_from([(d, None if math.isnan(v) else float(v)) for d, v in zip(sessions, base)], strategy_id),
+        outcomes_from([(d, None if math.isnan(v) else float(v)) for d, v in zip(sessions, base)], strategy_id, cost_r),
         tuple(M["quant_metrics"].VariantSeries(
             "neighbor-%d" % (i + 1), hashlib.sha256(b"n%d" % i).hexdigest(),
-            outcomes_from([(d, None if math.isnan(v) else float(v)) for d, v in zip(sessions, nb)], strategy_id))
+            outcomes_from([(d, None if math.isnan(v) else float(v)) for d, v in zip(sessions, nb)], strategy_id, cost_r))
             for i, nb in enumerate(neighbors)))
     spec = M["quant_orchestrator"].QuantRunSpec(
         "exp-%s-%d" % (strategy_id, hypothesis_index), strategy_id, "1.0.0", hypothesis_index,
