@@ -129,6 +129,8 @@ def _regenerate(args, modules):
         "schema": "qie.quant-batch.v2", "experiments": experiments,
         "dataset_hash": bundle["manifest_hash"], "calendar_hash": calendar_hash,
         "generator_code_hash": code.code_hash, "pipeline_hash": pipeline_result.run_hash,
+        "executions": pipeline_result.executions,
+        "execution_metrics": pipeline_result.execution_metrics,
         "no_trade_counts": pipeline_result.no_trade_counts,
         "skipped_session_groups": pipeline_result.skipped_session_groups,
         "benchmark": args.benchmark.strip().upper(),

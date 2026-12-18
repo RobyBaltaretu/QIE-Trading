@@ -8,7 +8,7 @@ results are not evidence that a strategy is profitable.
 import datetime
 import hashlib
 import json
-from decimal import Decimal, InvalidOperation, ROUND_DOWN
+from decimal import Decimal, InvalidOperation, ROUND_DOWN, ROUND_UP
 from enum import Enum
 from typing import NamedTuple
 
@@ -282,6 +282,16 @@ def _validate_plan(plan, dataset, assumptions, costs):
             max_notional, latency, minimum_notional, rates)
 
 
+class OneShareCosts(CostModel):
+    """Research assumptions, not an observed broker fee schedule."""
+    __slots__ = ()
+
+
+def measured_costs(spread_bps):
+    spread = _decimal(spread_bps, "measured spread", Decimal("0"), strict=True)
+    return OneShareCosts("0", str(spread / 2), "2", "0.03", "0.01")
+
+
 def _cost_breakdown(entry, exit_price, quantity, costs):
     commission_bps = _decimal(costs.commission_bps_per_side, "commission", Decimal("0"))
     spread_bps = _decimal(costs.half_spread_bps_per_side, "spread", Decimal("0"))
@@ -297,6 +307,11 @@ def _cost_breakdown(entry, exit_price, quantity, costs):
     slippage = both * slippage_bps / basis
     regulatory = exit_notional * regulatory_bps / basis
     fixed = fixed_fee * Decimal("2")
+    if isinstance(costs, OneShareCosts):
+        half_tick = Decimal("0.005")
+        spread = quantity * sum(max(half_tick, price * spread_bps / basis)
+                                for price in (entry, exit_price))
+        regulatory = regulatory.quantize(Decimal("0.01"), rounding=ROUND_UP)
     total = commission + spread + slippage + regulatory + fixed
     return CostBreakdown(commission, spread, slippage, regulatory, fixed, total)
 
@@ -320,15 +335,18 @@ def simulate_trade(plan, dataset, costs, assumptions):
     for index, bar in enumerate(dataset.bars):
         start = _bar_time(bar, "event_start")
         if (start >= earliest and start < entry_valid_until and start < exit_by
-                and (entry_limit is None or Decimal(str(bar.open)) <= entry_limit)
-                and (entry_limit is None or _bar_time(bar, "event_end") <= entry_valid_until)):
+                and (entry_limit is None or Decimal(str(bar.low)) <= entry_limit)
+                and (entry_limit is None or _bar_time(bar, "event_end") <= min(entry_valid_until, exit_by))):
             entry_index = index
             break
     if entry_index is None:
         return _abstain(plan, ReplayReason.NO_ENTRY)
 
     entry_bar = dataset.bars[entry_index]
-    entry = _decimal(entry_bar.open, "entry", Decimal("0"), strict=True)
+    opening = _decimal(entry_bar.open, "entry", Decimal("0"), strict=True)
+    entry = entry_limit if entry_limit is not None else opening
+    intrabar = opening > entry
+    entry_at = _bar_time(entry_bar, "event_end" if intrabar else "event_start")
     if not stop < entry < target:
         return _abstain(plan, ReplayReason.PLAN_INVALID)
     unit_price_risk = entry - stop
@@ -368,6 +386,10 @@ def simulate_trade(plan, dataset, costs, assumptions):
         high = _decimal(bar.high, "high", Decimal("0"), strict=True)
         low = _decimal(bar.low, "low", Decimal("0"), strict=True)
         stop_hit = low <= stop
+        # A high may precede the touch. Only the close can prove a subsequent
+        # target on this bar. A stop below the limit always has priority.
+        if intrabar and bars_evaluated == 1:
+            high = Decimal(str(bar.close))
         target_hit = high >= target
         if stop_hit:
             exit_price = min(stop, open_price)
@@ -389,6 +411,6 @@ def simulate_trade(plan, dataset, costs, assumptions):
     net_r = net / initial_risk if initial_risk > 0 else None
     return TradeResult(
         ReplayOutcome.COMPLETED, reason, plan.signal_id,
-        _bar_time(entry_bar, "event_start"), exit_at, entry, exit_price,
+        entry_at, exit_at, entry, exit_price,
         quantity, gross, breakdown, net, initial_risk, net_r, bars_evaluated,
     )

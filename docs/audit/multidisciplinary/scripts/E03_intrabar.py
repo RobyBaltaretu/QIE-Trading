@@ -16,7 +16,8 @@ import os
 import sys
 import time
 
-import numpy as np
+if "--hand-only" not in sys.argv:
+    import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import E03_common as C  # noqa: E402
@@ -45,7 +46,7 @@ def run(rows, stop, target, k=0, expiry_min=60, limit=None, costs=COSTS0):
     dec = bars[k].available_at
     plan = bt.TradePlan(bt.PLAN_SCHEMA, "s", "RESEARCH_ONLY", "SYN", "LONG", dec,
                         dec + datetime.timedelta(minutes=expiry_min), str(stop), str(target),
-                        "1", "50", "b" * 64, None if limit is None else str(limit))
+                        "1", "50", "b" * 64, None if limit is None else str(limit), bars[-1].event_start)
     r = bt.simulate_trade(plan, ds, costs, ASSUME)
     return {"outcome": r.outcome.value, "reason": r.reason.value,
             "entry_at": None if r.entry_at is None else r.entry_at.strftime("%H:%M"),
@@ -218,7 +219,14 @@ def paired_fill_bias(phi, n=20000, seed=11, target_r=1.5):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
+    ap.add_argument("--hand-only", action="store_true")
     a = ap.parse_args()
+    if a.hand_only:
+        data = json.dumps(hand_cases(), indent=2)
+        with open(a.out, "w") as fh:
+            fh.write(data)
+        print(data)
+        return
     t0 = time.time()
     out = {"command": " ".join(sys.argv), "hand_cases": hand_cases(),
            "random_walk_fill_bias": random_walk_biases(),

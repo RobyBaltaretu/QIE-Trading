@@ -42,6 +42,20 @@ class PipelineResult(NamedTuple):
     no_trade_counts: tuple
     skipped_session_groups: int
     run_hash: str
+    executions: tuple
+    execution_metrics: tuple
+
+
+def _execution_metrics(rows, strategy_id, variant):
+    signals = [r for r in rows if r["status"] in ("COMPLETED", "NO_FILL")]
+    fills = [Decimal(r["net_r"]) for r in signals if r["status"] == "COMPLETED"]
+    total = sum(fills, Decimal(0))
+    return dict(strategy_id=strategy_id, variant=variant, evaluated=len(rows),
+                no_trade=len(rows) - len(signals), no_fill=len(signals) - len(fills),
+                fills=len(fills), fill_rate=str(Decimal(len(fills)) / len(signals)) if signals else None,
+                mean_r_per_signal=str(total / len(signals)) if signals else None,
+                mean_r_per_trade=str(total / len(fills)) if fills else None)
+
 
 
 def _hash(value):
@@ -162,13 +176,16 @@ def _strategy_function(strategy_id, strategies_module):
 def _one_series(dataset, groups, sessions, strategy_id, spec, metrics, catalysts,
                 benchmark_symbol, modules):
     candidates = {}
-    no_trade = 0
+    records = {}
+    config_hash = _hash(spec)
     for (symbol, session_date), session_bars in sorted(groups.items()):
         if symbol == benchmark_symbol:
             continue
+        record = dict(strategy_id=strategy_id, config_hash=config_hash, symbol=symbol,
+                      session=session_date, status="NO_TRADE", reason="METRIC_UNAVAILABLE")
+        records[symbol, session_date] = record
         metric = metrics.get(symbol)
         if metric is None or metric.available_at > session_bars[0].event_start:
-            no_trade += 1
             continue
         candidate = None
         minimum = 4 if strategy_id == "ORB_LONG_V1" else 21
@@ -191,8 +208,9 @@ def _one_series(dataset, groups, sessions, strategy_id, spec, metrics, catalysts
                 candidate = (signal, session_bars, session_date)
                 break
         if candidate is None:
-            no_trade += 1
+            record.update(reason="NO_CANDIDATE")
         else:
+            record.update(reason="SESSION_PRIORITY", signal_hash=candidate[0].signal_hash)
             existing = candidates.get(session_date)
             if existing is None or (
                     candidate[0].decision_at, candidate[0].symbol
@@ -200,6 +218,19 @@ def _one_series(dataset, groups, sessions, strategy_id, spec, metrics, catalysts
                 candidates[session_date] = candidate
     outcomes = []
     for signal, session_bars, session_date in candidates.values():
+        record = records[signal.symbol, session_date]
+        bt = modules["backtest"]
+        metric = metrics[signal.symbol]
+        costs = bt.measured_costs(metric.median_spread_bps)
+        entry, stop = Decimal(signal.entry_price), Decimal(signal.stop_price)
+        if entry <= stop:
+            raise ReplayPipelineError("invalid signal risk")
+        estimate = bt._cost_breakdown(entry, stop, Decimal(1), costs).total
+        record.update(spread_source=metric.source_hash, spread_bps=metric.median_spread_bps,
+                      estimated_cost_r=str(estimate / (entry - stop)))
+        if estimate > Decimal("0.15") * (entry - stop):
+            record.update(reason="COST_LIMIT")
+            continue
         replay = modules["backtest"].build_replay_dataset(
             dataset.dataset_id + "-" + signal.symbol + "-" + session_date,
             session_bars, dataset.created_at, dataset.manifest_hash,
@@ -214,15 +245,25 @@ def _one_series(dataset, groups, sessions, strategy_id, spec, metrics, catalysts
         )
         result = modules["backtest"].simulate_trade(
             plan, replay,
-            modules["backtest"].CostModel("0", "1", "2", "0.03", "0"),
+            costs,
             modules["backtest"].ExecutionAssumptions(1, 0, "1"),
         )
+        record.update(reason=result.reason.value, execution_hash=_hash(result))
+        if result.reason.value == "DATA_INCOMPLETE":
+            raise ReplayPipelineError("cannot determine exit of filled signal")
+        if result.reason.value == "NO_ENTRY":
+            record.update(status="NO_FILL", net_r="0")
         if result.outcome.value == "COMPLETED":
+            record.update(status="COMPLETED", net_r=str(result.net_r_multiple),
+                          cost_quote=str(result.costs.total),
+                          cost_r=str(result.costs.total / (entry - stop)),
+                          gross_quote=str(result.gross_pnl),
+                          initial_risk_quote=str(result.initial_risk))
             outcomes.append(modules["bootstrap"].TradeOutcome(
                 session_date, session_bars[-1].available_at, strategy_id, "ALL",
                 format(result.net_r_multiple, "f"), _hash((signal, result)),
             ))
-    return tuple(outcomes), no_trade
+    return tuple(outcomes), tuple(records.values())
 
 
 def generate(dataset, universe_metrics, catalyst_evidence, benchmark_symbol, modules,
@@ -275,25 +316,32 @@ def generate(dataset, universe_metrics, catalyst_evidence, benchmark_symbol, mod
     }
     series = []
     counts = []
+    executions = []
+    summaries = []
     for strategy_id, base_spec in base_specs.items():
-        outcomes, no_trade = _one_series(
+        outcomes, rows = _one_series(
             dataset, groups, sessions, strategy_id, base_spec, metrics, catalysts,
             benchmark_symbol, modules,
         )
+        executions.extend(rows)
+        summary = _execution_metrics(rows, strategy_id, "base")
+        summaries.append(summary)
         variants = []
         for index, variant_spec in enumerate(neighbor_specs[strategy_id], 1):
-            variant_outcomes, unused = _one_series(
+            variant_outcomes, rows = _one_series(
                 dataset, groups, sessions, strategy_id, variant_spec, metrics, catalysts,
                 benchmark_symbol, modules,
             )
+            executions.extend(rows)
+            summaries.append(_execution_metrics(rows, strategy_id, "neighbor-%d" % index))
             variants.append(modules["quant_metrics"].VariantSeries(
                 "neighbor-%d" % index, _hash(variant_spec), variant_outcomes,
             ))
         series.append(modules["quant_metrics"].EvaluationSeries(
             strategy_id, "ALL", outcomes, tuple(variants),
         ))
-        counts.append((strategy_id, no_trade))
+        counts.append((strategy_id, summary["no_trade"]))
     projection = (dataset.manifest_hash, sorted(universe_metrics), sorted(catalyst_evidence),
-                  sessions, tuple(series), tuple(counts), skipped_session_groups)
+                  sessions, tuple(series), tuple(counts), skipped_session_groups, executions, summaries)
     return PipelineResult(dataset.dataset_id, tuple(series), tuple(counts),
-                          skipped_session_groups, _hash(projection))
+                          skipped_session_groups, _hash(projection), tuple(executions), tuple(summaries))

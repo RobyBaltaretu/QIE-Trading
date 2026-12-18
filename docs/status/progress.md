@@ -2,6 +2,15 @@
 
 Estado: `RESEARCH_ONLY`. Trading real prohibido. Ninguna orden paper autorizada.
 
+## Etapa 2. B1 en revisión | fix/B1-limit-execution
+
+QIE-AUD-306, 101 y 103. E03 manual: toque NO_ENTRY -> 20, apertura favorable
+19,80 -> 20, gap PLAN_INVALID -> STOP 19,30. E01 runaway original queda
+en COST_LIMIT, runaway_wide registra NO_FILL. Caso 8,76/0,12 con spread 1 pb:
+0,04348 USD (0,3623R). Supuestos de costes pendientes de contraste. El escáner
+E01 de fixture usa una fórmula fija y no prueba el pipeline. Pendientes B2,
+D1/E3, D2, B4-B7, X1 y protocolo B3. X4 sin autorización. Holdout cerrado.
+
 Base auditada: `0c8ad5b99e0a1ec67931d8dd36df8a96af5583c7`.
 Auditoría fusionada a `main`: `0073aefabb30a09a0d4f44a655576b3de8b42e5e`.
 
