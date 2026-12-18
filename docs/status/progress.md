@@ -2,12 +2,22 @@
 
 Estado: `RESEARCH_ONLY`. Trading real prohibido. Ninguna orden paper autorizada.
 
-## Etapa 2. D2 directorios | feat/D2-directory-snapshots
+## Etapa 2. B4 precio y liquidez | fix/B4-affordability
+
+QIE-AUD-106 y 202 parciales. E02 caso I actualizado a ADR-0006, antes 22
+de 25 por encima de 60 USD, después 0 de 8. El filtro por sesión valida FX
+y hora de observación. Pendiente integrarlo con liquidez diaria y replay.
+[ADR-0007](../adr/0007-whole-share-eligibility.md) propuesto para 215 y
+1009. El requisito de fraccionabilidad del ADR-0003 sigue activo.
+
+## Etapa 2. D2 directorios | PR #47
 
 [Contrato de listados](../contracts/listing-history-v1.md). freeze-listings
 conserva los directorios oficiales y cohortes activa e inactiva, una versión
-inmutable por día UTC. Verificación local con datos sintéticos. Pendientes
-primera captura, automatización, cobertura histórica y conexión B4. No
+inmutable por día UTC. Captura real verificada 2026-12-18
+07:04:41 UTC. 33.551 identificadores, 14.427 activos y 19.124 inactivos.
+Digest d99a1c7c20772edd53b43fd4d19f1f0bba0170b2e9deb893bdc025236d81ae01.
+Pendientes automatización, cobertura histórica y conexión B4. No
 amplía símbolos operables ni presupone que inactivo equivalga a delistado.
 
 ## Etapa 2. D1 particiones de minuto | PR #46
@@ -28,8 +38,10 @@ La mejora no se extrapola a ORB v2 ni a datos reales.
 
 ## Etapa 2. D1 acciones corporativas | PR #44
 
-Captura de evidencia con paginación y relectura. Verificada con dobles de
-transporte, sin descargas reales. No se aplica ningún ajuste. QIE-AUD-507
+Captura de evidencia con paginación y relectura. GET real del 2026-12-18
+para los cinco símbolos, una página y cero registros observados a las
+07:04:57 UTC. Digest 1cfaa5dd9b8eb59752c4b6a8947e27e6e486840994f317996e5e88765766dd8e.
+No acredita ausencia de eventos. No se aplica ningún ajuste. QIE-AUD-507
 sigue abierto. Falta contrastar disponibilidad histórica y unir por entidad.
 
 ## Etapa 2. D1 histórico | PR #43

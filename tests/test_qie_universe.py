@@ -6,6 +6,7 @@ from _load import load
 
 universe = load("qie-research", "universe")
 policy = load("qie-research", "policy")
+fx = load("qie-research", "ecb_fx")
 UTC = datetime.timezone.utc
 
 
@@ -23,6 +24,33 @@ def metric(symbol, volume="50000000", spread="5"):
 
 
 class UniverseTests(unittest.TestCase):
+    def test_ceiling_precedes_volume_ranking_and_rejects_bad_spread(self):
+        names = ("AAA", "BBB", "CCC", "DDD", "EEE")
+        result = universe.select(tuple(asset(s) for s in names), (
+            metric("AAA", "999999999")._replace(last_price_usd="120"),
+            metric("BBB")._replace(last_price_usd="60"),
+            metric("CCC")._replace(last_price_usd="60.01"),
+            metric("DDD", spread="-1"), metric("EEE", spread="0")),
+            policy.DEFAULT_POLICY.universe, datetime.datetime(2026, 12, 2, tzinfo=UTC))
+        self.assertEqual(result.symbols, ("BBB",))
+        self.assertEqual(dict(result.exclusions)["AAA"], ("PRICE_MAX",))
+        self.assertEqual(dict(result.exclusions)["DDD"], ("SPREAD",))
+
+    def test_session_requires_observed_inputs_and_valid_ecb(self):
+        opened = datetime.datetime(2026, 12, 2, 14, 30, tzinfo=UTC)
+        prior = opened - datetime.timedelta(hours=20)
+        rate = fx.FxRate(fx.SCHEMA, "USD", "EUR", prior, prior, "0.95", "e"*64)
+        snapshot = fx.FxSnapshot(fx.ECB_HISTORY_URL, opened, "f"*64, (rate,))
+        args = ((asset("AAA"),), (metric("AAA"),), opened)
+        result = universe.select_at_open(*args, opened, snapshot, fx, policy)
+        self.assertEqual(result.ceiling_usd, "60.00")
+        self.assertEqual(result.fx_source_hash, rate.source_hash)
+        with self.assertRaises(universe.UniverseError):
+            universe.select_at_open(*args, opened + datetime.timedelta(seconds=1), snapshot, fx, policy)
+        old = rate._replace(event_at=opened - datetime.timedelta(hours=96))
+        with self.assertRaises(fx.EcbFxError):
+            universe.select_at_open(*args, opened, snapshot._replace(rates=(old,)), fx, policy)
+
     def test_policy_filters_and_ranks_without_manual_cherry_pick(self):
         result = universe.select(
             (asset("AAA"), asset("BBB"), asset("LEV", True)),

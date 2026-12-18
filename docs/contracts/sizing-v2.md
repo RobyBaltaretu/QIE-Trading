@@ -52,3 +52,14 @@ Para una accion, ambos recalculan el nocional en centimos EUR (HALF_UP) y el rie
 (CEILING del stop mas el mayor entre 25 % del stop y dos ticks, mas 5 centimos de costes).
 Una diferencia de un centimo bloquea la entrada. El hash identifica la fuente, su
 autenticidad y vigencia se verifican por separado antes de la autorizacion operativa.
+
+## B4. Selección previa de investigación
+
+universe.select aplica el máximo absoluto de 60 USD antes de ordenar por
+liquidez. select_at_open exige además evidencia del mismo día UTC ya observada
+y tipo BCE válido en la apertura. El máximo para una acción es el menor entre
+60 USD y 125 EUR divididos por los EUR por USD, redondeado hacia abajo al
+centavo. El hash incorpora el tipo mediante su fuente, la hora y los datos
+de los excluidos. PRICE_MAX y RANK_LIMIT se registran por separado.
+Una selección no garantiza que el riesgo admita la operación. La conectividad
+por sesión con replay y la aprobación del ADR-0007 siguen pendientes.

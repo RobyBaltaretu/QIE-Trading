@@ -34,6 +34,10 @@ class RiskPolicy(NamedTuple):
 
 
 class UniversePolicy(NamedTuple):
+    @property
+    def max_price_usd(self):
+        return MAX_USD_NOTIONAL_PER_SYMBOL
+
     asset_class: str
     max_symbols: int
     min_price_usd: float
@@ -193,6 +197,7 @@ def validate_policy(policy):
     return True
 
 
+MAX_USD_NOTIONAL_PER_SYMBOL = 60
 validate_policy(DEFAULT_POLICY)
 
 

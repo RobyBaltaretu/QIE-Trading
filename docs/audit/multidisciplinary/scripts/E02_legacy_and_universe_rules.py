@@ -10,7 +10,7 @@ Read-only, synthetic data only. Checks:
      warns on an entry.json from another day.
   I. QIE universe.select ranks by dollar volume with no maximum price, so a top-25
      universe of liquid large caps is mostly untradable with 1 whole share under the
-     EUR 50 symbol cap; sizing blocks those names.
+     legacy EUR 50 symbol cap. This probe now applies ADR-0006 and the USD ceiling.
 
 Usage: python3 docs/audit/multidisciplinary/scripts/E02_legacy_and_universe_rules.py
 """
@@ -113,7 +113,7 @@ def check_i():
         liq.append(universe.LiquidityEvidence(sym, 120, str(px), str(dv), "2", "b" * 64))
     snap = universe.select(assets, liq, policy.DEFAULT_POLICY.universe, datetime.datetime(2026, 12, 1, tzinfo=UTC))
     usd_per_eur = 1.16
-    cap = 50 * usd_per_eur
+    cap = min(float(sizing.MAX_USD_NOTIONAL_PER_SYMBOL), policy.SYMBOL_MINOR / 100 * usd_per_eur)
     px = {s: p for s, p, _ in names}
     selected = list(snap.symbols)
     fx = pit.FxRate(pit.FX_SCHEMA, "USD", "EUR", datetime.datetime(2026, 11, 30, tzinfo=UTC),
@@ -125,7 +125,7 @@ def check_i():
         d = sizing.size_long(req, policy.DEFAULT_POLICY.risk, fx, fractional_precision=0, minimum_notional_usd="1")
         return {"outcome": getattr(d.outcome, "value", d.outcome), "reason": getattr(d.reason, "value", d.reason),
                 "quantity": str(d.quantity)}
-    return {"selected_count": len(selected), "selected": selected,
+    return {"selected_count": len(selected), "above_cap_count": sum(px[s] > cap for s in selected), "selected": selected,
             "selected_priced_above_1share_cap": [s for s in selected if px[s] > cap],
             "cap_usd": cap,
             "sizing_AAPL_230_stop_229": size("AAPL", 230, 229),
