@@ -2,7 +2,16 @@
 
 Estado: `RESEARCH_ONLY`. Trading real prohibido. Ninguna orden paper autorizada.
 
-## Etapa 2. X1 | research/X1-preregister
+## Etapa 2. D1 histórico | fix/D1-minute-history
+
+QIE-AUD-502. E05 incomplete_bar_vs_retrieved_at pasa de FAIL a PASS.
+Los datos descargados a las 14:32 no acreditan el cierre de las 14:35.
+[Contrato de histórico de minuto](../contracts/alpaca-minute-history-v2.md).
+QIE-AUD-507 parcial. Pendientes acciones corporativas, particiones columnares,
+E3, evidencia de disponibilidad y conexión a ORB v2. La comprobación de FX de
+E05 encuentra la excepción de antigüedad y los huecos de stream siguen en C2.
+
+## Etapa 2. X1 | PR #42
 
 [Protocolo previo](../research/x1-protocol.md) y regla de decisión sintética.
 QIE-AUD-507 abierto. Sin medición hasta D1, B6 y B7. No autoriza datos en vivo.

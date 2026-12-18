@@ -50,7 +50,8 @@ def fetch_all(initial_request, credentials, sender, clock, adapter_module,
     pages = []
     seen_tokens = set()
     for unused_index in range(maximum_pages):
-        url = adapter_module.request_url(request)
+        url = (adapter_module.request_url(request, now=clock()) if request.timeframe == "1Min"
+               else adapter_module.request_url(request))
         parsed_url = urllib.parse.urlparse(url)
         if (parsed_url.scheme != "https" or parsed_url.hostname != "data.alpaca.markets"
                 or parsed_url.port is not None):
@@ -78,9 +79,7 @@ def fetch_all(initial_request, credentials, sender, clock, adapter_module,
         if token in seen_tokens:
             raise FetchError("historical pagination token was repeated")
         seen_tokens.add(token)
-        request = adapter_module.build_historical_request(
-            request.symbols, request.start, request.end, token, request.limit,
-        )
+        request = request._replace(page_token=token)
     raise FetchError("historical pagination exceeded the page limit")
 
 
