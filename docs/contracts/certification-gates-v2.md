@@ -12,7 +12,7 @@ The experiment registry stores all fold hashes, missing folds and development
 metrics before assessing the gate. The evidence flag requires registry readback
 and the result digest participates in finalization. A positive development
 sample remains insufficient. The operator cannot consume the official holdout.
-Use only development inputs. Period exclusion, aggregate bootstrap, multiplicity
+Use only development inputs. Aggregate bootstrap, multiplicity
 correction and a preregistered final evaluator remain B2/B3 work.
 
 ## Informe de desarrollo y autorizacion
@@ -32,3 +32,19 @@ el bloqueo impiden añadir evidencia. latest consume las mismas filas que verifi
 No se reconstruye un historial roto automáticamente. El coste de verificación
 es lineal en el número de eventos por alta. Este registro es de evidencias
 de baja frecuencia y no debe recibir ticks de mercado.
+
+## B2. Exclusión temporal en el registro
+
+Los experimentos de desarrollo no reservan fechas ni pueden registrar una
+evaluación final. Un alta final debe incluir holdout_start y holdout_end
+(ISO YYYY-MM-DD, ambos inclusivos). El registro SQLite consume el intervalo
+al registrar, antes de calcular resultados. BEGIN IMMEDIATE serializa la
+comprobación y el alta. Un solapamiento de un día basta para rechazarla,
+incluso tras un fallo o rechazo, con otra estrategia o con otro dataset.
+Una evaluación antigua sin fechas verificables impide nuevas reservas.
+Hipótesis válidas de 1 a 20. No se admiten folds posteriores a la evaluación.
+
+La garantía se limita a un único registro persistente. El futuro ejecutor B3
+debe fijar su ubicación y vincular las fechas al protocolo aprobado y al
+dataset verificado antes de leer datos. El operador de desarrollo sigue sin
+ruta de evaluación final. Los ensayos emplean exclusivamente fechas ficticias.
