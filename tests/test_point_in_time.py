@@ -50,7 +50,7 @@ def candidate(symbol, volume, **overrides):
         "active": True,
         "tradable": True,
         "fractionable": True,
-        "price_usd": 100.0,
+        "price_usd": 30.0,
         "history_sessions": 250,
         "median_dollar_volume_usd": volume,
         "median_spread_bps": 5.0,
@@ -120,6 +120,17 @@ class UniverseSelection(unittest.TestCase):
         self.assertNotIn("PENNY", snapshot.selected_symbols)
         self.assertNotIn("LEV", snapshot.selected_symbols)
         self.assertEqual(snapshot.candidate_hash, pit.canonical_hash(tuple(candidates)))
+
+    def test_price_and_spread_bounds_precede_ranking(self):
+        candidates = (
+            candidate("HIGH", 90_000_000, price_usd=60.01),
+            candidate("ZERO", 80_000_000, median_spread_bps=0),
+            candidate("EDGE", 70_000_000, price_usd=60, median_spread_bps=20),
+            candidate("WIDE", 60_000_000, median_spread_bps=20.01),
+            candidate("MIN", 50_000_000, price_usd=5),
+        )
+        result = pit.select_universe(candidates, DECISION, policy.DEFAULT_POLICY.universe)
+        self.assertEqual(result.selected_symbols, ("EDGE", "MIN"))
 
     def test_future_or_duplicate_candidate_fails_closed(self):
         with self.assertRaises(pit.PointInTimeError) as future:

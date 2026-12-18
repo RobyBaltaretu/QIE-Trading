@@ -304,10 +304,10 @@ def select_universe(candidates, decision_at, universe_policy):
             and (candidate.active or not universe_policy.require_active)
             and (candidate.tradable or not universe_policy.require_tradable)
             and (candidate.fractionable or not universe_policy.require_fractionable)
-            and candidate.price_usd >= universe_policy.min_price_usd
+            and universe_policy.min_price_usd <= candidate.price_usd <= universe_policy.max_price_usd
             and candidate.history_sessions >= universe_policy.min_history_sessions
             and candidate.median_dollar_volume_usd >= universe_policy.min_median_dollar_volume_usd
-            and candidate.median_spread_bps <= universe_policy.max_median_spread_bps
+            and 0 < candidate.median_spread_bps <= universe_policy.max_median_spread_bps
             and (universe_policy.allow_leveraged_or_inverse or not candidate.leveraged_or_inverse)
             and candidate.corporate_action_clear
         )
