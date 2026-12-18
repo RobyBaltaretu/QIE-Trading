@@ -17,12 +17,17 @@ class BatchProvenanceTests(unittest.TestCase):
             data = Path(root) / "inputs.json"
             data.write_text("[]", encoding="utf8")
             at = datetime.datetime(2025, 1, 2, 15, tzinfo=datetime.timezone.utc)
-            calendar = artifacts.persist(root, "calendar", {
-                "schema_version": "test", "sessions": [{"session_date": "2025-01-02",
-                "open_at": at, "close_at": at + datetime.timedelta(hours=6)}]})
-            args = NS(dataset_dir=root, universe_evidence=data, catalyst_evidence=data,
+            clock = load("qie-research", "market_clock")
+            record = clock.SessionRecord("XNYS", "2025-01-02", at - datetime.timedelta(minutes=30),
+                                         at + datetime.timedelta(hours=6), False)
+            calendar = artifacts.persist(root, "calendar", clock.build_calendar_snapshot(
+                "test", at, "fixture", "1", "f"*64, (record,)))
+            fx = load("qie-research", "ecb_fx")
+            pinned = artifacts.persist(root, "fx", fx.FxSnapshot(fx.ECB_HISTORY_URL, at, "a"*64, ()))
+            args = NS(dataset_dir=root, universe_evidence=pinned["path"], catalyst_evidence=data,
+                      fx_evidence=pinned["path"], evidence_root=root,
                       benchmark="SPY", calendar_evidence=calendar["path"])
-            dataset = NS(dataset_id="synthetic", bars=[NS(event_start=at)])
+            dataset = NS(dataset_id="synthetic", symbols=("SPY", "AAPL"), bars=[NS(event_start=at)])
             trade = NS(session_id="test", available_at=at, net_r="-0.5", realized_cost_r="0.03", evidence_hash="a"*64)
             series = NS(strategy_id="TEST", regime="TEST", outcomes=(trade,),
                         neighboring_variants=())
@@ -32,7 +37,8 @@ class BatchProvenanceTests(unittest.TestCase):
                            dataset_store=NS(verify_bundle=lambda path: {"manifest_hash": "d"*64},
                                             load_bundle=lambda *args: dataset),
                            alpaca_adapter=None, alpaca_dataset=None, artifact_io=artifacts,
-                           market_clock=NS(CALENDAR_SCHEMA="test"), replay_pipeline=NS(generate=pipeline))
+                           daily_universe=NS(build=lambda *args: {}), ecb_fx=fx,
+                           market_clock=clock, quote_store=load("qie-paper", "quote_store"), replay_pipeline=NS(generate=pipeline))
             doc, _, _ = cli._regenerate(args, modules)
             original = artifacts.persist(root, "batch", doc)
             _, regenerated, _ = cli._verified_replay(args, modules, original["content_hash"])

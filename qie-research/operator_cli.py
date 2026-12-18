@@ -74,20 +74,31 @@ def _regenerate(args, modules):
         calendar, calendar_hash = modules["artifact_io"].load(args.calendar_evidence)
         if calendar["schema_version"] != modules["market_clock"].CALENDAR_SCHEMA:
             raise ValueError("pipeline requires a market-calendar artifact")
-        sessions_by_date = {
-            row["session_date"]: (_timestamp(row["open_at"]), _timestamp(row["close_at"]))
-            for row in calendar["sessions"]
-        }
-        with open(args.universe_evidence, encoding="utf-8") as source:
-            raw_universe = json.load(source)
+        clock = modules["market_clock"]
+        records = tuple(clock.SessionRecord(**{**row, "open_at": _timestamp(row["open_at"]),
+                        "close_at": _timestamp(row["close_at"])}) for row in calendar["sessions"])
+        clock.validate_calendar(clock.CalendarSnapshot(**{
+            **calendar, "generated_at": _timestamp(calendar["generated_at"]), "sessions": records}))
+        sessions_by_date = {row.session_date: (row.open_at, row.close_at) for row in records}
+        if not set(dataset.symbols) <= set(modules["quote_store"].SYMBOLS):
+            raise ValueError("dataset outside current research universe")
+        raw_universe, universe_hash = modules["artifact_io"].load(args.universe_evidence)
+        raw_fx, fx_hash = modules["artifact_io"].load(args.fx_evidence)
+        ecb = modules["ecb_fx"]
+        rates = tuple(ecb.FxRate(**{**row, "event_at": _timestamp(row["event_at"]),
+                                    "available_at": _timestamp(row["available_at"])})
+                      for row in raw_fx["rates"])
+        if (raw_fx["source_url"] != ecb.ECB_HISTORY_URL
+                or len({r.event_at for r in rates}) != len(rates)
+                or any(r.available_at < r.event_at + datetime.timedelta(days=1) for r in rates)):
+            raise ValueError("invalid ECB history")
+        fx = ecb.FxSnapshot(raw_fx["source_url"], _timestamp(raw_fx["retrieved_at"]),
+                            raw_fx["response_hash"], rates)
+        daily = modules["daily_universe"].build(
+            raw_universe, fx, dataset, sessions_by_date, args.benchmark.strip().upper(),
+            args.evidence_root or default_evidence_root(), modules, _timestamp)
         with open(args.catalyst_evidence, encoding="utf-8") as source:
             raw_catalysts = json.load(source)
-        universe_metrics = tuple(
-            modules["replay_pipeline"].UniverseMetric(
-                **{**item, "available_at": _timestamp(item["available_at"])},
-            )
-            for item in raw_universe
-        )
         catalyst_evidence = tuple(
             modules["replay_pipeline"].CatalystEvidence(
                 item["symbol"], item["session_date"], item["state"],
@@ -98,8 +109,8 @@ def _regenerate(args, modules):
     except (OSError, UnicodeDecodeError, json.JSONDecodeError, TypeError, KeyError) as exc:
         raise ValueError("pipeline evidence files are invalid") from exc
     pipeline_result = modules["replay_pipeline"].generate(
-        dataset, universe_metrics, catalyst_evidence,
-        args.benchmark.strip().upper(), modules, sessions_by_date,
+        dataset, (), catalyst_evidence,
+        args.benchmark.strip().upper(), modules, sessions_by_date, daily=daily,
     )
     first = min(bar.event_start.date().isoformat() for bar in dataset.bars)
     last = max(bar.event_start.date().isoformat() for bar in dataset.bars)
@@ -134,7 +145,11 @@ def _regenerate(args, modules):
         "no_trade_counts": pipeline_result.no_trade_counts,
         "skipped_session_groups": pipeline_result.skipped_session_groups,
         "benchmark": args.benchmark.strip().upper(),
-        "universe": raw_universe, "catalysts": raw_catalysts,
+        "universe_hash": universe_hash, "fx_hash": fx_hash, "certification_eligible": False,
+        "daily_selection": {day: dict(snapshot_hash=s.snapshot_hash, symbols=list(s.symbols),
+                                     exclusions=s.exclusions, fx_hash=s.fx_source_hash,
+                                     ceiling_usd=s.ceiling_usd) for day, s in daily.items()},
+        "catalysts": raw_catalysts,
     }
     return document, pipeline_result.base_series, code
 
@@ -279,6 +294,7 @@ def main(argv=None):
     for command in (pipeline, quant):
         command.add_argument("--dataset-dir", required=True)
         command.add_argument("--universe-evidence", required=True)
+        command.add_argument("--fx-evidence", required=True)
         command.add_argument("--catalyst-evidence", required=True)
         command.add_argument("--benchmark", default="SPY")
         command.add_argument("--calendar-evidence", required=True)
@@ -293,12 +309,12 @@ def main(argv=None):
             "bootstrap", "certification", "validation", "experiment_registry",
             "quant_metrics", "quant_orchestrator", "code_provenance", "policy",
             "replay_pipeline", "features", "point_in_time", "regime",
-            "strategies", "backtest", "listing_history",
+            "strategies", "backtest", "listing_history", "daily_universe", "universe",
         )
     }
     modules.update({
         name: _load("qie-paper", name) for name in (
-            "config", "secret_store", "alpaca_client", "readiness_registry",
+            "config", "secret_store", "alpaca_client", "readiness_registry", "quote_store",
         )
     })
     now_fn = lambda: datetime.datetime.now(datetime.timezone.utc)

@@ -2,7 +2,20 @@
 
 Estado: `RESEARCH_ONLY`. Trading real prohibido. Ninguna orden paper autorizada.
 
-## Etapa 2. B4 ADR-0007 | fix/B4-adr0007-whole-share
+## Etapa 2. B4 selección por sesión | feat/B4-session-replay
+
+QIE-AUD-106 y 202 parciales. [Contrato diario](../contracts/daily-universe-v1.md).
+Antes la CLI reutilizaba una métrica por símbolo. Ahora reconstruye la
+selección por apertura en generación y verificación. Prueba de dos sesiones
+con una ejecución base seguida por exclusión PRICE_MAX en las nueve series.
+E02 I permanece en 0 de 8 por encima del tope, pues solo prueba el filtro.
+Falta producir las filas diarias desde fuentes crudas, verificar continuidad
+corporativa y acumular directorios. Los datos locales de quotes del 18/12/2026
+entre 14:30 y 16:52:26 UTC mostraron 533 registros OBSERVED por símbolo.
+El menor ask observado fue 134,70 USD, superior al tope vigente de 60 USD.
+Es una muestra local, no un mínimo consolidado ni una señal de entrada.
+
+## Etapa 2. B4 ADR-0007 | PR #51
 
 Aprobación escrita 18/12/2026. QIE-AUD-215 y QIE-AUD-1009 corregidos.
 Selección sintética regenerada. Antes TEST excluido y ASSET_NOT_ELIGIBLE,
