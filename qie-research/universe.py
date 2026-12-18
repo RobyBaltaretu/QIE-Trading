@@ -4,11 +4,11 @@
 import datetime
 import hashlib
 import json
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal, InvalidOperation, ROUND_DOWN
 from typing import NamedTuple
 
 
-SCHEMA = "qie.universe-snapshot.v1"
+SCHEMA = "qie.universe-snapshot.v2"
 
 
 class UniverseError(ValueError):
@@ -45,6 +45,8 @@ class UniverseSnapshot(NamedTuple):
     exclusions: tuple
     policy_hash: str
     snapshot_hash: str
+    ceiling_usd: str
+    fx_source_hash: object
 
 
 def _decimal(value, name):
@@ -74,6 +76,27 @@ def _hash(value):
 
 
 def select(assets, liquidity, policy, created_at):
+    """Static research screen. Per-session eligibility requires select_at_open."""
+    return _select(assets, liquidity, policy, created_at, Decimal(policy.max_price_usd), None)
+
+
+def select_at_open(assets, liquidity, opened, observed_at, fx_snapshot, fx_module, policy_module):
+    """The input batch must be observed before this session and bound to its FX."""
+    if (not all(isinstance(t, datetime.datetime) and t.utcoffset() is not None
+                for t in (opened, observed_at)) or observed_at > opened
+            or observed_at.astimezone(datetime.timezone.utc).date()
+            != opened.astimezone(datetime.timezone.utc).date()):
+        raise UniverseError("session evidence is unavailable or from another day")
+    rate = fx_module.rate_at(fx_snapshot, opened)
+    policy = policy_module.DEFAULT_POLICY.universe
+    ceiling = min(Decimal(policy.max_price_usd),
+                  Decimal(policy_module.SYMBOL_MINOR) / 100 / Decimal(rate.quote_per_base))
+    return _select(assets, liquidity, policy, opened,
+                   ceiling.quantize(Decimal("0.01"), rounding=ROUND_DOWN), rate.source_hash,
+                   observed_at)
+
+
+def _select(assets, liquidity, policy, created_at, ceiling, fx_source, observed_at=None):
     assets, liquidity = tuple(assets), tuple(liquidity)
     if (not isinstance(created_at, datetime.datetime) or created_at.tzinfo is None
             or created_at.utcoffset() is None):
@@ -82,10 +105,13 @@ def select(assets, liquidity, policy, created_at):
                  if isinstance(item, LiquidityEvidence)}
     if len(by_metric) != len(liquidity):
         raise UniverseError("liquidity evidence is duplicated or invalid")
-    included, exclusions = [], []
+    included, exclusions, seen = [], [], set()
     for asset in assets:
-        if not isinstance(asset, AssetEvidence) or not asset.symbol:
+        if (not isinstance(asset, AssetEvidence) or not asset.symbol or asset.symbol in seen
+                or not all(type(v) is bool for v in (asset.active, asset.tradable,
+                           asset.fractionable, asset.leveraged_or_inverse))):
             raise UniverseError("asset evidence is invalid")
+        seen.add(asset.symbol)
         metric = by_metric.get(asset.symbol)
         reasons = []
         if asset.asset_class not in {"us_equity", "US_EQUITY"}:
@@ -101,13 +127,15 @@ def select(assets, liquidity, policy, created_at):
         else:
             if metric.sessions < policy.min_history_sessions:
                 reasons.append("HISTORY")
-            if _decimal(metric.last_price_usd, "price") < Decimal(str(policy.min_price_usd)):
+            price = _decimal(metric.last_price_usd, "price")
+            if price < Decimal(str(policy.min_price_usd)):
                 reasons.append("PRICE")
+            if price > ceiling:
+                reasons.append("PRICE_MAX")
             if (_decimal(metric.median_dollar_volume_usd, "dollar volume")
                     < Decimal(str(policy.min_median_dollar_volume_usd))):
                 reasons.append("DOLLAR_VOLUME")
-            if (_decimal(metric.median_spread_bps, "spread")
-                    > Decimal(str(policy.max_median_spread_bps))):
+            if not 0 < _decimal(metric.median_spread_bps, "spread") <= Decimal(str(policy.max_median_spread_bps)):
                 reasons.append("SPREAD")
         if reasons:
             exclusions.append((asset.symbol, tuple(reasons)))
@@ -117,12 +145,14 @@ def select(assets, liquidity, policy, created_at):
         -_decimal(pair[1].median_dollar_volume_usd, "dollar volume"),
         _decimal(pair[1].median_spread_bps, "spread"), pair[0].symbol,
     ))
+    exclusions.extend((asset.symbol, ("RANK_LIMIT",)) for asset, _ in included[policy.max_symbols:])
     included = tuple(included[:policy.max_symbols])
     symbols = tuple(pair[0].symbol for pair in included)
-    policy_hash = _hash(policy)
+    policy_hash = _hash((policy, str(ceiling)))
     projection = (SCHEMA, created_at.astimezone(datetime.timezone.utc), symbols,
-                  included, tuple(sorted(exclusions)), policy_hash)
+                  included, tuple(sorted(exclusions)), policy_hash, fx_source, observed_at,
+                  sorted(assets), sorted(liquidity))
     return UniverseSnapshot(
         SCHEMA, projection[1], symbols, included, tuple(sorted(exclusions)),
-        policy_hash, _hash(projection),
+        policy_hash, _hash(projection), str(ceiling), fx_source,
     )

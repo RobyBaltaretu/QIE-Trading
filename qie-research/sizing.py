@@ -24,7 +24,7 @@ USD_TICK = Decimal("0.01")
 FX_MAX_AGE = datetime.timedelta(hours=96)
 FX_MIN_EUR_PER_USD = Decimal("0.5")
 FX_MAX_EUR_PER_USD = Decimal("1.5")
-MAX_USD_NOTIONAL_PER_SYMBOL = Decimal("60")
+MAX_USD_NOTIONAL_PER_SYMBOL = Decimal(policy.MAX_USD_NOTIONAL_PER_SYMBOL)
 
 
 class SizingOutcome(str, Enum):
