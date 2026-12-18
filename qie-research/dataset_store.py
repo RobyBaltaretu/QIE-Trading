@@ -3,9 +3,12 @@
 
 import datetime
 import hashlib
+import io
+import itertools
 import json
 import os
 import tempfile
+import zipfile
 
 
 class DatasetStoreError(ValueError):
@@ -20,6 +23,78 @@ def _canonical(value):
     return json.dumps(
         value, sort_keys=True, separators=(",", ":"), allow_nan=False,
     ).encode("utf-8")
+
+
+def _partitions(bars):
+    def key(bar):
+        return bar.symbol, bar.event_start.astimezone(datetime.timezone.utc).date().isoformat()
+    for pair, rows in itertools.groupby(bars, key):
+        yield pair, tuple(rows)
+
+
+def _columns(rows):
+    for name in rows[0]._fields:
+        values = [getattr(row, name) for row in rows]
+        yield name, [v.isoformat() if isinstance(v, datetime.datetime) else v for v in values]
+
+
+def _write_minutes(directory, bars):
+    index = []
+    for (symbol, day), rows in _partitions(bars):
+        filename = "minutes-%08d.zip" % len(index)
+        buffer = io.BytesIO()
+        with zipfile.ZipFile(buffer, "w") as archive:
+            for name, values in _columns(rows):
+                info = zipfile.ZipInfo(name + ".json", (1980, 1, 1, 0, 0, 0))
+                info.create_system = 3
+                archive.writestr(info, _canonical(values), compress_type=zipfile.ZIP_DEFLATED)
+        raw = buffer.getvalue()
+        with open(os.path.join(directory, filename), "xb") as output:
+            output.write(raw)
+            output.flush()
+            os.fsync(output.fileno())
+        index.append(dict(file=filename, symbol=symbol, utc_day=day,
+                          rows=len(rows), sha256=_sha256(raw)))
+    return index
+
+
+def _read_partition(directory, entry, number, fields):
+    filename = "minutes-%08d.zip" % number
+    if (entry.get("file") != filename or type(entry.get("rows")) is not int
+            or not 1 <= entry["rows"] <= 1440):
+        raise DatasetStoreError("invalid minute partition")
+    try:
+        with open(os.path.join(directory, filename), "rb") as source:
+            raw = source.read()
+        if _sha256(raw) != entry["sha256"]:
+            raise DatasetStoreError("minute partition hash mismatch")
+        with zipfile.ZipFile(io.BytesIO(raw)) as archive:
+            if len(set(archive.namelist())) != len(archive.namelist()):
+                raise DatasetStoreError("duplicate column")
+            result = {}
+            for name in fields:
+                with archive.open(name + ".json") as column:
+                    data = column.read(2_000_001)
+                if len(data) > 2_000_000:
+                    raise DatasetStoreError("oversized minute column")
+                values = json.loads(data)
+                if not isinstance(values, list) or len(values) != entry["rows"]:
+                    raise DatasetStoreError("inconsistent column length")
+                result[name] = values
+            return result
+    except (OSError, KeyError, zipfile.BadZipFile, UnicodeError, json.JSONDecodeError) as exc:
+        raise DatasetStoreError("unreadable column archive") from exc
+
+
+def read_minutes(directory, manifest_hash, symbol, utc_day, fields):
+    """Project selected columns only. Require the externally pinned bundle digest."""
+    manifest = _manifest(directory)
+    if manifest["manifest_hash"] != manifest_hash or not fields:
+        raise DatasetStoreError("invalid projection or untrusted manifest")
+    for number, entry in enumerate(manifest["manifest"].get("minute_partitions", [])):
+        if (entry["symbol"], entry["utc_day"]) == (symbol, utc_day):
+            return _read_partition(directory, entry, number, fields)
+    raise DatasetStoreError("minute partition not found")
 
 
 def persist_bundle(root, dataset, fetched_pages, dataset_module):
@@ -74,6 +149,8 @@ def persist_bundle(root, dataset, fetched_pages, dataset_module):
                            for item in dataset.exclusions],
             "pages": page_entries,
         }
+        if dataset.bars and dataset.bars[0].timeframe_seconds == 60:
+            manifest["minute_partitions"] = _write_minutes(temporary, dataset.bars)
         manifest_bytes = _canonical(manifest)
         with open(os.path.join(temporary, "manifest.json"), "xb") as output:
             output.write(manifest_bytes)
@@ -89,7 +166,7 @@ def persist_bundle(root, dataset, fetched_pages, dataset_module):
         raise
 
 
-def verify_bundle(directory):
+def _manifest(directory):
     directory = os.path.abspath(os.fspath(directory))
     try:
         with open(os.path.join(directory, "manifest.json"), "rb") as source:
@@ -102,6 +179,12 @@ def verify_bundle(directory):
             or not isinstance(manifest.get("pages"), list)
             or not manifest["pages"]):
         raise DatasetStoreError("dataset manifest identity is invalid")
+    return {"manifest": manifest, "manifest_hash": _sha256(manifest_bytes)}
+
+
+def verify_bundle(directory):
+    verified = _manifest(directory)
+    manifest = verified["manifest"]
     observed = []
     for page in manifest["pages"]:
         if set(page) != {"file", "request_url", "request_hash", "response_hash", "retrieved_at"}:
@@ -119,7 +202,9 @@ def verify_bundle(directory):
         observed.append(page["response_hash"])
     if observed != manifest.get("source_page_hashes"):
         raise DatasetStoreError("dataset page ordering mismatch")
-    return {"manifest": manifest, "manifest_hash": _sha256(manifest_bytes)}
+    for index, entry in enumerate(manifest.get("minute_partitions", [])):
+        _read_partition(directory, entry, index, ())
+    return verified
 
 
 def load_bundle(directory, adapter_module, dataset_module):
@@ -175,4 +260,16 @@ def load_bundle(directory, adapter_module, dataset_module):
             or rebuilt.bars_hash != manifest["bars_hash"]
             or list(rebuilt.symbols) != manifest["symbols"]):
         raise DatasetStoreError("reconstructed dataset does not match manifest")
+    if "minute_partitions" in manifest:
+        index = manifest["minute_partitions"]
+        if not rebuilt.bars or rebuilt.bars[0].timeframe_seconds != 60:
+            raise DatasetStoreError("unexpected minute archive")
+        for number, (pair, rows) in enumerate(_partitions(rebuilt.bars)):
+            if number >= len(index) or pair != (index[number]["symbol"], index[number]["utc_day"]):
+                raise DatasetStoreError("minute partition identity mismatch")
+            actual = _read_partition(directory, index[number], number, rows[0]._fields)
+            if _canonical(actual) != _canonical(dict(_columns(rows))):
+                raise DatasetStoreError("minute columns disagree with raw evidence")
+        if number + 1 != len(index):
+            raise DatasetStoreError("extra minute partitions")
     return rebuilt

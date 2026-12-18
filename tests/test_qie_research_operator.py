@@ -29,6 +29,45 @@ class FakeSecretStore:
 
 
 class ResearchOperatorTests(unittest.TestCase):
+    def test_selective_minute_read_and_corruption(self):
+        body = json.dumps({"bars": {s: [
+            {"t": "2026-11-%sT14:30:00Z" % day, "o": 100, "h": 101, "l": 99,
+             "c": price, "v": 1000, "n": 50, "vw": 100.2}
+            for day in ("27", "30")] for s, price in (("SPY", 100.5), ("QQQ", 99.5))},
+            "next_page_token": None}).encode()
+        modules = dict(secret_store=FakeSecretStore, config=config, alpaca_adapter=adapter,
+                       alpaca_fetch=fetch, alpaca_dataset=dataset, dataset_store=store)
+
+        def sender(method, url, headers, payload, timeout):
+            self.assertEqual(method, "GET")
+            self.assertIn("feed=sip", url)
+            self.assertIn("timeframe=1Min", url)
+            return fetch.HttpResponse(200, body)
+
+        with tempfile.TemporaryDirectory() as root:
+            args = (("SPY", "QQQ"), START - datetime.timedelta(days=3), END)
+            result = operator.fetch_unverified(*args, None, root, "unused", sender,
+                                               lambda: CREATED, modules, minute_feed="sip")
+            path, digest = result["directory"], result["bundle_manifest_hash"]
+            frozen = store.load_bundle(path, adapter, dataset)
+            self.assertEqual(frozen.availability_model.basis, "PAGE_RETRIEVED_AT")
+            self.assertFalse(frozen.certification_eligible)
+            manifest = store.verify_bundle(path)["manifest"]
+            self.assertEqual(len(manifest["minute_partitions"]), 4)
+            self.assertEqual(store.read_minutes(path, digest, "QQQ", "2026-11-27", ("close",)),
+                             {"close": ["99.5"]})
+            with self.assertRaises(store.DatasetStoreError):
+                store.read_minutes(path, "0"*64, "SPY", "2026-11-30", ("volume",))
+            with open(os.path.join(path, manifest["minute_partitions"][0]["file"]), "ab") as dest:
+                dest.write(b"altered")
+            with self.assertRaises(store.DatasetStoreError):
+                store.verify_bundle(path)
+            with self.assertRaises(store.DatasetStoreError):
+                store.read_minutes(path, digest, "QQQ", "2026-11-27", ("volume",))
+            with self.assertRaises(ValueError):
+                operator.fetch_unverified(*args, 1, root, "unused", sender,
+                                          lambda: CREATED, modules, minute_feed="sip")
+
     def test_fetch_persists_hash_bound_but_non_certifiable_bundle(self):
         body = json.dumps({"bars": {"SPY": [{
             "t": "2026-11-30T14:30:00Z", "o": 100, "h": 101,

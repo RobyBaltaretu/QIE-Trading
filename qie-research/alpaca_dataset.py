@@ -114,10 +114,11 @@ def build_dataset(pages, model, exclusions, created_at, license_label="ALPACA_MA
     pages, exclusions = tuple(pages), tuple(exclusions)
     created_at = _utc(created_at)
     if (created_at is None or not isinstance(model, AvailabilityModel)
-            or model.version != "qie.bar-end-delay.v1"
+            or model.version not in ("qie.bar-end-delay.v1", "qie.capture-time.v1")
             or not isinstance(model.delay_seconds, int)
             or isinstance(model.delay_seconds, bool) or not 0 <= model.delay_seconds <= 900
-            or model.basis != "EVENT_START_PLUS_TIMEFRAME_PLUS_DELAY"
+            or model.basis != ("PAGE_RETRIEVED_AT" if model.version == "qie.capture-time.v1"
+                               else "EVENT_START_PLUS_TIMEFRAME_PLUS_DELAY")
             or not isinstance(model.empirically_verified, bool)
             or (model.empirically_verified and not _is_hash(model.evidence_hash))
             or (not model.empirically_verified and model.evidence_hash is not None)
@@ -130,6 +131,9 @@ def build_dataset(pages, model, exclusions, created_at, license_label="ALPACA_MA
     if version not in profiles:
         raise DatasetError("unknown history profile")
     feed, duration = profiles[version]
+    if model.version == "qie.capture-time.v1" and (
+            duration != 60 or model.delay_seconds or model.empirically_verified):
+        raise DatasetError("capture time requires unverified minute history")
     eligible = model.empirically_verified and duration == 300
     frozen = []
     page_hashes = []

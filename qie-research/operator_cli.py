@@ -147,21 +147,30 @@ def _verified_replay(args, modules, batch_hash):
 
 
 def fetch_unverified(symbols, start, end, availability_delay_seconds,
-                     dataset_root, secret_path, sender, clock, modules):
+                     dataset_root, secret_path, sender, clock, modules, *, minute_feed=None):
+    adapter = modules["alpaca_adapter"]
+    if minute_feed is not None:
+        if availability_delay_seconds is not None:
+            raise ValueError("minute availability is the capture timestamp")
+        request = adapter.minute_history(symbols, start, end, minute_feed, clock())
+        availability_delay_seconds = 0
+    else:
+        request = adapter.build_historical_request(symbols, start, end)
+        if availability_delay_seconds is None:
+            availability_delay_seconds = 5
     credentials = modules["secret_store"].load(
         secret_path, modules["config"].Credentials,
-    )
-    request = modules["alpaca_adapter"].build_historical_request(
-        symbols, start, end,
     )
     pages = modules["alpaca_fetch"].fetch_all(
         request, credentials, sender, clock, modules["alpaca_adapter"],
     )
     parsed_pages = tuple(page.parsed_page for page in pages)
-    model = modules["alpaca_dataset"].AvailabilityModel(
-        "qie.bar-end-delay.v1", availability_delay_seconds,
-        "EVENT_START_PLUS_TIMEFRAME_PLUS_DELAY", False, None,
-    )
+    availability = modules["alpaca_dataset"].AvailabilityModel
+    if minute_feed is not None:
+        model = availability("qie.capture-time.v1", 0, "PAGE_RETRIEVED_AT", False, None)
+    else:
+        model = availability("qie.bar-end-delay.v1", availability_delay_seconds,
+                             "EVENT_START_PLUS_TIMEFRAME_PLUS_DELAY", False, None)
     created_at = clock()
     dataset = modules["alpaca_dataset"].build_dataset(
         parsed_pages, model, (), created_at,
@@ -171,6 +180,7 @@ def fetch_unverified(symbols, start, end, availability_delay_seconds,
     )
     return {
         "status": "RESEARCH_DATASET_ONLY",
+        "feed": request.feed, "timeframe": request.timeframe,
         "dataset_id": dataset.dataset_id,
         "symbols": list(dataset.symbols),
         "bar_count": len(dataset.bars),
@@ -225,7 +235,8 @@ def main(argv=None):
     fetch.add_argument("--symbol", action="append", required=True)
     fetch.add_argument("--start", required=True)
     fetch.add_argument("--end", required=True)
-    fetch.add_argument("--availability-delay-seconds", type=int, default=5)
+    fetch.add_argument("--availability-delay-seconds", type=int)
+    fetch.add_argument("--minute-feed", choices=("iex", "sip"))
     fetch.add_argument("--dataset-root")
     fetch.add_argument("--secret-path")
     certified = commands.add_parser("fetch-historical-certified")
@@ -581,7 +592,7 @@ def main(argv=None):
             tuple(args.symbol), _timestamp(args.start), _timestamp(args.end),
             args.availability_delay_seconds,
             args.dataset_root or default_dataset_root(), secret_path,
-            modules["alpaca_fetch"].urllib_sender, now_fn, modules,
+            modules["alpaca_fetch"].urllib_sender, now_fn, modules, minute_feed=args.minute_feed,
         )
     print(json.dumps(result, sort_keys=True, indent=2))
     return 0
