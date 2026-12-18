@@ -13,7 +13,12 @@ de activos, hashes de origen, ID del activo y momento posterior a la última
 respuesta. listing-history.sqlite3 fija un único hash por día UTC. Un segundo
 intento para el mismo día se rechaza. as_of solo devuelve ese día tras
 la captura y tras verificar el hash fijado. Sin datos previos se abstiene.
-Una captura incompleta no publica el día. No se programó una tarea del sistema.
+Una captura incompleta no publica el día. El panel ejecuta un observador independiente. Entre 120 y 10 minutos
+antes de la apertura verificada de la sesión del día UTC hace como máximo
+tres intentos por proceso, separados 15 minutos. Si la fecha ya está fijada,
+relee sin descargar. Se registra el estado y la clase de error, sin mensajes
+privados, en listing-observer.json. Con el panel apagado no se captura nada.
+No se programó otra tarea del sistema.
 
 Se guardan inactivos aunque no figuren en el directorio, sin inferir el motivo
 ni la fecha de baja. La coincidencia literal del ticker es un diagnóstico,

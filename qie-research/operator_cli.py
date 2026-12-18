@@ -324,18 +324,7 @@ def main(argv=None):
         result = {"status": "VERIFIED", "provider": "ECB",
                   "rate": selected.quote_per_base, **artifact}
     elif args.command == "freeze-listings":
-        client = modules["alpaca_client"]
-        credentials = modules["secret_store"].load(secret_path, modules["config"].Credentials)
-
-        def public_get(url):
-            return modules["alpaca_fetch"].urllib_sender("GET", url, {}, None, 20)
-
-        def assets(status):
-            return client.execute(modules["config"].research_network_config(True), credentials,
-                                  client.directory_request(status), client.urllib_sender, timeout_seconds=30)
-
-        result = modules["listing_history"].freeze(
-            evidence_root, public_get, assets, now_fn, modules["artifact_io"])
+        result = modules["listing_history"].collect(evidence_root, secret_path, modules, now_fn)
     elif args.command == "fetch-corporate-actions":
         channel = modules["corporate_actions"]
         symbols = tuple(s.strip().upper() for s in args.symbol)

@@ -2,7 +2,13 @@
 
 Estado: `RESEARCH_ONLY`. Trading real prohibido. Ninguna orden paper autorizada.
 
-## Etapa 2. B4 precio y liquidez | fix/B4-affordability
+## Etapa 2. D2 observación diaria | feat/D2-daily-observer
+
+El panel incorpora un hilo independiente para el directorio, con calendario
+verificado, tres intentos espaciados y relectura. Estado en listing-observer.json.
+Requiere que esté en marcha la versión nueva del panel antes de la apertura.
+
+## Etapa 2. B4 precio y liquidez | PR #48
 
 QIE-AUD-106 y 202 parciales. E02 caso I actualizado a ADR-0006, antes 22
 de 25 por encima de 60 USD, después 0 de 8. El filtro por sesión valida FX
@@ -17,7 +23,7 @@ conserva los directorios oficiales y cohortes activa e inactiva, una versión
 inmutable por día UTC. Captura real verificada 2026-12-18
 07:04:41 UTC. 33.551 identificadores, 14.427 activos y 19.124 inactivos.
 Digest d99a1c7c20772edd53b43fd4d19f1f0bba0170b2e9deb893bdc025236d81ae01.
-Pendientes automatización, cobertura histórica y conexión B4. No
+Pendientes verificación desatendida, cobertura histórica y conexión B4. No
 amplía símbolos operables ni presupone que inactivo equivalga a delistado.
 
 ## Etapa 2. D1 particiones de minuto | PR #46

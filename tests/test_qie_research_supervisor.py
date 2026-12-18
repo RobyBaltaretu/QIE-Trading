@@ -25,6 +25,40 @@ MODULES = {"readiness_registry": registry, "artifact_io": artifacts,
 
 
 class ResearchSupervisorTests(unittest.TestCase):
+    def test_listing_observer_reuses_existing_day_and_bounds_retries(self):
+        opened = NOW + datetime.timedelta(hours=2)
+        upcoming = (opened, opened + datetime.timedelta(hours=6))
+        for pinned, failure, count in ((True, False, 0), (False, False, 1), (False, True, 3)):
+            with self.subTest(pinned=pinned, failure=failure), tempfile.TemporaryDirectory() as root:
+                history = mock.Mock()
+                history.has_day.return_value = pinned
+                if failure:
+                    history.collect.side_effect = TimeoutError("private detail")
+                stop = mock.Mock()
+                minute = [0]
+                stop.is_set.side_effect = lambda: minute[0] > 65
+                stop.wait.side_effect = lambda seconds: minute.__setitem__(0, minute[0] + 1)
+                clock = lambda: NOW + datetime.timedelta(minutes=minute[0])
+                with mock.patch.object(supervisor, "calendar_window", return_value=(None, upcoming)):
+                    supervisor.observe_listings(stop, root, root, "unused",
+                                                dict(MODULES, listing_history=history), clock)
+                self.assertEqual(history.collect.call_count, count)
+                self.assertEqual(history.as_of.call_count, 0 if failure else 1)
+                with open(os.path.join(root, "listing-observer.json"), encoding="utf8") as source:
+                    state = source.read()
+                self.assertIn("LISTINGS_FAILED" if failure else "LISTINGS_CAPTURED", state)
+                self.assertNotIn("private detail", state)
+
+    def test_listing_observer_skips_missing_or_imminent_session(self):
+        history = mock.Mock()
+        stop = mock.Mock()
+        stop.is_set.side_effect = (False, False, True)
+        with mock.patch.object(supervisor, "calendar_window", side_effect=[
+                (None, None), (None, (NOW + datetime.timedelta(minutes=5), NOW))]):
+            supervisor.observe_listings(stop, "unused", "unused", "unused",
+                                        dict(MODULES, listing_history=history), lambda: NOW)
+        history.collect.assert_not_called()
+
     def test_denied_state_replace_preserves_last_state_and_worker_progress(self):
         with tempfile.TemporaryDirectory() as root:
             path = os.path.join(root, "supervisor.json")

@@ -109,3 +109,23 @@ def freeze(root, public_get, assets, clock, artifacts):
         except sqlite3.IntegrityError as exc:
             raise DirectoryError("UTC day already pinned") from exc
     return dict(day=day, records=len(records), status="RESEARCH_ONLY", **saved)
+
+
+def has_day(root, day):
+    with closing(_database(root)) as db:
+        return db.execute("SELECT 1 FROM snapshots WHERE day=?", (day.isoformat(),)).fetchone() is not None
+
+
+def collect(evidence_root, secret_path, modules, now_fn):
+    client = modules["alpaca_client"]
+    credentials = modules["secret_store"].load(secret_path, modules["config"].Credentials)
+
+    def public_get(url):
+        return modules["alpaca_fetch"].urllib_sender("GET", url, {}, None, 20)
+
+    def assets(status):
+        return client.execute(modules["config"].research_network_config(True), credentials,
+                              client.directory_request(status), client.urllib_sender, timeout_seconds=30)
+
+    return freeze(
+        evidence_root, public_get, assets, now_fn, modules["artifact_io"])
