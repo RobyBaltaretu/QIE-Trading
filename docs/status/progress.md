@@ -2,7 +2,19 @@
 
 Estado: `RESEARCH_ONLY`. Trading real prohibido. Ninguna orden paper autorizada.
 
-## Etapa 2. D2 observación diaria | feat/D2-daily-observer
+## Etapa 2. B4 paridad de filtros | fix/B4-point-in-time-parity
+
+QIE-AUD-106 y 202 parciales. El selector auxiliar point_in_time aceptaba
+60,01 USD y spread cero. Caso sintético HIGH, ZERO, EDGE antes, solo EDGE
+después. E02 I sigue en 0 de 8 por encima del tope porque llama a universe.
+Este selector auxiliar solo aparece en pruebas. La conexión diaria con
+replay y FX sigue pendiente. ADR-0007 permanece en propuesta.
+
+## Etapa 2. D2 observación diaria | PR #49
+
+El 18/12/2026 a las 12:30 UTC el panel local confirmó LISTINGS_CAPTURED
+con el mismo hash del directorio fijado a las 07:04 UTC. Se verificó la
+relectura automática. Falta observar la captura de un día nuevo.
 
 El panel incorpora un hilo independiente para el directorio, con calendario
 verificado, tres intentos espaciados y relectura. Estado en listing-observer.json.
