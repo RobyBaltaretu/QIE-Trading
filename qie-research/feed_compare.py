@@ -135,3 +135,50 @@ def compare(iex_document, reference_document, checked_at):
               "symbols": symbols}
     report["report_hash"] = _digest(report)
     return report
+
+
+def x1_decision(*, pairs, signals, disagreements, vwap_differences_bps,
+                sip_stops_bps, correlations):
+    """Apply the preregistered veto to diagnostics, never authorize use."""
+    import statistics
+
+    counts = (pairs, signals, disagreements)
+    if (any(type(x) is not int for x in counts)
+            or not 0 <= disagreements <= signals <= pairs <= 60 * len(SYMBOLS)):
+        raise FeedComparisonError("invalid paired counts")
+    gaps = sorted(_decimal(x, positive=False) for x in vwap_differences_bps)
+    stops = [_decimal(x) for x in sip_stops_bps]
+    if len(gaps) > signals or len(stops) > signals:
+        raise FeedComparisonError("more observations than paired signals")
+    expected = {(symbol, feature) for symbol in SYMBOLS
+                for feature in ("rvol", "vwap", "opening_range_bps")}
+    if not isinstance(correlations, dict) or set(correlations) - expected:
+        raise FeedComparisonError("unexpected correlation key")
+    missing = (pairs != 300 or signals < 30 or len(stops) < 30
+               or len(gaps) != signals or set(correlations) != expected)
+    vetoes = []
+    if disagreements * 10 > signals:
+        vetoes.append("SIGNAL_DISAGREEMENT")
+    p95 = gaps[(95 * len(gaps) - 1) // 100] if gaps else None
+    typical = statistics.median(stops) if stops else None
+    if typical is not None and p95 is not None and p95 > typical:
+        vetoes.append("VWAP_EXCEEDS_STOP")
+    for key in sorted(correlations):
+        value = correlations[key]
+        if value is None:
+            missing = True
+            continue
+        try:
+            rho = Decimal(str(value))
+        except InvalidOperation as exc:
+            raise FeedComparisonError("invalid correlation") from exc
+        if not rho.is_finite() or not -1 <= rho <= 1:
+            raise FeedComparisonError("invalid correlation")
+        if rho < Decimal("0.95"):
+            vetoes.append("LOW_CORRELATION:" + "/".join(key))
+    return dict(status="WATCH_ONLY" if vetoes else
+                "INSUFFICIENT_EVIDENCE" if missing else "REVIEW_ONLY",
+                incomplete=missing, vetoes=vetoes, certification_eligible=False,
+                disagreement_rate=str(Decimal(disagreements) / signals) if signals else None,
+                vwap_p95_bps=str(p95) if gaps else None,
+                typical_stop_bps=str(typical) if stops else None)

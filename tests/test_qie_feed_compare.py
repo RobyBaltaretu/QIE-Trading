@@ -25,6 +25,25 @@ def bar(symbol, minute, available, close, volume, vwap):
 
 
 class FeedComparisonTests(unittest.TestCase):
+    def test_x1_boundaries_and_incomplete_evidence(self):
+        base = dict(pairs=300, signals=40, disagreements=4, vwap_differences_bps=["10"]*40,
+                    sip_stops_bps=["10"]*30, correlations={
+                        (symbol, key): "0.95" for symbol in compare.SYMBOLS
+                        for key in ("rvol", "vwap", "opening_range_bps")})
+        result = compare.x1_decision(**base)
+        self.assertEqual(result["status"], "REVIEW_ONLY")
+        self.assertFalse(result["certification_eligible"])
+        for change in (dict(disagreements=5), dict(sip_stops_bps=["9.99999"]*30),
+                       dict(correlations={("SPY", "vwap"): "-0.99"})):
+            self.assertEqual(compare.x1_decision(**(base | change))["status"], "WATCH_ONLY")
+        for change in (dict(pairs=299), dict(correlations={}), dict(sip_stops_bps=[]),
+                       dict(signals=0, disagreements=0, sip_stops_bps=[], vwap_differences_bps=[])):
+            self.assertEqual(compare.x1_decision(**(base | change))["status"], "INSUFFICIENT_EVIDENCE")
+        for change in (dict(disagreements=41), dict(signals=True),
+                       dict(correlations={("SPY", "vwap"): "NaN"})):
+            with self.assertRaises(compare.FeedComparisonError):
+                compare.x1_decision(**(base | change))
+
     def test_retrospective_coverage_and_no_signal_certification(self):
         iex = source("IEX", [bar("SPY", 0, START + datetime.timedelta(minutes=6),
                                   "100", "100", "100")])
