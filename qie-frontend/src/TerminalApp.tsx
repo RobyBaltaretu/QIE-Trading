@@ -44,6 +44,7 @@ type Status = {
     kill_switch: boolean;
   };
   limits: Record<string, number>;
+  price_ceiling_usd?: number;
   oms: {
     intent_count: number;
     unknown_submission_count: number;
@@ -1425,6 +1426,7 @@ export function TerminalApp() {
         <FunctionalView
           route={route}
           symbolLimit={money(status.limits.symbol_exposure_minor)}
+          priceCeilingUsd={status.price_ceiling_usd}
           gates={status.gates}
           evidence={evidence}
           symbols={observedSymbols.map((item) => ({

@@ -27,9 +27,9 @@ class UniverseTests(unittest.TestCase):
     def test_ceiling_precedes_volume_ranking_and_rejects_bad_spread(self):
         names = ("AAA", "BBB", "CCC", "DDD", "EEE")
         result = universe.select(tuple(asset(s) for s in names), (
-            metric("AAA", "999999999")._replace(last_price_usd="120"),
-            metric("BBB")._replace(last_price_usd="60"),
-            metric("CCC")._replace(last_price_usd="60.01"),
+            metric("AAA", "999999999")._replace(last_price_usd="170"),
+            metric("BBB")._replace(last_price_usd="150"),
+            metric("CCC")._replace(last_price_usd="150.01"),
             metric("DDD", spread="-1"), metric("EEE", spread="0")),
             policy.DEFAULT_POLICY.universe, datetime.datetime(2026, 12, 2, tzinfo=UTC))
         self.assertEqual(result.symbols, ("BBB",))
@@ -43,7 +43,10 @@ class UniverseTests(unittest.TestCase):
         snapshot = fx.FxSnapshot(fx.ECB_HISTORY_URL, opened, "f"*64, (rate,))
         args = ((asset("AAA"),), (metric("AAA"),), opened)
         result = universe.select_at_open(*args, opened, snapshot, fx, policy)
-        self.assertEqual(result.ceiling_usd, "60.00")
+        self.assertEqual(result.ceiling_usd, "131.57")
+        stronger = snapshot._replace(rates=(rate._replace(quote_per_base="0.80"),))
+        self.assertEqual(universe.select_at_open(*args, opened, stronger, fx, policy).ceiling_usd,
+                         "150.00")
         self.assertEqual(result.fx_source_hash, rate.source_hash)
         with self.assertRaises(universe.UniverseError):
             universe.select_at_open(*args, opened + datetime.timedelta(seconds=1), snapshot, fx, policy)

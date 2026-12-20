@@ -94,6 +94,17 @@ class PaperOmsTests(unittest.TestCase):
         self.assertEqual(payload["client_order_id"], intent.client_order_id)
         self.assertFalse(payload["extended_hours"])
 
+    def test_adr_0009_price_cap_and_unrounded_eur_budget(self):
+        item = release(entry_price="150", stop_price="149.5", target_price="151",
+                       eur_per_usd="0.8", risk_minor=55, notional_minor=12000)
+        self.assertEqual(self.intent(item).quantity, "1")
+        with self.assertRaises(oms.OmsError):
+            self.intent(item._replace(entry_price="150.01", stop_price="149.51",
+                                      target_price="151.01", notional_minor=12001))
+        with self.assertRaises(oms.OmsError):
+            self.intent(item._replace(entry_price="125", stop_price="124.5", target_price="126",
+                                      eur_per_usd="1.00001", risk_minor=68, notional_minor=12500))
+
     def test_fractional_or_limit_breach_fails_closed(self):
         for item in (
                 release(quantity="0.5"), release(quantity="2"),

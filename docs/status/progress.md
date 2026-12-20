@@ -2,7 +2,14 @@
 
 Estado: `RESEARCH_ONLY`. Trading real prohibido. Ninguna orden paper autorizada.
 
-## Etapa 2. B2 decisión de metodología | research/B2-separate-controls
+## Etapa 2. B4 precio máximo | feat/B4-price-ceiling
+
+[ADR-0009](../adr/0009-price-ceiling.md). Tope adicional 150 USD, sujeto
+a 125 EUR por símbolo y al presupuesto restante. E02 I sintético pasa de
+8 a 10 seleccionados y cero por encima del techo del escenario. Se conserva
+el bloqueo por riesgo y FX. QIE-AUD-106 y 202 parciales. Sin nuevas órdenes.
+
+## Etapa 2. B2 decisión de metodología | PR #55
 
 [ADR-0008](../adr/0008-separate-controls.md), correspondiente a ADR-023 de
 Brain, aprobado por escrito. Sigue abierto QIE-AUD-305 hasta prerregistrar

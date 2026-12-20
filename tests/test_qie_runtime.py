@@ -126,6 +126,7 @@ class RuntimeTests(unittest.TestCase):
                     state = runtime.dashboard_state(
                         reader, flags, NOW, oms, risk, audit, performance)
                     self.assertEqual(state["readiness"], "BLOCKED")
+                    self.assertEqual(state["price_ceiling_usd"], 150)
                     self.assertEqual(
                         (state["limits"]["capital_minor"],
                          state["limits"]["symbol_exposure_minor"],

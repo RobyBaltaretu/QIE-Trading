@@ -33,7 +33,7 @@ class DailyReplayTests(unittest.TestCase):
             self.doc["sessions"][day] = {"TEST": dict(history=history, sector="TECH",
                 observed_at=at.isoformat(), asset_id="A", leveraged_or_inverse=False)}
         self.rows = list(self.doc["sessions"].values())
-        self.rows[1]["TEST"]["history"][-1]["close_usd"] = "61"
+        self.rows[1]["TEST"]["history"][-1]["close_usd"] = "151"
         fx = self.modules["ecb_fx"]
         prior = self.first - dt.timedelta(days=2)
         self.fx = fx.FxSnapshot(fx.ECB_HISTORY_URL, self.first, "f"*64, (

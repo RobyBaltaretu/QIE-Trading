@@ -322,7 +322,7 @@ def select_universe(candidates, decision_at, universe_policy):
     ))
     selected = tuple(item.symbol for item in eligible[:universe_policy.max_symbols])
     candidate_hash = canonical_hash(candidates)
-    policy_hash = canonical_hash(universe_policy)
+    policy_hash = canonical_hash((universe_policy, universe_policy.max_price_usd))
     snapshot_id = canonical_hash({
         "decision_at": decision_at,
         "candidate_hash": candidate_hash,

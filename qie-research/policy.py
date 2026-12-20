@@ -197,7 +197,7 @@ def validate_policy(policy):
     return True
 
 
-MAX_USD_NOTIONAL_PER_SYMBOL = 60
+MAX_USD_NOTIONAL_PER_SYMBOL = 150  # ADR-0009, still subject to the EUR budget
 validate_policy(DEFAULT_POLICY)
 
 

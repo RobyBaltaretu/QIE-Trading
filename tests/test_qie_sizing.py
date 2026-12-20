@@ -58,7 +58,7 @@ class ResearchSizing(unittest.TestCase):
                 request(entry_price_usd=price, stop_price_usd="59.5", **over),
                 policy.DEFAULT_POLICY.risk, fx(quote_per_base="1"), fractional_precision=0)
         self.assertEqual(size().quantity, Decimal(1))
-        self.assertEqual(size("60.01").outcome, sizing.SizingOutcome.NO_TRADE)
+        self.assertEqual(size("60.01").quantity, Decimal(1))
         for dimension, limit in (("symbol", 12500), ("sector", 25000), ("gross", 40000)):
             field = "current_" + dimension + "_exposure_minor"
             with self.subTest(dimension=dimension):
@@ -161,14 +161,24 @@ class ResearchSizing(unittest.TestCase):
     def test_absolute_usd_symbol_cap_blocks_even_when_eur_cap_allows(self):
         rate = fx(quote_per_base="0.5")
         accepted = sizing.size_long(
-            request(entry_price_usd="60", stop_price_usd="59.5"),
+            request(entry_price_usd="150", stop_price_usd="149.5"),
             policy.DEFAULT_POLICY.risk, rate, fractional_precision=0, maximum_quantity=1)
         rejected = sizing.size_long(
-            request(entry_price_usd="61", stop_price_usd="60.5"),
+            request(entry_price_usd="150.01", stop_price_usd="149.51"),
             policy.DEFAULT_POLICY.risk, rate, fractional_precision=0, maximum_quantity=1)
         self.assertEqual((accepted.outcome, accepted.quantity),
                          (sizing.SizingOutcome.SIZED_RESEARCH, Decimal("1")))
         self.assertEqual(rejected.outcome, sizing.SizingOutcome.NO_TRADE)
+
+    def test_whole_share_still_obeys_eur_ceiling_and_risk(self):
+        def size(entry, rate, distance="0.50"):
+            return sizing.size_long(
+                request(entry_price_usd=entry, stop_price_usd=str(Decimal(entry) - Decimal(distance))),
+                policy.DEFAULT_POLICY.risk, fx(quote_per_base=rate), fractional_precision=0)
+        self.assertEqual(size("125", "1").quantity, Decimal(1))
+        self.assertEqual(size("125.01", "1").outcome, sizing.SizingOutcome.NO_TRADE)
+        self.assertEqual(size("138.36", "0.80").quantity, Decimal(1))
+        self.assertEqual(size("138.36", "0.80", "2").outcome, sizing.SizingOutcome.NO_TRADE)
 
     def test_daily_weekly_and_drawdown_stops_are_enforced(self):
         cases = (
