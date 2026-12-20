@@ -301,6 +301,12 @@ def _per_share(entry, stop, fx):
     return risk_per_share_minor, notional_per_share_minor
 
 
+def within_symbol_budget(entry, fx):
+    rate = _decimal(fx, "EUR per USD", Decimal(0), strict=True)
+    return (FX_MIN_EUR_PER_USD <= rate <= FX_MAX_EUR_PER_USD
+            and 0 < entry * rate * 100 <= policy.SYMBOL_MINOR)
+
+
 def paper_amounts(entry, stop, fx):
     rate = _decimal(fx, "EUR per USD", Decimal(0), strict=True)
     if not FX_MIN_EUR_PER_USD <= rate <= FX_MAX_EUR_PER_USD or not 0 < stop < entry:

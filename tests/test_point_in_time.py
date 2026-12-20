@@ -123,9 +123,9 @@ class UniverseSelection(unittest.TestCase):
 
     def test_price_and_spread_bounds_precede_ranking(self):
         candidates = (
-            candidate("HIGH", 90_000_000, price_usd=60.01),
+            candidate("HIGH", 90_000_000, price_usd=150.01),
             candidate("ZERO", 80_000_000, median_spread_bps=0),
-            candidate("EDGE", 70_000_000, price_usd=60, median_spread_bps=20),
+            candidate("EDGE", 70_000_000, price_usd=150, median_spread_bps=20),
             candidate("WIDE", 60_000_000, median_spread_bps=20.01),
             candidate("MIN", 50_000_000, price_usd=5),
         )

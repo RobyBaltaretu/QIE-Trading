@@ -275,7 +275,9 @@ def build_intent(release, permit, now, permit_key, *, preview_only=False):
         amounts = _sizing.paper_amounts(entry, stop, release.eur_per_usd)
     except _sizing.SizingError as exc:
         raise OmsError("paper amount evidence invalid") from exc
-    if entry > _sizing.MAX_USD_NOTIONAL_PER_SYMBOL or amounts != (release.risk_minor, release.notional_minor):
+    if (entry > _sizing.MAX_USD_NOTIONAL_PER_SYMBOL
+            or not _sizing.within_symbol_budget(entry, release.eur_per_usd)
+            or amounts != (release.risk_minor, release.notional_minor)):
         raise OmsError("paper amounts differ from recomputed risk or exposure")
     core = {
         "recommendation_hash": release.recommendation_hash,

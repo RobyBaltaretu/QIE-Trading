@@ -244,6 +244,7 @@ def dashboard_state(runtime, external_flags, now, oms_module, risk_module,
             "audit_events": audit.total_events,
         },
         "gates": dict(external_flags),
+        "price_ceiling_usd": risk_module.policy.MAX_USD_NOTIONAL_PER_SYMBOL,
         "limits": {
             "capital_minor": risk_module.CAPITAL_MINOR,
             "trade_risk_minor": 100,
