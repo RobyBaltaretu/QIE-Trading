@@ -79,7 +79,7 @@ def _quote(symbol, row, now):
             "spread_bps": format(spread / midpoint * 10000, ".4f")}
 
 
-def capture(credentials, sender, now):
+def capture(credentials, sender, now, *, receipt_clock=None):
     now = _utc(now)
     headers = {**credentials.headers(), "Accept": "application/json",
                "User-Agent": "QIE-quote-observation/1"}
@@ -89,6 +89,11 @@ def capture(credentials, sender, now):
     url = URL + "?" + urllib.parse.urlencode({
         "symbols": ",".join(SYMBOLS), "feed": "iex"})
     response = sender("GET", url, headers, None, 15)
+    requested_at = now
+    if receipt_clock is not None:
+        now = _utc(receipt_clock())
+        if now < requested_at:
+            raise QuoteObservationError("quote clock moved backwards")
     if (getattr(response, "status_code", None) != 200
             or not isinstance(getattr(response, "body", None), bytes)
             or len(response.body) > MAX_RESPONSE_BYTES):
@@ -112,6 +117,7 @@ def capture(credentials, sender, now):
             items.append({"symbol": symbol, "status": "INVALID_QUOTE"})
     document = {"schema_version": SCHEMA, "feed": "iex",
                 "scope": "IEX_ONLY_NOT_NBBO", "captured_at": now.isoformat(),
+                "requested_at": requested_at.isoformat(),
                 "response_hash": hashlib.sha256(response.body).hexdigest(),
                 "last_error_at": None, "items": items}
     document["content_hash"] = _hash(document)
@@ -189,9 +195,11 @@ def snapshot(path, now):
         if item["status"] != "OBSERVED":
             items.append(item)
             continue
-        age = max(0, int((now - _utc(datetime.datetime.fromisoformat(
-            item["timestamp"]))).total_seconds()))
-        items.append({**item, "age_seconds": age, "fresh": age <= FRESH_SECONDS})
+        event_at = _utc(datetime.datetime.fromisoformat(item["timestamp"]))
+        captured = _utc(datetime.datetime.fromisoformat(document["captured_at"]))
+        age = (now - event_at).total_seconds()
+        items.append({**item, "age_seconds": max(0, int(age)),
+                      "fresh": event_at <= captured <= now and age <= FRESH_SECONDS})
     return {"available": True, "feed": document["feed"],
             "scope": document["scope"], "captured_at": document["captured_at"],
             "last_error_at": document["last_error_at"],
@@ -214,7 +222,9 @@ def _observe_loop(stop, path, secret_path, modules, store):
         try:
             credentials = modules["secret_store"].load(
                 secret_path, modules["config"].Credentials)
-            document = capture(credentials, modules["alpaca_fetch"].urllib_sender, now)
+            document = capture(credentials, modules["alpaca_fetch"].urllib_sender, now,
+                               receipt_clock=lambda: datetime.datetime.now(datetime.timezone.utc))
+            now = datetime.datetime.fromisoformat(document["captured_at"])
             modules["quote_store"].append(store, document)
             publish(path, document)
             interval = 15 if any(item["status"] == "OBSERVED" and

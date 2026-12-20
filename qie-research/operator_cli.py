@@ -64,6 +64,19 @@ def _readiness_connection(modules, runtime_root):
     )
 
 
+def _calendar(path, modules):
+    calendar, calendar_hash = modules["artifact_io"].load(path)
+    if calendar["schema_version"] != modules["market_clock"].CALENDAR_SCHEMA:
+        raise ValueError("pipeline requires a market-calendar artifact")
+    clock = modules["market_clock"]
+    records = tuple(clock.SessionRecord(**{**row, "open_at": _timestamp(row["open_at"]),
+                    "close_at": _timestamp(row["close_at"])}) for row in calendar["sessions"])
+    clock.validate_calendar(clock.CalendarSnapshot(**{
+        **calendar, "generated_at": _timestamp(calendar["generated_at"]), "sessions": records}))
+    sessions_by_date = {row.session_date: (row.open_at, row.close_at) for row in records}
+    return sessions_by_date, calendar_hash
+
+
 def _regenerate(args, modules):
     code = modules["code_provenance"].snapshot(ROOT)
     bundle = modules["dataset_store"].verify_bundle(args.dataset_dir)
@@ -71,15 +84,7 @@ def _regenerate(args, modules):
         args.dataset_dir, modules["alpaca_adapter"], modules["alpaca_dataset"],
     )
     try:
-        calendar, calendar_hash = modules["artifact_io"].load(args.calendar_evidence)
-        if calendar["schema_version"] != modules["market_clock"].CALENDAR_SCHEMA:
-            raise ValueError("pipeline requires a market-calendar artifact")
-        clock = modules["market_clock"]
-        records = tuple(clock.SessionRecord(**{**row, "open_at": _timestamp(row["open_at"]),
-                        "close_at": _timestamp(row["close_at"])}) for row in calendar["sessions"])
-        clock.validate_calendar(clock.CalendarSnapshot(**{
-            **calendar, "generated_at": _timestamp(calendar["generated_at"]), "sessions": records}))
-        sessions_by_date = {row.session_date: (row.open_at, row.close_at) for row in records}
+        sessions_by_date, calendar_hash = _calendar(args.calendar_evidence, modules)
         if not set(dataset.symbols) <= set(modules["quote_store"].SYMBOLS):
             raise ValueError("dataset outside current research universe")
         raw_universe, universe_hash = modules["artifact_io"].load(args.universe_evidence)
@@ -96,7 +101,8 @@ def _regenerate(args, modules):
                             raw_fx["response_hash"], rates)
         daily = modules["daily_universe"].build(
             raw_universe, fx, dataset, sessions_by_date, args.benchmark.strip().upper(),
-            args.evidence_root or default_evidence_root(), modules, _timestamp)
+            args.evidence_root or default_evidence_root(), modules, _timestamp,
+            args.runtime_root or default_runtime_root())
         with open(args.catalyst_evidence, encoding="utf-8") as source:
             raw_catalysts = json.load(source)
         catalyst_evidence = tuple(
@@ -264,6 +270,10 @@ def main(argv=None):
     certified.add_argument("--availability-evidence", required=True)
     certified.add_argument("--dataset-root")
     certified.add_argument("--secret-path")
+    spreads = commands.add_parser("daily-spreads")
+    spreads.add_argument("--calendar-evidence", required=True)
+    spreads.add_argument("--session", required=True)
+    spreads.add_argument("--evidence-root")
     ecb = commands.add_parser("fetch-ecb-fx")
     ecb.add_argument("--evidence-root")
     calendar = commands.add_parser("fetch-calendar")
@@ -309,19 +319,33 @@ def main(argv=None):
             "bootstrap", "certification", "validation", "experiment_registry",
             "quant_metrics", "quant_orchestrator", "code_provenance", "policy",
             "replay_pipeline", "features", "point_in_time", "regime",
-            "strategies", "backtest", "listing_history", "daily_universe", "universe",
+            "strategies", "backtest", "listing_history", "daily_universe", "universe", "daily_spreads",
         )
     }
     modules.update({
         name: _load("qie-paper", name) for name in (
-            "config", "secret_store", "alpaca_client", "readiness_registry", "quote_store",
+            "config", "secret_store", "alpaca_client", "readiness_registry", "quote_store", "quote_observation",
         )
     })
     now_fn = lambda: datetime.datetime.now(datetime.timezone.utc)
     runtime_root = args.runtime_root or default_runtime_root()
     evidence_root = getattr(args, "evidence_root", None) or default_evidence_root()
     secret_path = getattr(args, "secret_path", None) or modules["secret_store"].default_path()
-    if args.command == "fetch-ecb-fx":
+    if args.command == "daily-spreads":
+        sessions, digest = _calendar(args.calendar_evidence, modules)
+        day = args.session
+        if day not in sessions or sessions[day][1] > now_fn():
+            raise ValueError("completed calendar session required")
+        rows = modules["daily_spreads"].rebuild(
+            runtime_root, {day: sessions[day]}, modules, _timestamp)[day]
+        report = dict(schema="qie.daily-spreads.v1", session=day, calendar_hash=digest,
+                      feed="iex", certification_eligible=False, symbols=rows)
+        artifacts = modules["artifact_io"]
+        saved = artifacts.persist(evidence_root, "daily-spreads", report)
+        if artifacts.load(saved["path"]) != (report, saved["content_hash"]):
+            raise ValueError("daily spread evidence readback mismatch")
+        result = dict(status="RESEARCH_ONLY", **saved, **report)
+    elif args.command == "fetch-ecb-fx":
         snapshot = modules["ecb_fx"].fetch(
             modules["ecb_fx"].urllib_sender, now_fn,
         )

@@ -20,7 +20,7 @@ def _hash(value):
     return value
 
 
-def build(document, fx, dataset, sessions, benchmark, root, modules, timestamp):
+def build(document, fx, dataset, sessions, benchmark, root, modules, timestamp, runtime_root):
     u, policy = modules["universe"], modules["policy"]
     artifacts = modules["artifact_io"]
     if not isinstance(document, dict) or document.get("schema") != "qie.daily-liquidity.v1":
@@ -37,6 +37,12 @@ def build(document, fx, dataset, sessions, benchmark, root, modules, timestamp):
     _hash(fx.response_hash)
     for rate in fx.rates:
         _hash(rate.source_hash)
+    first = calendar.index(days[0])
+    if first < window:
+        raise ValueError("insufficient prior sessions")
+    prior = calendar[first-window:calendar.index(days[-1])]
+    observed_spreads = modules["daily_spreads"].rebuild(
+        runtime_root, {d: sessions[d] for d in prior}, modules, timestamp)
     result = {}
     for day in days:
         opened = sessions[day][0]
@@ -85,7 +91,11 @@ def build(document, fx, dataset, sessions, benchmark, root, modules, timestamp):
                 _hash(row["volume_hash"])
                 _hash(row["quote_hash"])
                 volumes.append(_positive(row["dollar_volume_usd"]))
-                spreads.append(_positive(row["spread_bps"]))
+                quote = observed_spreads[row["session"]][symbol]
+                if (not quote["distinct"] or quote["quote_hash"] != row["quote_hash"]
+                        or _positive(row["spread_bps"]) != _positive(quote["spread_bps"])):
+                    raise ValueError("daily spread evidence mismatch")
+                spreads.append(_positive(quote["spread_bps"]))
                 close = _positive(row["close_usd"])
             metrics.append(u.LiquidityEvidence(symbol, window, str(close),
                            str(median(volumes)), str(median(spreads)), artifacts.digest(item)))

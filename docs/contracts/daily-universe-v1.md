@@ -27,7 +27,34 @@ or candidate bars block a daily replay, including an excluded symbol.
 
 Batch evidence binds the selection, FX and liquidity digests. Both generation
 and verification rebuild the selection. The hash verifies content identity,
-not the truth of upstream observations. Raw daily quote and volume aggregation,
+not the truth of upstream observations. Raw volume aggregation,
 corporate-action continuity and independent vendor reconciliation remain
 open. These batches are development-only and cannot certify a strategy.
 Do not backdate today's directory or use official holdout data.
+
+## IEX quote evidence
+
+Run the following on a completed development session with the same calendar
+and runtime used for batch generation. Never use an official holdout session.
+
+```text
+python -I qie-research/operator_cli.py daily-spreads --calendar-evidence PATH --session YYYY-MM-DD
+```
+
+The report is a research diagnostic. Use the symbol's quote_hash and
+spread_bps on its historical row. The CLI regenerates both from the local
+read-only quote ledger during batch creation and verification. Each batch
+reads a single SQLite snapshot and validates the hash chain. It checks feed,
+symbol order, market hours and the chronology of event and receipt. It
+recomputes spread from bid and ask, checks sizes and excludes quotes older
+than 30 seconds, future timestamps, duplicates, zero spreads and invalid or
+missing quotes. A conflict at one timestamp or a mismatch with the supplied
+values blocks replay. The median uses distinct positive spreads rounded to
+four decimal places before aggregation. Each digest includes only accepted
+event hashes, the symbol, session bounds, feed and freshness limit.
+
+An empty sample has null spread and digest. A nonempty sample can still be
+sparse or biased. No coverage or cost certification follows from this report.
+IEX is not NBBO. Previous records retain their original capture timestamps.
+New collector records use requested_at before the GET and captured_at after
+receipt. The panel cannot label a future-at-receipt observation as fresh.

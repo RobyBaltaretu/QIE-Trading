@@ -2,7 +2,28 @@
 
 Estado: `RESEARCH_ONLY`. Trading real prohibido. Ninguna orden paper autorizada.
 
-## Etapa 2. B2 diagnóstico de potencia | research/B2-power-bound
+## Etapa 2. B4 spreads IEX | feat/B4-verified-daily-spreads
+
+QIE-AUD-106, 202 y 507 parciales. Recalcular desde el ledger local en
+generación y verificación. El nuevo capturador distingue petición y recepción.
+E02 I antes y después 0/8 sobre el tope. [Contrato](../contracts/daily-universe-v1.md).
+
+Dos reconstrucciones idénticas por día. Muestras distintas en orden SPY,
+AAPL, MSFT, NVDA, QQQ. Solo investigación, sin sustituir el consolidado.
+
+- 04/12/2026, 5, 187, 210, 463, 1. SHA256
+  0ad08a358639fa628511de7f841718a272107605e0c0a49e3e3d034a3f12f2ce
+- 18/12/2026, 38, 252, 639, 194, 2. SHA256
+  9e8faf9265cdfce8c66e45503a1606a6a7e51c2128ec2652a79b9e563c4e4910
+
+El día 18 QQQ tenía 1478 de 1484 marcas posteriores a la captura. El 20/12
+tres GET del reloj paper dieron diferencias positivas frente al PC entre
+0,485 y 0,816 segundos incluyendo tiempo de red. W32Time estaba detenido.
+No extrapolar la medición al día 18. Pendientes sincronización, validación
+en sesión, continuidad corporativa y volumen diario desde datos crudos.
+Sin cambios del reloj del equipo ni correcciones retrospectivas.
+
+## Etapa 2. B2 diagnóstico de potencia | PR #53
 
 QIE-AUD-305 sigue bloqueado. [Cálculo y controles](../research/e03-capacity.md).
 En el control binario de +0,15R solo 8/100 pasan desarrollo con 766 sesiones.
