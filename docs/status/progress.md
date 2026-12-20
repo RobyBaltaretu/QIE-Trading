@@ -2,7 +2,13 @@
 
 Estado: `RESEARCH_ONLY`. Trading real prohibido. Ninguna orden paper autorizada.
 
-## Etapa 2. B4 spreads IEX | feat/B4-verified-daily-spreads
+## Etapa 2. B2 decisión de metodología | research/B2-separate-controls
+
+[ADR-0008](../adr/0008-separate-controls.md), correspondiente a ADR-023 de
+Brain, aprobado por escrito. Sigue abierto QIE-AUD-305 hasta prerregistrar
+y ejecutar ambos controles y la réplica con barras. Sin cambio de umbrales.
+
+## Etapa 2. B4 spreads IEX | PR #54
 
 QIE-AUD-106, 202 y 507 parciales. Recalcular desde el ledger local en
 generación y verificación. El nuevo capturador distingue petición y recepción.

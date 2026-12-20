@@ -73,6 +73,11 @@ usa el coste específico de cada fill dividido por su riesgo inicial con costes.
 
 ## Control de capacidad de desarrollo
 
+[ADR-0008](../adr/0008-separate-controls.md) separa la potencia del
+contraste y la admisión financiera en pruebas sintéticas. La estrategia
+sigue sujeta a todos los controles. Publicar ambas frecuencias por separado.
+
+
 El [diagnóstico E03](../research/e03-capacity.md) usa el plan real y una
 cota de supervivencia al drawdown para el control binario sintético. No
 sustituye el ensayo sobre barras, no reduce umbrales y no habilita B3.
