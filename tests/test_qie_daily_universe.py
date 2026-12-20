@@ -16,6 +16,8 @@ class DailyReplayTests(unittest.TestCase):
         for name in ("artifact_io", "ecb_fx", "policy", "universe", "daily_universe"):
             self.modules[name] = load("qie-research", name)
         self.modules["listing_history"] = NS(as_of=self.listing)
+        self.modules["daily_spreads"] = NS(rebuild=lambda root, sessions, *_: {
+            d: {"TEST": dict(distinct=4, quote_hash="b"*64, spread_bps="5")} for d in sessions})
         self.first = next(iter(base.sessions.values()))[0]
         self.days = [self.first + dt.timedelta(days=i) for i in range(-60, 2)]
         self.sessions = {at.date().isoformat(): (at, at + dt.timedelta(hours=1)) for at in self.days}
@@ -53,7 +55,7 @@ class DailyReplayTests(unittest.TestCase):
 
     def screens(self):
         return self.modules["daily_universe"].build(self.doc, self.fx, self.dataset,
-            self.sessions, "SPY", None, self.modules, cli._timestamp)
+            self.sessions, "SPY", None, self.modules, cli._timestamp, None)
 
     def test_daily_exclusion_and_neighbors(self):
         screens = self.screens()
@@ -88,7 +90,16 @@ class DailyReplayTests(unittest.TestCase):
         before = self.screens()
         for row in second["TEST"]["history"]:
             row["spread_bps"] = "21"
+        with self.assertRaisesRegex(ValueError, "daily spread evidence mismatch"):
+            self.screens()
+        for row in second["TEST"]["history"]:
+            row["spread_bps"] = "5"
+        second["TEST"]["history"][-1]["quote_hash"] = "c"*64
+        with self.assertRaisesRegex(ValueError, "daily spread evidence mismatch"):
+            self.screens()
+        second["TEST"]["history"][-1]["quote_hash"] = "b"*64
+        second["TEST"]["history"][-1]["close_usd"] = "30"
         after = self.screens()
         self.assertEqual(before["2026-11-30"], after["2026-11-30"])
-        self.assertIn("SPREAD", dict(after["2026-12-01"].exclusions)["TEST"])
+        self.assertEqual(after["2026-12-01"].symbols, ("TEST",))
         self.assertNotEqual(before["2026-12-01"].snapshot_hash, after["2026-12-01"].snapshot_hash)

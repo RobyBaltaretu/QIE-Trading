@@ -25,7 +25,7 @@ class BatchProvenanceTests(unittest.TestCase):
             fx = load("qie-research", "ecb_fx")
             pinned = artifacts.persist(root, "fx", fx.FxSnapshot(fx.ECB_HISTORY_URL, at, "a"*64, ()))
             args = NS(dataset_dir=root, universe_evidence=pinned["path"], catalyst_evidence=data,
-                      fx_evidence=pinned["path"], evidence_root=root,
+                      runtime_root=root, fx_evidence=pinned["path"], evidence_root=root,
                       benchmark="SPY", calendar_evidence=calendar["path"])
             dataset = NS(dataset_id="synthetic", symbols=("SPY", "AAPL"), bars=[NS(event_start=at)])
             trade = NS(session_id="test", available_at=at, net_r="-0.5", realized_cost_r="0.03", evidence_hash="a"*64)
