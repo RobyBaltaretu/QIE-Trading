@@ -33,7 +33,7 @@ class OwnerApprovedPolicy(unittest.TestCase):
         self.assertEqual((risk.max_gross_exposure_bps,
                           risk.max_symbol_exposure_bps,
                           risk.max_sector_exposure_bps),
-                         (8_000, 2_500, 5_000))
+                         (8_000, 3_000, 5_000))
         with self.assertRaises(policy.PolicyError):
             policy.validate_policy(policy.DEFAULT_POLICY._replace(
                 schema_version="qie.research-policy.v1"))

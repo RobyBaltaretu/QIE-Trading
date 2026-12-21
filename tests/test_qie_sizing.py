@@ -59,7 +59,7 @@ class ResearchSizing(unittest.TestCase):
                 policy.DEFAULT_POLICY.risk, fx(quote_per_base="1"), fractional_precision=0)
         self.assertEqual(size().quantity, Decimal(1))
         self.assertEqual(size("60.01").quantity, Decimal(1))
-        for dimension, limit in (("symbol", 12500), ("sector", 25000), ("gross", 40000)):
+        for dimension, limit in (("symbol", 15000), ("sector", 25000), ("gross", 40000)):
             field = "current_" + dimension + "_exposure_minor"
             with self.subTest(dimension=dimension):
                 self.assertEqual(size(**{field: limit - 6000}).quantity, Decimal(1))
@@ -79,12 +79,12 @@ class ResearchSizing(unittest.TestCase):
         self.assertEqual(result.outcome, sizing.SizingOutcome.SIZED_RESEARCH)
         self.assertEqual(result.binding_limit, "RISK")
         self.assertEqual(result.quantity, Decimal("0.826086"))
-        self.assertLessEqual(result.notional_usd * Decimal("0.92") * 100, Decimal("12500"))
+        self.assertLessEqual(result.notional_usd * Decimal("0.92") * 100, Decimal("15000"))
         self.assertLessEqual(result.risk_minor, 100)
         raw_stop_risk = (Decimal("40") - Decimal("39")) * result.quantity * Decimal("0.92") * 100
         self.assertGreaterEqual(Decimal(result.risk_minor), raw_stop_risk * Decimal("1.25") + 5)
 
-    def test_one_share_cap_rejects_expensive_observed_universe(self):
+    def test_one_share_filters_observed_prices(self):
         prices = ("735.48", "345.95", "465.85", "147.975", "667.59")
         for price in prices:
             with self.subTest(price=price):
@@ -95,7 +95,9 @@ class ResearchSizing(unittest.TestCase):
                     policy.DEFAULT_POLICY.risk, fx(), fractional_precision=0,
                     maximum_quantity=1,
                 )
-                self.assertEqual(result.outcome, sizing.SizingOutcome.NO_TRADE)
+                expected = (sizing.SizingOutcome.SIZED_RESEARCH if price == "147.975"
+                            else sizing.SizingOutcome.NO_TRADE)
+                self.assertEqual(result.outcome, expected)
         affordable = sizing.size_long(
             request(entry_price_usd="40", stop_price_usd="39.5"),
             policy.DEFAULT_POLICY.risk, fx(), fractional_precision=0,
@@ -175,9 +177,9 @@ class ResearchSizing(unittest.TestCase):
             return sizing.size_long(
                 request(entry_price_usd=entry, stop_price_usd=str(Decimal(entry) - Decimal(distance))),
                 policy.DEFAULT_POLICY.risk, fx(quote_per_base=rate), fractional_precision=0)
-        self.assertEqual(size("125", "1").quantity, Decimal(1))
-        self.assertEqual(size("125.01", "1").outcome, sizing.SizingOutcome.NO_TRADE)
-        self.assertEqual(size("138.36", "0.80").quantity, Decimal(1))
+        self.assertEqual(size("125", "1.20").quantity, Decimal(1))
+        self.assertEqual(size("125.01", "1.20").outcome, sizing.SizingOutcome.NO_TRADE)
+        self.assertEqual(size("138.36", "0.934230194320").quantity, Decimal(1))
         self.assertEqual(size("138.36", "0.80", "2").outcome, sizing.SizingOutcome.NO_TRADE)
 
     def test_daily_weekly_and_drawdown_stops_are_enforced(self):

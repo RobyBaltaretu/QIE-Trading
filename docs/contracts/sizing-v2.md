@@ -38,7 +38,7 @@ band 0.5–1.5 EUR per USD. `ecb_fx.rate_at` applies the same age and band;
 readiness expires FX evidence at event time plus 96 hours. Missing or expired
 FX appears as a separate blocked gate in the panel. Sizing also caps a new
 symbol at USD 150 notional even if a rate near the lower band would make the
-EUR 125 concentration limit appear to permit more. The band and USD cap are
+EUR 150 concentration limit appear to permit more. The band and USD cap are
 safety bounds, not statements about a market-clearing exchange rate. The ECB
 reference remains nontransactional; ADR-018 and broker-specific FX treatment
 are pending.
@@ -58,8 +58,8 @@ autenticidad y vigencia se verifican por separado antes de la autorizacion opera
 universe.select aplica el máximo absoluto de 150 USD antes de ordenar por
 liquidez. select_at_open exige además evidencia del mismo día UTC ya observada
 y tipo BCE válido en la apertura. El máximo para una acción es el menor entre
-150 USD y 125 EUR divididos por los EUR por USD, redondeado hacia abajo al
-centavo. El hash incorpora el tipo mediante su fuente, la hora y los datos
+150 USD y 150 EUR (ADR-0010) divididos por los EUR por USD, redondeado hacia abajo al
+centavo. La selección de apertura vincula el límite EUR en céntimos al hash de política. El hash incorpora el tipo mediante su fuente, la hora y los datos
 de los excluidos. PRICE_MAX y RANK_LIMIT se registran por separado.
 Una selección no garantiza que el riesgo admita la operación. La selección por sesión se
 recalcula en el replay. ADR-0007 y ADR-0009 mantienen una acción entera.

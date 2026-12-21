@@ -129,7 +129,7 @@ class PaperReservationTests(unittest.TestCase):
                                  "%064x" % i, "c" * 64, 10, amount, NOW,
                                  NOW + datetime.timedelta(minutes=5))
         with self.assertRaises(reservations.PaperReservationError):
-            add(1, 12501)
+            add(1, 15001)
         for i in range(1, 4):
             add(i, 12500)
         with self.assertRaises(reservations.PaperReservationError):
@@ -155,7 +155,7 @@ class PaperReservationTests(unittest.TestCase):
             reservations.reserve(
                 self.connection,
                 reservations.derive_reservation_id("rec-4", "c" * 64),
-                "a" * 64, "c" * 64, 1, 12_501,
+                "a" * 64, "c" * 64, 1, 15_001,
                 NOW, NOW + datetime.timedelta(minutes=5),
             )
 
