@@ -23,7 +23,7 @@ verified broker observations and independent reconciliation before activation.
 The first paper release is deliberately narrower than Alpaca's full API. It
 permits one long, whole-share, regular-hours, day-limit bracket order. Whole
 shares avoid assuming that advanced bracket behavior works with fractions.
-The internal QIE limits remain EUR 1 risk and EUR 125 symbol exposure, with a separate USD 150 per-share ceiling under ADR-0009. Check EUR exposure before rounding.
+The internal QIE limits remain EUR 1 risk and EUR 150 symbol exposure under ADR-0010, with a separate USD 150 per-share ceiling under ADR-0009. Check EUR exposure before rounding.
 
 Every order binds a certified recommendation, risk decision and durable risk
 reservation. A user permit must contain the exact recommendation hash prefix,

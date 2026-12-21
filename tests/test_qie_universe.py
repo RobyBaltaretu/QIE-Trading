@@ -1,5 +1,6 @@
 import datetime
 import unittest
+from unittest.mock import patch
 
 from _load import load
 
@@ -43,10 +44,18 @@ class UniverseTests(unittest.TestCase):
         snapshot = fx.FxSnapshot(fx.ECB_HISTORY_URL, opened, "f"*64, (rate,))
         args = ((asset("AAA"),), (metric("AAA"),), opened)
         result = universe.select_at_open(*args, opened, snapshot, fx, policy)
-        self.assertEqual(result.ceiling_usd, "131.57")
+        self.assertEqual(result.ceiling_usd, "150.00")
+        weaker = snapshot._replace(rates=(rate._replace(quote_per_base="1.10"),))
+        self.assertEqual(universe.select_at_open(*args, opened, weaker, fx, policy).ceiling_usd,
+                         "136.36")
         stronger = snapshot._replace(rates=(rate._replace(quote_per_base="0.80"),))
         self.assertEqual(universe.select_at_open(*args, opened, stronger, fx, policy).ceiling_usd,
                          "150.00")
+        revised = universe.select_at_open(*args, opened, stronger, fx, policy)
+        with patch.object(policy, "SYMBOL_MINOR", 12500):
+            previous = universe.select_at_open(*args, opened, stronger, fx, policy)
+        self.assertEqual(previous.ceiling_usd, revised.ceiling_usd)
+        self.assertNotEqual(previous.policy_hash, revised.policy_hash)
         self.assertEqual(result.fx_source_hash, rate.source_hash)
         with self.assertRaises(universe.UniverseError):
             universe.select_at_open(*args, opened + datetime.timedelta(seconds=1), snapshot, fx, policy)

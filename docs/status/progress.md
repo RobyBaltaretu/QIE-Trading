@@ -2,7 +2,16 @@
 
 Estado: `RESEARCH_ONLY`. Trading real prohibido. Ninguna orden paper autorizada.
 
-## Etapa 2. B4 precio máximo | feat/B4-price-ceiling
+## Etapa 2. B4 concentración | feat/B4-symbol-budget
+
+[ADR-0010](../adr/0010-symbol-budget.md) aprobado. 150 EUR por símbolo,
+30 % de 500 EUR. Sigue vigente el máximo de 150 USD por acción. Recalcular
+selecciones antes de certificar. QIE-AUD-106 y 202 siguen parciales.
+E02 I conserva 10 seleccionados y cero sobre el techo sintético.
+E10 histórico falla antes y después por cronología incompatible en TradePlan.
+Las pruebas de sizing y selección cubren por separado los límites FX y USD.
+
+## Etapa 2. B4 precio máximo | PR #56
 
 [ADR-0009](../adr/0009-price-ceiling.md). Tope adicional 150 USD, sujeto
 a 125 EUR por símbolo y al presupuesto restante. E02 I sintético pasa de

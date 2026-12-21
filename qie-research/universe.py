@@ -93,10 +93,10 @@ def select_at_open(assets, liquidity, opened, observed_at, fx_snapshot, fx_modul
                   Decimal(policy_module.SYMBOL_MINOR) / 100 / Decimal(rate.quote_per_base))
     return _select(assets, liquidity, policy, opened,
                    ceiling.quantize(Decimal("0.01"), rounding=ROUND_DOWN), rate.source_hash,
-                   observed_at)
+                   observed_at, symbol_minor=policy_module.SYMBOL_MINOR)
 
 
-def _select(assets, liquidity, policy, created_at, ceiling, fx_source, observed_at=None):
+def _select(assets, liquidity, policy, created_at, ceiling, fx_source, observed_at=None, *, symbol_minor=None):
     assets, liquidity = tuple(assets), tuple(liquidity)
     if (not isinstance(created_at, datetime.datetime) or created_at.tzinfo is None
             or created_at.utcoffset() is None):
@@ -148,7 +148,10 @@ def _select(assets, liquidity, policy, created_at, ceiling, fx_source, observed_
     exclusions.extend((asset.symbol, ("RANK_LIMIT",)) for asset, _ in included[policy.max_symbols:])
     included = tuple(included[:policy.max_symbols])
     symbols = tuple(pair[0].symbol for pair in included)
-    policy_hash = _hash((policy, str(ceiling)))
+    policy_inputs = (policy, str(ceiling))
+    if symbol_minor is not None:
+        policy_inputs += (symbol_minor,)
+    policy_hash = _hash(policy_inputs)
     projection = (SCHEMA, created_at.astimezone(datetime.timezone.utc), symbols,
                   included, tuple(sorted(exclusions)), policy_hash, fx_source, observed_at,
                   sorted(assets), sorted(liquidity))

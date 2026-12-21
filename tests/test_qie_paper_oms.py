@@ -102,14 +102,14 @@ class PaperOmsTests(unittest.TestCase):
             self.intent(item._replace(entry_price="150.01", stop_price="149.51",
                                       target_price="151.01", notional_minor=12001))
         with self.assertRaises(oms.OmsError):
-            self.intent(item._replace(entry_price="125", stop_price="124.5", target_price="126",
-                                      eur_per_usd="1.00001", risk_minor=68, notional_minor=12500))
+            self.intent(item._replace(entry_price="150", stop_price="149.5", target_price="151",
+                                      eur_per_usd="1.00001", risk_minor=68, notional_minor=15000))
 
     def test_fractional_or_limit_breach_fails_closed(self):
         for item in (
                 release(quantity="0.5"), release(quantity="2"),
                 release(risk_minor=101),
-                release(notional_minor=12_501), release(side="SHORT")):
+                release(notional_minor=15_001), release(side="SHORT")):
             with self.subTest(item=item):
                 with self.assertRaises(oms.OmsError):
                     self.intent(item)
